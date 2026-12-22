@@ -370,6 +370,11 @@ function updateBalls(dt){
 /* ===== EXPLOSIONS ===== */
 let shake=0;
 const FIRE_A=C('#fff3b0'),FIRE_B=C('#ff8a2a'),FIRE_C=C('#7a2412'),FLAME=C('#ffc63a'),FLAME_B=C('#ff6a14');
+function thud(p,dust){ // a ball hitting bare ground: dust and dirt, no flame
+  shake=Math.min(1,shake+.22);
+  for(let i=0;i<4;i++){const a=rand(0,Math.PI*2),sp=rand(.5,1.5);
+    spawnSmoke(p,new THREE.Vector3(Math.cos(a)*sp,rand(.6,1.4),Math.sin(a)*sp),.14,rand(.24,.4),rand(.6,1),dust.clone().offsetHSL(0,0,rand(-.06,.08)));}
+}
 function boom(p,big){
   flash.position.set(p.x,p.y+.8,p.z); flashI=big?7:4.5;
   shake=Math.min(1,shake+(big?.42:.28));
@@ -393,7 +398,6 @@ function impact(t,travel){
       away.y=rand(1.5,6.5)*(.6+.5*q.y);
       spawnDebris(q,away,rand(.19,.24),part.c.clone().offsetHSL(0,0,rand(-.05,.03)));
     }
-    startBurn(p.x,.04,p.z,.85);
     for(let i=0;i<5;i++){
       const a=rand(0,Math.PI*2),sp=rand(1.5,5);
       const v=new THREE.Vector3(Math.cos(a)*sp,rand(3,8),Math.sin(a)*sp).add(travel.clone().multiplyScalar(rand(0,2)));
@@ -407,15 +411,16 @@ function impact(t,travel){
     for(let i=0;i<8;i++){const a=i/8*Math.PI*2;spawnSmoke(new THREE.Vector3(p.x,-.3,p.z),new THREE.Vector3(Math.cos(a)*2.2,.2,Math.sin(a)*2.2),.25,.4,.7,C('#cfe9f1'),{drag:3});}
     sfx.splash();
   }else{
-    boom(new THREE.Vector3(p.x,p.y+.15,p.z),false);
-    startBurn(p.x,p.y+.04,p.z,.6);
     const [gx,gz]=toCell(p.x,p.z), gi=groundIndex.get(key(gx,gz));
     if(gi!=null&&t.kind==='ground'){
       heatTile(gx,gz);
+      const at=new THREE.Vector3(p.x,p.y+.15,p.z);
+      if(isLit(key(gx,gz))) boom(at,true); else thud(at,cellType(gx,gz)===SHORE?C('#c9b98f'):C('#9a8a68'));
       const dirt=cellType(gx,gz)===SHORE?C('#a8915f'):C('#6a5a3e');
       for(let i=0;i<5;i++){const a=rand(0,Math.PI*2),sp=rand(1,3.5);
         spawnDebris(new THREE.Vector3(p.x,.1,p.z),new THREE.Vector3(Math.cos(a)*sp,rand(3,6),Math.sin(a)*sp),rand(.1,.2),dirt.clone().offsetHSL(0,0,rand(-.08,.06)));}
     }else if(t.kind==='castle'){
+      boom(new THREE.Vector3(p.x,p.y+.15,p.z),false);
       for(let i=0;i<3;i++){const a=rand(0,Math.PI*2),sp=rand(1,3);
         spawnDebris(p,new THREE.Vector3(Math.cos(a)*sp,rand(2,4),Math.sin(a)*sp),rand(.1,.18),C('#bdb6a6').offsetHSL(0,0,rand(-.1,.05)));}
     }
@@ -424,14 +429,13 @@ function impact(t,travel){
 }
 
 /* ===== LINGERING FIRE: a small blaze where a ball lands, then embers ===== */
-const burns=[];
-const HITS_TO_LIGHT=3;      // hits on one tile before it catches fire
+const HITS_TO_LIGHT=5;      // hits on one tile before it catches fire
 const heat=new Map();       // tile -> {x,z,hits,acc}; lit once hits reach HITS_TO_LIGHT
 const isLit=k=>{const h=heat.get(k);return !!h&&h.hits>=HITS_TO_LIGHT;};
 const litCount=()=>[...heat.values()].filter(h=>h.hits>=HITS_TO_LIGHT).length;
 function tintTile(x,z,hits){
   const gi=groundIndex.get(key(x,z)); if(gi==null) return;
-  _col.copy(groundBase[gi]).lerp(C(hits>=HITS_TO_LIGHT?'#2b1510':'#4a3a28'),hits>=HITS_TO_LIGHT?.92:hits*.33);
+  _col.copy(groundBase[gi]).lerp(C(hits>=HITS_TO_LIGHT?'#2b1510':'#4a3a28'),hits>=HITS_TO_LIGHT?.92:Math.min(1,hits/(HITS_TO_LIGHT-1))*.85);
   ground.setColorAt(gi,_col); ground.instanceColor.needsUpdate=true;
 }
 function heatTile(x,z){
@@ -445,38 +449,14 @@ function heatTile(x,z){
 function coolGround(){ heat.clear(); groundBase.forEach((c,i)=>ground.setColorAt(i,c)); ground.instanceColor.needsUpdate=true; }
 function updateHeat(dt){
   for(const h of heat.values()){
-    const lit=h.hits>=HITS_TO_LIGHT;
-    h.acc+=dt*(lit?30:h.hits*5);
+    if(h.hits<HITS_TO_LIGHT) continue;
+    h.acc+=dt*30;
     while(h.acc>=1){
       h.acc--;
       const ox=rand(-.42,.42), oz=rand(-.42,.42), mid=1-Math.max(Math.abs(ox),Math.abs(oz))/.6;
-      if(lit) spawnFire(new THREE.Vector3(cx(h.x)+ox,.08,cz(h.z)+oz),new THREE.Vector3(rand(-.12,.12),rand(1.2,2.4)*(.45+mid*.8),rand(-.12,.12)),rand(.18,.32),rand(.4,.75),3);
-      else spawnFire(new THREE.Vector3(cx(h.x)+ox*.7,.05,cz(h.z)+oz*.7),new THREE.Vector3(0,rand(.2,.5),0),rand(.07,.11),rand(.4,.7),3);
+      spawnFire(new THREE.Vector3(cx(h.x)+ox,.08,cz(h.z)+oz),new THREE.Vector3(rand(-.12,.12),rand(1.2,2.4)*(.45+mid*.8),rand(-.12,.12)),rand(.18,.32),rand(.4,.75),3);
     }
   }
-}
-const glow=new THREE.PointLight('#ff5a1e',0,3.5,2); scene.add(glow);
-function startBurn(x,y,z,size){
-  burns.push({x,y,z,size,t:0,life:rand(1.1,1.5),acc:0});
-  if(burns.length>7) burns.shift();
-}
-function updateBurns(dt){
-  for(let i=burns.length-1;i>=0;i--){
-    const b=burns[i]; b.t+=dt; const left=1-b.t/b.life;
-    if(left<=0){burns.splice(i,1);continue;}
-    const k=Math.min(1,left*1.8); // full blaze, then dies down
-    b.acc+=dt*34*b.size*(.35+.65*k);
-    while(b.acc>=1){
-      b.acc--;
-      const a=rand(0,Math.PI*2), rad=Math.sqrt(Math.random())*.42*b.size, edge=1-rad/(.6*b.size);
-      spawnFire(new THREE.Vector3(b.x+Math.cos(a)*rad,b.y+.06,b.z+Math.sin(a)*rad),
-        new THREE.Vector3(rand(-.15,.15),rand(1.3,2.6)*(.45+edge*.75)*(.5+.5*k),rand(-.15,.15)),rand(.17,.31)*(.45+.55*k),rand(.4,.75),3);
-      if(Math.random()<.07) spawnFire(new THREE.Vector3(b.x,b.y+.3,b.z),new THREE.Vector3(rand(-.8,.8),rand(2,3.2),rand(-.8,.8)),.07,rand(.6,1),3);
-    }
-  }
-  const b=burns[burns.length-1]; // one shared light, on the newest fire
-  if(b){glow.position.set(b.x,b.y+.7,b.z);glow.intensity=.9*b.size*Math.min(1,(1-b.t/b.life)*1.8)*(.8+.2*Math.sin(clock*23)*Math.sin(clock*11));}
-  else glow.intensity=0;
 }
 
 /* surface height under a point: null means water */
@@ -566,7 +546,7 @@ function updateFire(dt){
 
 /* ===== REBUILD PHASE ===== */
 let phase='battle';          // battle -> settling (last shots land) -> rebuild
-let settle=0, piece=null, shape=null, anchor=[8,9];
+let settle=0, piece=null, shape=null, anchor=[8,8];
 const SHAPES=[
   [[0,0]],[[0,0],[1,0]],[[-1,0],[0,0],[1,0]],[[0,0],[1,0],[0,1]],
   [[-1,0],[0,0],[1,0],[1,1]],[[-1,0],[0,0],[1,0],[-1,1]],[[-1,0],[0,0],[1,0],[0,1]],
@@ -595,9 +575,9 @@ function showGhost(){
     const [x,z]=cells[i]; g.position.set(cx(x),.52,cz(z)); g.material=blockedBy(x,z)?badMat:okMat;
   });
 }
-function toGap(){ // rest the next piece on the first gap that can be filled
-  const gap=RING.find(([x,z])=>!blockedBy(x,z)); if(gap){anchor=gap.slice();return;}
+function toGap(){ // rest the next piece on the first gap that can be filled; leave it alone once the castle is closed
   if(castleEnclosed()) return;
+  const gap=RING.find(([x,z])=>!blockedBy(x,z)); if(gap){anchor=gap.slice();return;}
   for(const [x,z] of RING) if(isLit(key(x,z))){ // only burning gaps left: start on the castle side of the fire
     const beside=DIRS.map(([dx,dz])=>[x+dx,z+dz]).find(([a,b])=>inRingBox(a,b)&&!blockedBy(a,b));
     if(beside){anchor=beside;return;}
@@ -684,7 +664,7 @@ function syncUI(){
   $('#btnAuto').hidden=$('#btnRebuild').hidden=re;
   $('#btnPiece').hidden=$('#btnTurn').hidden=$('#btnBattle').hidden=!re;
   $('#btnRebuild').disabled=phase==='settling';
-  $('#hint').textContent=re?'Tap a tile to move the piece, then place it. Red means blocked.'
+  $('#hint').textContent=re?'Drag the piece anywhere on the land, then place it. Red means blocked.'
     :'Tap a wall to break it, or hit the same ground '+HITS_TO_LIGHT+' times to set it on fire. Drag to turn the view.';
 }
 $('#btnSound').addEventListener('click',()=>{ensureAudio();soundOn=!soundOn;const b=$('#btnSound');b.setAttribute('aria-pressed',String(soundOn));b.textContent=soundOn?'Sound on':'Sound off';});
@@ -693,7 +673,7 @@ function reset(){
   for(const k of [...walls.keys()]) removeWall(k);
   RING.forEach(([x,z])=>addWall(x,z));
   for(const p of [debris,smoke,fire]) p.items.forEach(d=>d.alive=false);
-  balls.forEach(b=>scene.remove(b.m)); balls.length=0; burns.length=0;
+  balls.forEach(b=>scene.remove(b.m)); balls.length=0;
   if(piece){scene.remove(piece.group);piece=null;}
   phase='battle'; coolGround(); lastGround=null; autoSpot=null;
   shots=0; showGhost(); syncUI(); updateStatus();
@@ -741,15 +721,36 @@ window.addEventListener('resize',layoutCamera);
 const raycaster=new THREE.Raycaster(), ndc=new THREE.Vector2();
 const el=renderer.domElement;
 let down=null;
-el.addEventListener('pointerdown',e=>{ensureAudio();down={x:e.clientX,y:e.clientY,yaw0:yaw,moved:false};try{el.setPointerCapture(e.pointerId);}catch(_){}} );
+el.addEventListener('pointerdown',e=>{ensureAudio();down={x:e.clientX,y:e.clientY,yaw0:yaw,moved:false,grab:grabPiece(e.clientX,e.clientY)};try{el.setPointerCapture(e.pointerId);}catch(_){}} );
 el.addEventListener('pointermove',e=>{
   if(!down) return;
   const dx=e.clientX-down.x, dy=e.clientY-down.y;
   if(!down.moved&&Math.hypot(dx,dy)>8) down.moved=true;
+  if(down.moved&&down.grab){dragPiece(e.clientX,e.clientY,down.grab);return;}
   if(down.moved){yaw=clamp(down.yaw0-dx*.006,YAW0-1.1,YAW0+1.1);layoutCamera();}
 });
 el.addEventListener('pointerup',e=>{if(!down) return; const tap=!down.moved; down=null; if(tap) tapFire(e.clientX,e.clientY);});
 el.addEventListener('pointercancel',()=>{down=null;});
+/* dragging the piece during a rebuild */
+const boardPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.5);
+function tileUnder(px,py){
+  const r=el.getBoundingClientRect();
+  ndc.set(((px-r.left)/r.width)*2-1,-((py-r.top)/r.height)*2+1); raycaster.setFromCamera(ndc,camera);
+  const hit=raycaster.ray.intersectPlane(boardPlane,new THREE.Vector3());
+  return hit&&toCell(hit.x,hit.z);
+}
+function grabPiece(px,py){ // returns the finger's offset from the piece, or null if the piece wasn't touched
+  if(phase!=='rebuild'||piece) return null;
+  const r=el.getBoundingClientRect(), reach=coarse?36:22;
+  const near=ghosts.some(g=>{ if(!g.visible) return false; const v=g.position.clone().project(camera);
+    return Math.hypot((v.x+1)/2*r.width+r.left-px,(1-v.y)/2*r.height+r.top-py)<reach; });
+  const t=near&&tileUnder(px,py);
+  return t?[anchor[0]-t[0],anchor[1]-t[1]]:null;
+}
+function dragPiece(px,py,off){
+  const t=!piece&&phase==='rebuild'&&tileUnder(px,py); if(!t) return;
+  anchor=[clamp(t[0]+off[0],1,W-2),clamp(t[1]+off[1],7,D-2)]; showGhost();
+}
 let lastGround=null;
 function tapFire(px,py){
   if(phase==='settling') return;
@@ -789,7 +790,7 @@ let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000); last=now; clock+=dt;
   if(autoFire&&phase==='battle'&&!document.hidden){autoTimer-=dt;if(autoTimer<=0){fireAt(randomTarget());autoTimer=rand(.8,1.4);}}
-  updateBalls(dt); updateDebris(dt); updateSmoke(dt); updateBurns(dt); updateHeat(dt); updatePhase(dt); updateFire(dt);
+  updateBalls(dt); updateDebris(dt); updateSmoke(dt); updateHeat(dt); updatePhase(dt); updateFire(dt);
   for(const c of cannons){c.recoil=Math.max(0,c.recoil-dt*3.5);c.barrel.position.z=-.28*Math.sin(c.recoil*Math.PI/2)*(c.recoil);}
   flashI*=Math.exp(-dt*13); flash.intensity=flashI;
   flag.rotation.y=Math.sin(clock*2.2)*.25;
