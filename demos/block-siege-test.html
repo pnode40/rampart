@@ -263,9 +263,9 @@ function take(pool){
   pool.cursor=(pool.cursor+1)%pool.cap;
   return it;
 }
-const debris=makePool(coarse?520:800,new THREE.MeshStandardMaterial({roughness:.9}),true);
+const debris=makePool(coarse?900:1600,new THREE.MeshStandardMaterial({roughness:.9}),true);
 const smoke=makePool(420,new THREE.MeshLambertMaterial(),false);
-const fire=makePool(260,new THREE.MeshBasicMaterial({toneMapped:false}),false);
+const fire=makePool(480,new THREE.MeshBasicMaterial({toneMapped:false}),false);
 let clock=0;
 
 function spawnDebris(p,v,size,color){
@@ -361,7 +361,7 @@ function updateBalls(dt){
 
 /* ===== EXPLOSIONS ===== */
 let shake=0;
-const FIRE_A=C('#fff3b0'),FIRE_B=C('#ff8a2a'),FIRE_C=C('#7a2412');
+const FIRE_A=C('#fff3b0'),FIRE_B=C('#ff8a2a'),FIRE_C=C('#7a2412'),FLAME=C('#ffc63a'),FLAME_B=C('#ff6a14');
 function boom(p,big){
   flash.position.set(p.x,p.y+.8,p.z); flashI=big?7:4.5;
   shake=Math.min(1,shake+(big?.42:.28));
@@ -369,22 +369,26 @@ function boom(p,big){
   const n=big?14:10;
   for(let i=0;i<n;i++){const a=rand(0,Math.PI*2),sp=rand(1.5,5);spawnFire(p,new THREE.Vector3(Math.cos(a)*sp,rand(1.5,5),Math.sin(a)*sp),rand(.18,.34),rand(.22,.45),0);}
   for(let i=0;i<(big?11:8);i++){const a=rand(0,Math.PI*2),sp=rand(.3,1.4);
-    spawnSmoke(p.clone().add(new THREE.Vector3(rand(-.3,.3),rand(0,.3),rand(-.3,.3))),new THREE.Vector3(Math.cos(a)*sp,rand(.8,2),Math.sin(a)*sp),.3,rand(.7,1.1),rand(1.3,2.2),C('#8d8780').offsetHSL(0,0,rand(-.12,.06)));}
+    spawnSmoke(p.clone().add(new THREE.Vector3(rand(-.3,.3),rand(0,.3),rand(-.3,.3))),new THREE.Vector3(Math.cos(a)*sp,rand(.8,2),Math.sin(a)*sp),.18,rand(.3,.5),rand(.9,1.6),C('#8d8780').offsetHSL(0,0,rand(-.12,.06)));}
 }
 function impact(t,travel){
   const p=t.point;
   if(t.kind==='wall'&&walls.has(t.cellKey)){
     const parts=removeWall(t.cellKey);
     boom(new THREE.Vector3(p.x,.6,p.z),true);
-    for(const part of parts){
-      const away=new THREE.Vector3(part.p.x-p.x,0,part.p.z-p.z).normalize().multiplyScalar(rand(1.2,3.2)).add(travel.clone().multiplyScalar(rand(.8,2.2)));
-      away.y=rand(3,6.5)+(part.p.y>.5?1.2:0);
-      spawnDebris(part.p,away,.48,part.c);
+    // each half-block splits into 8, so the largest rubble is half as wide as a wall block
+    // (sizes vary a little so resting tops never sit at exactly the same height and flicker)
+    for(const part of parts) for(let i=0;i<8;i++){
+      const q=new THREE.Vector3(part.p.x+((i&1)?.12:-.12),part.p.y+((i&2)?.12:-.12),part.p.z+((i&4)?.12:-.12));
+      const away=new THREE.Vector3(q.x-p.x,0,q.z-p.z).normalize().multiplyScalar(rand(.8,3.4)).add(travel.clone().multiplyScalar(rand(.4,2.2)));
+      away.y=rand(1.5,6.5)*(.6+.5*q.y);
+      spawnDebris(q,away,rand(.19,.24),part.c.clone().offsetHSL(0,0,rand(-.05,.03)));
     }
-    for(let i=0;i<16;i++){
+    startBurn(p.x,.04,p.z,1);
+    for(let i=0;i<10;i++){
       const a=rand(0,Math.PI*2),sp=rand(1.5,5);
       const v=new THREE.Vector3(Math.cos(a)*sp,rand(3,8),Math.sin(a)*sp).add(travel.clone().multiplyScalar(rand(0,2)));
-      spawnDebris(new THREE.Vector3(p.x+rand(-.3,.3),rand(.2,.9),p.z+rand(-.3,.3)),v,rand(.1,.24),STONE.clone().offsetHSL(0,0,rand(-.12,.06)));
+      spawnDebris(new THREE.Vector3(p.x+rand(-.3,.3),rand(.2,.9),p.z+rand(-.3,.3)),v,rand(.06,.13),STONE.clone().offsetHSL(0,0,rand(-.12,.06)));
     }
     sfx.wall(); updateStatus();
   }else if(t.kind==='water'){
@@ -395,6 +399,7 @@ function impact(t,travel){
     sfx.splash();
   }else{
     boom(new THREE.Vector3(p.x,p.y+.15,p.z),false);
+    startBurn(p.x,p.y+.04,p.z,.75);
     const [gx,gz]=toCell(p.x,p.z), gi=groundIndex.get(key(gx,gz));
     if(gi!=null&&t.kind==='ground'){
       ground.getColorAt(gi,_col); _col.lerp(C('#3b3527'),.45); ground.setColorAt(gi,_col); ground.instanceColor.needsUpdate=true;
@@ -407,6 +412,32 @@ function impact(t,travel){
     }
     sfx.ground();
   }
+}
+
+/* ===== LINGERING FIRE: a small blaze where a ball lands, then embers ===== */
+const burns=[];
+const glow=new THREE.PointLight('#ff5a1e',0,3.5,2); scene.add(glow);
+function startBurn(x,y,z,size){
+  burns.push({x,y,z,size,t:0,life:rand(2.6,3.4),acc:0});
+  if(burns.length>7) burns.shift();
+}
+function updateBurns(dt){
+  for(let i=burns.length-1;i>=0;i--){
+    const b=burns[i]; b.t+=dt; const left=1-b.t/b.life;
+    if(left<=0){burns.splice(i,1);continue;}
+    const k=Math.min(1,left*1.8); // full blaze, then dies down
+    b.acc+=dt*34*b.size*(.35+.65*k);
+    while(b.acc>=1){
+      b.acc--;
+      const a=rand(0,Math.PI*2), rad=Math.sqrt(Math.random())*.42*b.size, edge=1-rad/(.6*b.size);
+      spawnFire(new THREE.Vector3(b.x+Math.cos(a)*rad,b.y+.06,b.z+Math.sin(a)*rad),
+        new THREE.Vector3(rand(-.15,.15),rand(1.3,2.6)*(.45+edge*.75)*(.5+.5*k),rand(-.15,.15)),rand(.17,.31)*(.45+.55*k),rand(.4,.75),3);
+      if(Math.random()<.07) spawnFire(new THREE.Vector3(b.x,b.y+.3,b.z),new THREE.Vector3(rand(-.8,.8),rand(2,3.2),rand(-.8,.8)),.07,rand(.6,1),3);
+    }
+  }
+  const b=burns[burns.length-1]; // one shared light, on the newest fire
+  if(b){glow.position.set(b.x,b.y+.7,b.z);glow.intensity=.9*b.size*Math.min(1,(1-b.t/b.life)*1.8)*(.8+.2*Math.sin(clock*23)*Math.sin(clock*11));}
+  else glow.intensity=0;
 }
 
 /* surface height under a point: null means water */
@@ -436,7 +467,7 @@ function updateDebris(dt){
       }
       if(surf==null){
         if(d.p.y<-.3){ d.state=3; d.t=0; d.v.multiplyScalar(.08);
-          if(d.s>.3) spawnSmoke(new THREE.Vector3(d.p.x,-.3,d.p.z),new THREE.Vector3(0,2.5,0),.12,.16,.4,C('#dff2f7'),{grav:-12,drag:.4}); }
+          if(d.s>.15&&Math.random()<.4) spawnSmoke(new THREE.Vector3(d.p.x,-.3,d.p.z),new THREE.Vector3(0,2.5,0),.12,.16,.4,C('#dff2f7'),{grav:-12,drag:.4}); }
       }else if(d.p.y-half<surf){
         d.p.y=surf+half;
         if(d.v.y<-1.6){ d.v.y=-d.v.y*.3; d.v.x*=.55; d.v.z*=.55; d.w.multiplyScalar(.5);}
@@ -483,8 +514,9 @@ function updateFire(dt){
     if(!d.alive){mesh.setMatrixAt(i,HIDE);continue;}
     d.t+=dt; const u=d.t/d.life;
     if(u>=1){d.alive=false;mesh.setMatrixAt(i,HIDE);continue;}
-    d.v.y-=4*dt; d.v.multiplyScalar(Math.max(0,1-3*dt)); d.p.addScaledVector(d.v,dt); d.r+=dt*5;
+    if(d.hot===3) d.v.multiplyScalar(Math.max(0,1-.8*dt)); else{d.v.y-=4*dt; d.v.multiplyScalar(Math.max(0,1-3*dt));} d.p.addScaledVector(d.v,dt); d.r+=dt*5;
     if(u<.4) _col.copy(FIRE_A).lerp(FIRE_B,u/.4); else _col.copy(FIRE_B).lerp(FIRE_C,(u-.4)/.6);
+    if(d.hot===3){if(u<.45) _col.copy(FLAME).lerp(FLAME_B,u/.45); else _col.copy(FLAME_B).lerp(FIRE_C,(u-.45)/.55);}
     if(d.hot===2) _col.copy(FIRE_A);
     const s=d.hot===2?d.s0*(.6+u*.8)*(1-u):d.s0*(1-u);
     dummy.position.copy(d.p); dummy.rotation.set(d.r,d.r*.6,0); dummy.scale.setScalar(Math.max(.001,s)); dummy.updateMatrix();
@@ -529,6 +561,7 @@ function placePiece(){
   const ghosts=cells.map(([x,z])=>{const g=new THREE.Mesh(ghostGeo,ghostMat);g.position.set(cx(x),.02,cz(z));scene.add(g);return g;});
   // clear rubble sitting where the piece will land
   for(const d of debris.items) if(d.alive&&d.state!==3){const [gx,gz]=toCell(d.p.x,d.p.z); if(inPiece.has(key(gx,gz))){d.state=2;}}
+  for(let i=burns.length-1;i>=0;i--) if(inPiece.has(key(...toCell(burns[i].x,burns[i].z)))) burns.splice(i,1);
   piece={cells,group,ghosts,t:0,mx,mz};
 }
 function updatePiece(dt){
@@ -584,7 +617,7 @@ function reset(){
   for(const k of [...walls.keys()]) removeWall(k);
   RING.forEach(([x,z])=>addWall(x,z));
   for(const p of [debris,smoke,fire]) p.items.forEach(d=>d.alive=false);
-  balls.forEach(b=>scene.remove(b.m)); balls.length=0;
+  balls.forEach(b=>scene.remove(b.m)); balls.length=0; burns.length=0;
   if(piece){scene.remove(piece.group);piece.ghosts.forEach(m=>scene.remove(m));piece=null;}
   groundBase.forEach((c,i)=>ground.setColorAt(i,c)); ground.instanceColor.needsUpdate=true;
   shots=0; updateStatus();
@@ -660,7 +693,7 @@ let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000); last=now; clock+=dt;
   if(autoFire&&!document.hidden){autoTimer-=dt;if(autoTimer<=0){fireAt(randomTarget());autoTimer=rand(.8,1.4);}}
-  updateBalls(dt); updateDebris(dt); updateSmoke(dt); updateFire(dt); updatePiece(dt);
+  updateBalls(dt); updateDebris(dt); updateSmoke(dt); updateBurns(dt); updateFire(dt); updatePiece(dt);
   for(const c of cannons){c.recoil=Math.max(0,c.recoil-dt*3.5);c.barrel.position.z=-.28*Math.sin(c.recoil*Math.PI/2)*(c.recoil);}
   flashI*=Math.exp(-dt*13); flash.intensity=flashI;
   flag.rotation.y=Math.sin(clock*2.2)*.25;
