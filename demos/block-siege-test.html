@@ -29,11 +29,13 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);overflow:hidde
 .pill{font-size:12px;font-weight:600;letter-spacing:.04em;padding:5px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;gap:6px}
 .pill i{width:8px;height:8px;border-radius:2px;background:var(--ok);display:inline-block}
 .pill.open i{background:var(--bad)}
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 96px);transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:8px 14px;border-radius:10px;font-size:13px;pointer-events:none;transition:opacity .25s;max-width:calc(100% - 32px);text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);width:max-content;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:8px 14px;border-radius:10px;font-size:13px;pointer-events:none;transition:opacity .25s;max-width:calc(100% - 32px);text-align:center}
 .hud-bottom{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 button{font:600 14px var(--font);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:560px){.toast{bottom:calc(env(safe-area-inset-bottom,0px) + 124px)}}
+button:disabled{opacity:.5;cursor:default}
 button:active{transform:translateY(1px)}
 [hidden]{display:none!important}
 #nogl{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
@@ -45,11 +47,12 @@ button:active{transform:translateY(1px)}
   <div class="brand">
     <b>Block Siege</b>
     <span>Look test, not the game</span>
-    <div class="hint">Tap the wall to fire. Drag sideways to turn the view.</div>
+    <div class="hint" id="hint"></div>
   </div>
   <div class="status">
     <div class="pill" id="encl"><i></i><span id="enclText">Castle enclosed</span></div>
     <div class="pill" id="wallCount">Wall 28 / 28</div>
+    <div class="pill" id="fires" hidden></div>
   </div>
 </div>
 
@@ -57,7 +60,10 @@ button:active{transform:translateY(1px)}
 
 <div class="hud-bottom">
   <button id="btnAuto" aria-pressed="true">Auto fire</button>
-  <button id="btnPiece">Place piece</button>
+  <button id="btnRebuild">Start rebuild</button>
+  <button id="btnPiece" hidden>Place piece</button>
+  <button id="btnTurn" hidden>Turn piece</button>
+  <button id="btnBattle" hidden>Back to battle</button>
   <button id="btnReset">Reset</button>
   <button id="btnSound" aria-pressed="true">Sound on</button>
 </div>
@@ -265,7 +271,7 @@ function take(pool){
 }
 const debris=makePool(coarse?900:1600,new THREE.MeshStandardMaterial({roughness:.9}),true);
 const smoke=makePool(420,new THREE.MeshLambertMaterial(),false);
-const fire=makePool(480,new THREE.MeshBasicMaterial({toneMapped:false}),false);
+const fire=makePool(700,new THREE.MeshBasicMaterial({toneMapped:false}),false);
 let clock=0;
 
 function spawnDebris(p,v,size,color){
@@ -320,6 +326,8 @@ const sfx={
     for(let i=0;i<7;i++) noise({dur:rand(.05,.1),vol:.12,type:'bandpass',f0:rand(1400,3800),f1:900,q:3,delay:.14+i*.07+rand(0,.05)});},
   ground(){noise({dur:.6,vol:.45,f0:900,f1:90});tone({f0:75,f1:30,dur:.45,vol:.5});},
   splash(){noise({dur:.7,vol:.3,type:'highpass',f0:500,f1:2600});noise({dur:.3,vol:.25,f0:700,f1:120});},
+  ignite(){noise({dur:.9,vol:.4,type:'bandpass',f0:350,f1:1500,q:.8});tone({f0:60,f1:110,dur:.5,vol:.25});},
+  no(){tone({f0:150,f1:110,dur:.14,vol:.25,type:'square'});},
   place(){tone({f0:190,f1:85,dur:.18,vol:.4,type:'triangle'});noise({dur:.18,vol:.25,f0:700,f1:150});}
 };
 
@@ -339,7 +347,7 @@ function fireAt(target){
   cn.recoil=1;
   const dir=new THREE.Vector3(Math.sin(yaw),.55,Math.cos(yaw)).normalize();
   for(let i=0;i<8;i++) spawnFire(muzzle,dir.clone().multiplyScalar(rand(2,5)).add(new THREE.Vector3(rand(-1,1),rand(-.5,1),rand(-1,1))),rand(.15,.28),rand(.12,.25),1);
-  for(let i=0;i<6;i++) spawnSmoke(muzzle,dir.clone().multiplyScalar(rand(.8,2)).add(new THREE.Vector3(rand(-.4,.4),rand(0,.6),rand(-.4,.4))),.2,rand(.45,.7),rand(.9,1.4),C('#cfc8bd').offsetHSL(0,0,rand(-.08,.05)));
+  for(let i=0;i<3;i++) spawnSmoke(muzzle,dir.clone().multiplyScalar(rand(.8,2)).add(new THREE.Vector3(rand(-.4,.4),rand(0,.6),rand(-.4,.4))),.2,rand(.45,.7),rand(.9,1.4),C('#cfc8bd').offsetHSL(0,0,rand(-.08,.05)));
   sfx.fire();
   const m=new THREE.Mesh(ballGeo,darkMat); m.castShadow=true; scene.add(m);
   const dist=muzzle.distanceTo(target.point);
@@ -351,7 +359,7 @@ function updateBalls(dt){
     const b=balls[i]; b.t+=dt; const u=Math.min(1,b.t/b.T);
     b.m.position.lerpVectors(b.s,b.e,u); b.m.position.y+=4*b.h*u*(1-u);
     b.m.rotation.x+=b.spin.x*dt; b.m.rotation.y+=b.spin.y*dt;
-    if(Math.random()<.5) spawnSmoke(b.m.position,new THREE.Vector3(rand(-.2,.2),rand(0,.3),rand(-.2,.2)),.1,.25,.5,C('#b9b3a8'),{drag:2});
+    if(Math.random()<.25) spawnSmoke(b.m.position,new THREE.Vector3(rand(-.2,.2),rand(0,.3),rand(-.2,.2)),.1,.25,.5,C('#b9b3a8'),{drag:2});
     if(u>=1){
       const travel=new THREE.Vector3().subVectors(b.e,b.s).setY(0).normalize();
       scene.remove(b.m); balls.splice(i,1); impact(b.target,travel);
@@ -368,7 +376,7 @@ function boom(p,big){
   spawnFire(p,new THREE.Vector3(),big?1.1:.8,.16,2);
   const n=big?14:10;
   for(let i=0;i<n;i++){const a=rand(0,Math.PI*2),sp=rand(1.5,5);spawnFire(p,new THREE.Vector3(Math.cos(a)*sp,rand(1.5,5),Math.sin(a)*sp),rand(.18,.34),rand(.22,.45),0);}
-  for(let i=0;i<(big?11:8);i++){const a=rand(0,Math.PI*2),sp=rand(.3,1.4);
+  for(let i=0;i<(big?5:4);i++){const a=rand(0,Math.PI*2),sp=rand(.3,1.4);
     spawnSmoke(p.clone().add(new THREE.Vector3(rand(-.3,.3),rand(0,.3),rand(-.3,.3))),new THREE.Vector3(Math.cos(a)*sp,rand(.8,2),Math.sin(a)*sp),.18,rand(.3,.5),rand(.9,1.6),C('#8d8780').offsetHSL(0,0,rand(-.12,.06)));}
 }
 function impact(t,travel){
@@ -379,13 +387,14 @@ function impact(t,travel){
     // each half-block splits into 8, so the largest rubble is half as wide as a wall block
     // (sizes vary a little so resting tops never sit at exactly the same height and flicker)
     for(const part of parts) for(let i=0;i<8;i++){
+      if(((i&1)+((i>>1)&1)+((i>>2)&1))%2) continue; // keep every other bit: half the rubble
       const q=new THREE.Vector3(part.p.x+((i&1)?.12:-.12),part.p.y+((i&2)?.12:-.12),part.p.z+((i&4)?.12:-.12));
       const away=new THREE.Vector3(q.x-p.x,0,q.z-p.z).normalize().multiplyScalar(rand(.8,3.4)).add(travel.clone().multiplyScalar(rand(.4,2.2)));
       away.y=rand(1.5,6.5)*(.6+.5*q.y);
       spawnDebris(q,away,rand(.19,.24),part.c.clone().offsetHSL(0,0,rand(-.05,.03)));
     }
-    startBurn(p.x,.04,p.z,1);
-    for(let i=0;i<10;i++){
+    startBurn(p.x,.04,p.z,.85);
+    for(let i=0;i<5;i++){
       const a=rand(0,Math.PI*2),sp=rand(1.5,5);
       const v=new THREE.Vector3(Math.cos(a)*sp,rand(3,8),Math.sin(a)*sp).add(travel.clone().multiplyScalar(rand(0,2)));
       spawnDebris(new THREE.Vector3(p.x+rand(-.3,.3),rand(.2,.9),p.z+rand(-.3,.3)),v,rand(.06,.13),STONE.clone().offsetHSL(0,0,rand(-.12,.06)));
@@ -399,15 +408,15 @@ function impact(t,travel){
     sfx.splash();
   }else{
     boom(new THREE.Vector3(p.x,p.y+.15,p.z),false);
-    startBurn(p.x,p.y+.04,p.z,.75);
+    startBurn(p.x,p.y+.04,p.z,.6);
     const [gx,gz]=toCell(p.x,p.z), gi=groundIndex.get(key(gx,gz));
     if(gi!=null&&t.kind==='ground'){
-      ground.getColorAt(gi,_col); _col.lerp(C('#3b3527'),.45); ground.setColorAt(gi,_col); ground.instanceColor.needsUpdate=true;
+      heatTile(gx,gz);
       const dirt=cellType(gx,gz)===SHORE?C('#a8915f'):C('#6a5a3e');
-      for(let i=0;i<9;i++){const a=rand(0,Math.PI*2),sp=rand(1,3.5);
+      for(let i=0;i<5;i++){const a=rand(0,Math.PI*2),sp=rand(1,3.5);
         spawnDebris(new THREE.Vector3(p.x,.1,p.z),new THREE.Vector3(Math.cos(a)*sp,rand(3,6),Math.sin(a)*sp),rand(.1,.2),dirt.clone().offsetHSL(0,0,rand(-.08,.06)));}
     }else if(t.kind==='castle'){
-      for(let i=0;i<6;i++){const a=rand(0,Math.PI*2),sp=rand(1,3);
+      for(let i=0;i<3;i++){const a=rand(0,Math.PI*2),sp=rand(1,3);
         spawnDebris(p,new THREE.Vector3(Math.cos(a)*sp,rand(2,4),Math.sin(a)*sp),rand(.1,.18),C('#bdb6a6').offsetHSL(0,0,rand(-.1,.05)));}
     }
     sfx.ground();
@@ -416,9 +425,39 @@ function impact(t,travel){
 
 /* ===== LINGERING FIRE: a small blaze where a ball lands, then embers ===== */
 const burns=[];
+const HITS_TO_LIGHT=3;      // hits on one tile before it catches fire
+const heat=new Map();       // tile -> {x,z,hits,acc}; lit once hits reach HITS_TO_LIGHT
+const isLit=k=>{const h=heat.get(k);return !!h&&h.hits>=HITS_TO_LIGHT;};
+const litCount=()=>[...heat.values()].filter(h=>h.hits>=HITS_TO_LIGHT).length;
+function tintTile(x,z,hits){
+  const gi=groundIndex.get(key(x,z)); if(gi==null) return;
+  _col.copy(groundBase[gi]).lerp(C(hits>=HITS_TO_LIGHT?'#2b1510':'#4a3a28'),hits>=HITS_TO_LIGHT?.92:hits*.33);
+  ground.setColorAt(gi,_col); ground.instanceColor.needsUpdate=true;
+}
+function heatTile(x,z){
+  if(cellType(x,z)!==LAND||CASTLE.has(key(x,z))) { tintTile(x,z,1); return; }
+  const k=key(x,z), h=heat.get(k)||{x,z,hits:0,acc:0}; heat.set(k,h);
+  if(h.hits>=HITS_TO_LIGHT) return;
+  h.hits++; tintTile(x,z,h.hits);
+  if(h.hits===HITS_TO_LIGHT){ sfx.ignite(); toast('That ground is on fire. Nothing can be built there.'); updateStatus(); }
+  else if(!autoFire) toast('Ground hit '+h.hits+' of '+HITS_TO_LIGHT+'. '+(HITS_TO_LIGHT-h.hits)+' more to light it.');
+}
+function coolGround(){ heat.clear(); groundBase.forEach((c,i)=>ground.setColorAt(i,c)); ground.instanceColor.needsUpdate=true; }
+function updateHeat(dt){
+  for(const h of heat.values()){
+    const lit=h.hits>=HITS_TO_LIGHT;
+    h.acc+=dt*(lit?30:h.hits*5);
+    while(h.acc>=1){
+      h.acc--;
+      const ox=rand(-.42,.42), oz=rand(-.42,.42), mid=1-Math.max(Math.abs(ox),Math.abs(oz))/.6;
+      if(lit) spawnFire(new THREE.Vector3(cx(h.x)+ox,.08,cz(h.z)+oz),new THREE.Vector3(rand(-.12,.12),rand(1.2,2.4)*(.45+mid*.8),rand(-.12,.12)),rand(.18,.32),rand(.4,.75),3);
+      else spawnFire(new THREE.Vector3(cx(h.x)+ox*.7,.05,cz(h.z)+oz*.7),new THREE.Vector3(0,rand(.2,.5),0),rand(.07,.11),rand(.4,.7),3);
+    }
+  }
+}
 const glow=new THREE.PointLight('#ff5a1e',0,3.5,2); scene.add(glow);
 function startBurn(x,y,z,size){
-  burns.push({x,y,z,size,t:0,life:rand(2.6,3.4),acc:0});
+  burns.push({x,y,z,size,t:0,life:rand(1.1,1.5),acc:0});
   if(burns.length>7) burns.shift();
 }
 function updateBurns(dt){
@@ -525,62 +564,87 @@ function updateFire(dt){
   mesh.instanceMatrix.needsUpdate=true; mesh.instanceColor.needsUpdate=true;
 }
 
-/* ===== PIECE PLACEMENT ===== */
-let piece=null;
+/* ===== REBUILD PHASE ===== */
+let phase='battle';          // battle -> settling (last shots land) -> rebuild
+let settle=0, piece=null, shape=null, anchor=[8,9];
+const SHAPES=[
+  [[0,0]],[[0,0],[1,0]],[[-1,0],[0,0],[1,0]],[[0,0],[1,0],[0,1]],
+  [[-1,0],[0,0],[1,0],[1,1]],[[-1,0],[0,0],[1,0],[-1,1]],[[-1,0],[0,0],[1,0],[0,1]],
+  [[-1,0],[0,0],[0,1],[1,1]],[[1,0],[0,0],[0,1],[-1,1]]
+];
 const pieceMat=new THREE.MeshStandardMaterial({color:'#b3ad9f',roughness:.85});
-const ghostMat=new THREE.MeshBasicMaterial({color:'#f0a83c',transparent:true,opacity:.45,depthWrite:false});
-const ghostGeo=new THREE.PlaneGeometry(.94,.94); ghostGeo.rotateX(-Math.PI/2);
+const halfGeo=new THREE.BoxGeometry(.48,.48,.48);
+const okMat=new THREE.MeshBasicMaterial({color:'#bfe4ff',transparent:true,opacity:.6,depthWrite:false});
+const badMat=new THREE.MeshBasicMaterial({color:'#e0245e',transparent:true,opacity:.7,depthWrite:false});
+const ghostGeo=new THREE.BoxGeometry(1.02,1.02,1.02);
+const ghosts=[0,1,2,3].map(()=>{const m=new THREE.Mesh(ghostGeo,okMat);m.visible=false;scene.add(m);return m;});
+const pieceCells=()=>shape.map(([x,z])=>[anchor[0]+x,anchor[1]+z]);
+function blockedBy(x,z){
+  const k=key(x,z);
+  if(isLit(k)) return 'fire';
+  if(walls.has(k)) return 'wall';
+  if(CASTLE.has(k)) return 'castle';
+  return cellType(x,z)===LAND?null:'edge';
+}
+function newShape(){ shape=SHAPES[Math.floor(Math.random()*SHAPES.length)]; const n=Math.floor(rand(0,4)); for(let i=0;i<n;i++) turn(); }
+function turn(){ shape=shape.map(([x,z])=>[-z,x]); }
+function showGhost(){
+  const on=phase==='rebuild'&&!piece&&shape, cells=on?pieceCells():[];
+  ghosts.forEach((g,i)=>{
+    g.visible=i<cells.length; if(!g.visible) return;
+    const [x,z]=cells[i]; g.position.set(cx(x),.52,cz(z)); g.material=blockedBy(x,z)?badMat:okMat;
+  });
+}
+function toGap(){ // rest the next piece on the first gap that can be filled
+  const gap=RING.find(([x,z])=>!blockedBy(x,z)); if(gap){anchor=gap.slice();return;}
+  if(castleEnclosed()) return;
+  for(const [x,z] of RING) if(isLit(key(x,z))){ // only burning gaps left: start on the castle side of the fire
+    const beside=DIRS.map(([dx,dz])=>[x+dx,z+dz]).find(([a,b])=>inRingBox(a,b)&&!blockedBy(a,b));
+    if(beside){anchor=beside;return;}
+  }
+}
+function startRebuild(){ if(phase!=='battle') return; phase='settling'; settle=.5; syncUI(); }
+function beginRebuild(){
+  phase='rebuild';
+  for(const d of debris.items) if(d.alive&&d.state!==3) d.state=2; // sweep the rubble away
+  newShape(); toGap(); showGhost(); syncUI();
+}
+function backToBattle(){
+  if(piece) landPiece();
+  phase='battle'; coolGround(); autoTimer=1; showGhost(); syncUI(); updateStatus();
+}
 function placePiece(){
-  if(piece) return;
-  const missing=RING.filter(([x,z])=>!walls.has(key(x,z)));
-  if(!missing.length){toast('The wall is whole. Knock a hole in it first.');return;}
-  const ringMissing=new Set(missing.map(([x,z])=>key(x,z)));
-  const start=missing[Math.floor(Math.random()*missing.length)];
-  const cells=[start], inPiece=new Set([key(...start)]);
-  const want=Math.random()<.5?3:4;
-  while(cells.length<want){
-    const cand=[];
-    for(const [x,z] of cells) for(const [dx,dz] of DIRS){
-      const nx=x+dx,nz=z+dz,k=key(nx,nz);
-      if(inPiece.has(k)||walls.has(k)||CASTLE.has(k)) continue;
-      if(ringMissing.has(k)) cand.push([nx,nz,0]);
-      else if(inRingBox(nx,nz)&&!nearCastle(nx,nz)&&cellType(nx,nz)===LAND) cand.push([nx,nz,1]);
-    }
-    if(!cand.length) break;
-    const best=Math.min(...cand.map(c=>c[2]));
-    const pool=cand.filter(c=>c[2]===best), pick=pool[Math.floor(Math.random()*pool.length)];
-    cells.push([pick[0],pick[1]]); inPiece.add(key(pick[0],pick[1]));
+  if(phase!=='rebuild'||piece) return;
+  const cells=pieceCells(), why=cells.map(([x,z])=>blockedBy(x,z)).filter(Boolean);
+  if(why.length){
+    sfx.no();
+    toast(why.includes('fire')?'That ground is burning. Build around it.':why.includes('wall')?'There is already wall there. Move or turn the piece.':why.includes('castle')?'The castle is in the way.':'That piece hangs off the land.');
+    return;
   }
   let mx=0,mz=0; for(const [x,z] of cells){mx+=cx(x);mz+=cz(z);} mx/=cells.length; mz/=cells.length;
-  const group=new THREE.Group(); group.position.set(mx,7,mz);
+  const group=new THREE.Group(); group.position.set(mx,6,mz);
   for(const [x,z] of cells) for(let i=0;i<8;i++){
-    const m=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.48),pieceMat); m.castShadow=true;
+    const m=new THREE.Mesh(halfGeo,pieceMat); m.castShadow=true;
     m.position.set(cx(x)-mx+((i&1)?.25:-.25),(i&2)?.75:.25,cz(z)-mz+((i&4)?.25:-.25)); group.add(m);
   }
-  group.scale.setScalar(.01); group.rotation.y=Math.PI/2; scene.add(group);
-  const ghosts=cells.map(([x,z])=>{const g=new THREE.Mesh(ghostGeo,ghostMat);g.position.set(cx(x),.02,cz(z));scene.add(g);return g;});
-  // clear rubble sitting where the piece will land
-  for(const d of debris.items) if(d.alive&&d.state!==3){const [gx,gz]=toCell(d.p.x,d.p.z); if(inPiece.has(key(gx,gz))){d.state=2;}}
-  for(let i=burns.length-1;i>=0;i--) if(inPiece.has(key(...toCell(burns[i].x,burns[i].z)))) burns.splice(i,1);
-  piece={cells,group,ghosts,t:0,mx,mz};
+  scene.add(group); piece={cells,group,t:0}; showGhost();
 }
-function updatePiece(dt){
-  if(!piece) return;
-  piece.t+=dt; const t=piece.t, g=piece.group;
-  ghostMat.opacity=.3+.2*Math.sin(t*14);
-  if(t<.2){ g.scale.setScalar(Math.max(.01,t/.2)); }
-  else if(t<.5){ g.scale.setScalar(1); g.rotation.y=Math.PI/2*(1-easeOut((t-.2)/.3)); }
-  else if(t<.88){ g.rotation.y=0; const u=(t-.5)/.38; g.position.y=7*(1-u*u); }
-  else{
-    scene.remove(g); piece.ghosts.forEach(m=>scene.remove(m));
-    for(const [x,z] of piece.cells){
-      addWall(x,z);
-      for(let i=0;i<4;i++){const a=rand(0,Math.PI*2);spawnSmoke(new THREE.Vector3(cx(x)+Math.cos(a)*.5,.1,cz(z)+Math.sin(a)*.5),new THREE.Vector3(Math.cos(a)*1.2,rand(.2,.6),Math.sin(a)*1.2),.15,rand(.3,.45),rand(.5,.8),C('#cdbf9c'),{drag:2.5});}
-    }
-    shake=Math.min(1,shake+.14); sfx.place(); piece=null; updateStatus();
+function landPiece(){
+  const was=castleEnclosed();
+  scene.remove(piece.group);
+  for(const [x,z] of piece.cells){
+    addWall(x,z);
+    for(let i=0;i<2;i++){const a=rand(0,Math.PI*2);spawnSmoke(new THREE.Vector3(cx(x)+Math.cos(a)*.5,.1,cz(z)+Math.sin(a)*.5),new THREE.Vector3(Math.cos(a)*1.2,rand(.2,.6),Math.sin(a)*1.2),.12,rand(.22,.34),rand(.4,.7),C('#cdbf9c'),{drag:2.5});}
   }
+  shake=Math.min(1,shake+.14); sfx.place(); piece=null; updateStatus();
+  if(!was&&castleEnclosed()) toast('Castle enclosed again.');
+  newShape(); toGap(); showGhost();
 }
-const easeOut=u=>1-Math.pow(1-u,3);
+function updatePhase(dt){
+  if(phase==='settling'&&!balls.length){ settle-=dt; if(settle<=0) beginRebuild(); }
+  if(phase==='rebuild') okMat.opacity=.5+.15*Math.sin(clock*6);
+  if(piece){ piece.t+=dt; const u=piece.t/.3; if(u>=1) landPiece(); else piece.group.position.y=6*(1-u*u); }
+}
 
 /* ===== ENCLOSURE CHECK (flood fill from the edges) ===== */
 function castleEnclosed(){
@@ -599,9 +663,10 @@ function castleEnclosed(){
 function updateStatus(){
   const ok=castleEnclosed();
   $('#encl').classList.toggle('open',!ok);
-  $('#enclText').textContent=ok?'Castle enclosed':'Wall broken';
+  $('#enclText').textContent=ok?'Castle enclosed':'Castle open';
   const n=RING.filter(([x,z])=>walls.has(key(x,z))).length;
   $('#wallCount').textContent='Wall '+n+' / '+RING.length;
+  const f=litCount(); $('#fires').hidden=!f; $('#fires').textContent=f===1?'1 fire':f+' fires';
 }
 
 /* ===== UI ===== */
@@ -611,6 +676,17 @@ let autoFire=true, autoTimer=1.2;
 function setAuto(v){autoFire=v;$('#btnAuto').setAttribute('aria-pressed',String(v));}
 $('#btnAuto').addEventListener('click',()=>{ensureAudio();setAuto(!autoFire);});
 $('#btnPiece').addEventListener('click',()=>{ensureAudio();placePiece();});
+$('#btnTurn').addEventListener('click',()=>{ensureAudio();if(piece||!shape)return;turn();showGhost();});
+$('#btnRebuild').addEventListener('click',()=>{ensureAudio();startRebuild();});
+$('#btnBattle').addEventListener('click',()=>{ensureAudio();backToBattle();});
+function syncUI(){
+  const re=phase==='rebuild';
+  $('#btnAuto').hidden=$('#btnRebuild').hidden=re;
+  $('#btnPiece').hidden=$('#btnTurn').hidden=$('#btnBattle').hidden=!re;
+  $('#btnRebuild').disabled=phase==='settling';
+  $('#hint').textContent=re?'Tap a tile to move the piece, then place it. Red means blocked.'
+    :'Tap a wall to break it, or hit the same ground '+HITS_TO_LIGHT+' times to set it on fire. Drag to turn the view.';
+}
 $('#btnSound').addEventListener('click',()=>{ensureAudio();soundOn=!soundOn;const b=$('#btnSound');b.setAttribute('aria-pressed',String(soundOn));b.textContent=soundOn?'Sound on':'Sound off';});
 $('#btnReset').addEventListener('click',reset);
 function reset(){
@@ -618,12 +694,20 @@ function reset(){
   RING.forEach(([x,z])=>addWall(x,z));
   for(const p of [debris,smoke,fire]) p.items.forEach(d=>d.alive=false);
   balls.forEach(b=>scene.remove(b.m)); balls.length=0; burns.length=0;
-  if(piece){scene.remove(piece.group);piece.ghosts.forEach(m=>scene.remove(m));piece=null;}
-  groundBase.forEach((c,i)=>ground.setColorAt(i,c)); ground.instanceColor.needsUpdate=true;
-  shots=0; updateStatus();
+  if(piece){scene.remove(piece.group);piece=null;}
+  phase='battle'; coolGround(); lastGround=null; autoSpot=null;
+  shots=0; showGhost(); syncUI(); updateStatus();
 }
 
+let autoSpot=null; // auto fire sometimes commits to lighting one tile
+function groundTarget(x,z){ return {kind:'ground',point:new THREE.Vector3(cx(x),0,cz(z)),cellKey:key(x,z)}; }
 function randomTarget(){
+  if(autoSpot&&autoSpot.left>0){ autoSpot.left--; return groundTarget(autoSpot.x,autoSpot.z); }
+  autoSpot=null;
+  if(litCount()<6&&Math.random()<.16){
+    const gaps=RING.filter(([x,z])=>!blockedBy(x,z));
+    if(gaps.length){ const [x,z]=gaps[Math.floor(Math.random()*gaps.length)]; const h=heat.get(key(x,z)); autoSpot={x,z,left:HITS_TO_LIGHT-(h?h.hits:0)-1}; return groundTarget(x,z); }
+  }
   const list=[...walls.values()];
   if(list.length&&Math.random()<.75){
     const w=list[Math.floor(Math.random()*list.length)];
@@ -666,13 +750,19 @@ el.addEventListener('pointermove',e=>{
 });
 el.addEventListener('pointerup',e=>{if(!down) return; const tap=!down.moved; down=null; if(tap) tapFire(e.clientX,e.clientY);});
 el.addEventListener('pointercancel',()=>{down=null;});
+let lastGround=null;
 function tapFire(px,py){
+  if(phase==='settling') return;
   const r=el.getBoundingClientRect();
   ndc.set(((px-r.left)/r.width)*2-1,-((py-r.top)/r.height)*2+1);
   raycaster.setFromCamera(ndc,camera);
   const hits=raycaster.intersectObjects([wallMesh,castleMesh,ground,water],false);
   if(!hits.length) return;
   const h=hits[0], pt=h.point.clone().addScaledVector(raycaster.ray.direction,.01);
+  if(phase==='rebuild'){
+    if(h.object!==water&&!piece){ anchor=toCell(pt.x,pt.z); showGhost(); }
+    return;
+  }
   let target;
   if(h.object===wallMesh&&wallCellOf[h.instanceId]){
     const w=walls.get(wallCellOf[h.instanceId]);
@@ -682,7 +772,13 @@ function tapFire(px,py){
   }else if(h.object===water){
     target={kind:'water',point:new THREE.Vector3(h.point.x,-.35,h.point.z)};
   }else{
-    target={kind:'ground',point:new THREE.Vector3(pt.x,0,pt.z)};
+    const [gx,gz]=toCell(pt.x,pt.z); // shots land on the middle of the tile, so repeat hits line up
+    target=groundTarget(gx,gz);
+    if(coarse&&lastGround&&!isLit(lastGround.cellKey)){ // fingers are wide: a tap close to the last tile means the same tile
+      const v=lastGround.point.clone().project(camera);
+      if(Math.hypot((v.x+1)/2*r.width+r.left-px,(1-v.y)/2*r.height+r.top-py)<20) target=lastGround;
+    }
+    lastGround=target;
   }
   if(autoFire){setAuto(false);toast('Auto fire off. You have the cannons.');}
   fireAt(target);
@@ -692,8 +788,8 @@ function tapFire(px,py){
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000); last=now; clock+=dt;
-  if(autoFire&&!document.hidden){autoTimer-=dt;if(autoTimer<=0){fireAt(randomTarget());autoTimer=rand(.8,1.4);}}
-  updateBalls(dt); updateDebris(dt); updateSmoke(dt); updateBurns(dt); updateFire(dt); updatePiece(dt);
+  if(autoFire&&phase==='battle'&&!document.hidden){autoTimer-=dt;if(autoTimer<=0){fireAt(randomTarget());autoTimer=rand(.8,1.4);}}
+  updateBalls(dt); updateDebris(dt); updateSmoke(dt); updateBurns(dt); updateHeat(dt); updatePhase(dt); updateFire(dt);
   for(const c of cannons){c.recoil=Math.max(0,c.recoil-dt*3.5);c.barrel.position.z=-.28*Math.sin(c.recoil*Math.PI/2)*(c.recoil);}
   flashI*=Math.exp(-dt*13); flash.intensity=flashI;
   flag.rotation.y=Math.sin(clock*2.2)*.25;
@@ -707,7 +803,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 RING.forEach(([x,z])=>addWall(x,z));
-updateStatus();
+syncUI(); updateStatus();
 layoutCamera();
 requestAnimationFrame(frame);
 })();
