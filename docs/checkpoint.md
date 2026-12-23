@@ -26,4 +26,17 @@ Tested by rendering one messy two-player board in three.js r187 at the demo's ca
 - **Skip:** bridges, gates, stairs, doors, narrow walls. Siege weapons are possible power-ups later: they fit a 2x2 space, but their aim direction is harder to read than a cannon's.
 - **Watch for:** separate model files do not load when a page is opened by double-clicking. Embed them in the page or run a small local server.
 
+## OpenGame review (2026-12-23)
+
+Reviewed https://github.com/leigest519/OpenGame at commit `c9bea37` (Apache 2.0). Read directly: the README and the grid, tower defense, two-player and debugging material. Not read in full: the command-line program and the platformer and top-down material. Nothing was run, installed or copied into this repo.
+
+**Claude's recommendation (owner has not confirmed): copy no files, do not install it, borrow ideas only.**
+
+- **Why not copy:** the README says it scaffolds three.js, but the only templates in the repo are 2D and built on Phaser. Its grid guide rules out 3D and player-versus-player, and its tower defense guide rules out player-versus-player and changing the ground mid-level. It has no `SKILL.md` files, so nothing drops into `.claude/skills/`.
+- **Why not install:** it is a separate AI coding tool that needs its own paid AI key, and it sends usage statistics to an Alibaba Cloud address unless turned off.
+- **Idea 1, corner rule as a setting:** its fill function (`agent-test/templates/modules/grid_logic/src/utils.ts`, `floodFill`) can spread in 4 or 8 directions. With 4, walls touching only at corners count as closed. With 8, they leak. Our own version can make this one switch, so the open corner question can be settled by playing both.
+- **Idea 2, one settings file:** keep every tuning number (timers, hits to start a fire, cannons earned) in one place.
+- **Idea 3, one board:** the grid data is the only truth and the 3D view just draws it.
+- **Idea 4, round reset checklist:** clear timers, counters and leftover visuals at the start of each round.
+
 Background research and the comparison with the old file: see `docs/rampart-research.md`.
