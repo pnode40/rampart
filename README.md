@@ -20,6 +20,8 @@ What is decided and what is still open is in [docs/checkpoint.md](docs/checkpoin
 |---|---|
 | `docs/checkpoint.md` | Where the project stands and the next step. Read this first. |
 | `docs/rampart-research.md` | How the original game works, with sources. |
+| `docs/reference/` | Browser and three.js notes, and a blank one-page game brief. Copied from another project. |
+| `game/` | The starting point for the real game. Only a movable block so far. See its own README. |
 | `demos/block-siege-test.html` | A throwaway test of the 3D look, the fire rule and the rebuild. Not the game. Needs internet. |
 | `rampartversus.html` | The older 2D version. Kept for reference only. |
 | `.claude/skills/` | Game-making guides for Claude, copied from another project. Credits are in `THIRD-PARTY.md`. |
@@ -27,7 +29,7 @@ What is decided and what is still open is in [docs/checkpoint.md](docs/checkpoin
 
 ## Try it
 
-Nothing to install. Double-click either `.html` file and it opens in your browser.
+Nothing to install. Double-click `rampartversus.html` or `demos/block-siege-test.html` and it opens in your browser. `game/` has to be built first, so its `index.html` does not work by double-click.
 
 ## Get a copy on your PC
 
@@ -39,4 +41,4 @@ To get the latest changes later, open GitHub Desktop and choose **Fetch origin**
 
 ## Rights
 
-No license has been chosen, so the project's own files are not offered for reuse. The guides in `.claude/skills/` keep their original license, included in that folder. Rampart belongs to its owners; this project uses none of its code, art or sound.
+No license has been chosen, so the project's own files are not offered for reuse. The guides in `.claude/skills/` keep their original license, included in that folder. The starter in `game/` and the notes in `docs/reference/` came from Claude Code Game Studios (MIT license, included in `game/`). Rampart belongs to its owners; this project uses none of its code, art or sound.

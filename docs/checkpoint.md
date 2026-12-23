@@ -12,6 +12,7 @@ Current step: Owner is trying version 4 of the throwaway test, demos/block-siege
 Open questions: How do players earn more cannons: per castle enclosed (the original: 2 for home, 1 per other castle, only if there is room), or by amount of land? How do we stop the leader running away with it, since more cannons means more shots and more fires? Should there be a limit on fires? Who is the game for: people the owner knows, or strangers? (Decides how much new gameplay is needed beyond the look.) Power-ups: how players earn them, and what they do (must add a choice, not just strength). Platform, controls and camera still unconfirmed. Possible bug in old file: unenclosed cannons keep firing until the end of BUILD; unverified whether intentional. Art style: Castle Kit walls and castles (Claude's pick), or plain blocks like the demo? No design doc written yet. Do corner-touching walls count as closed? (StrategyWiki, seen only as a search result, suggests the original says no; the demo says yes.) Does the map edge close a loop? No license chosen for this public repo.
 Repo setup (2026-12-23, separate thread): added README.md, .gitignore and .gitattributes, plus video notes and rule checks in docs/rampart-research.md. The owner's local copy is at `$env:USERPROFILE\GitHub\rampart`, managed with GitHub Desktop and kept out of OneDrive. CLAUDE.md was corrected to match.
 Next action: Owner decides how players earn more cannons (Claude recommends per castle captured, like the original). Also waiting on a yes or no: let players tap the piece itself to drop it, since the Place piece button was easy to miss.
+Game project (2026-12-23): `game/` holds a working three.js starter with tests. It has no Rampart rules yet.
 === END CHECKPOINT ===
 ```
 
@@ -40,15 +41,16 @@ Claude read every tracked file except the license text. The recommendations are 
 
 ## What to use from Claude Code Game Studios (review, 2026-12-23)
 
-Source: https://github.com/Donchitos/Claude-Code-Game-Studios, version 1.3.0, commit `abc0de79d6ceb0b5d7aa693945849b3937afbe6a`, MIT license. Nothing has been copied and none of its code has been run. The recommendations are Claude's; the owner has not confirmed them. Screening verdict: yellow (a screen, not a security audit).
+Source: https://github.com/Donchitos/Claude-Code-Game-Studios, version 1.3.0, commit `abc0de79d6ceb0b5d7aa693945849b3937afbe6a`, MIT license. The owner approved copying the starter, the two reference pages and the brief template on 2026-12-23. They are in `game/` and `docs/reference/`. Everything else stays out. Screening verdict: yellow (a screen, not a security audit).
 
-- **Copy (paths inside that repo):**
+- **Copied (paths inside that repo):**
   - `.claude/engines/web/scaffold/` with the three files from `.claude/engines/web/starters/three/`: a small three.js project with the rules in their own file, automated rules tests, a title/play/pause skeleton, and a build that makes one HTML file for double-clicking.
   - `docs/engine-reference/web/threejs.md` and `current-best-practices.md`.
   - `.claude/docs/templates/game-brief.md`: a one-page brief for the missing design doc.
 - **Read for ideas only:** `competitive-multiplayer.md`, `party-game.md` and `tower-defense.md` in `.claude/genres/chipsets/`.
 - **Do not copy:** its `CLAUDE.md`, `.claude/settings.json`, hooks, scripts, agents and skills. They replace our checkpoint setup, run automatically, and 69 of its 78 skill folders call a shared helper script.
-- **Change if copied:** Vite 8.3.4 to 8.3.7 or later (GHSA-p4f5-76q4-ffq7, a critical flaw when the dev server is opened to the network; the starter does not do that). three.js 0.186.1 to 0.187.0 to match our skills. Neither change is tested. Keep the MIT notice and add the source to `THIRD-PARTY.md`.
+- **Changed:** Vite 8.3.4 to 8.3.8 (fixes GHSA-p4f5-76q4-ffq7), three.js 0.186.1 to 0.187.0 to match our skills. Full list in `game/README.md`.
+- **Tested in the cloud workspace:** 3 rules tests and 2 browser tests passed; `npm audit` found 0 known vulnerabilities; the single-file build opened from disk with no internet requests, and real key presses started, moved and paused it. Breaking a rule on purpose made a test fail, as it should. Not tested: Windows, a real graphics card, sound, gamepads.
 - **Still missing after this:** gamepad code, and anything about Rampart's wall-enclosure rules.
 - **Not read in full:** `validate-commit.sh`, `yaml-helper.sh`, most of `.claude/scripts/`, and most skills and agents.
 
