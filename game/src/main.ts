@@ -84,6 +84,28 @@ function sideInfo(): [SideInfo, SideInfo] {
   return [one(0), one(1)];
 }
 
+/** The last button each controller sent, by the controller's number. */
+const lastButton = new Map<number, number>();
+const BUTTONS = ['A', 'B', 'X', 'Y'];
+
+/** What the game receives from one controller, so a silent one is easy to spot on the join screen. */
+function padLine(p: Pad): string {
+  const name = `Controller ${p.index + 1}`;
+  const side = input.slots.findIndex(s => s?.kind === 'pad' && s.index === p.index);
+  if (side >= 0) return `${name}: playing ${NAMES[side]}`;
+  const down = p.buttons.findIndex(b => b.pressed);
+  if (down >= 0) lastButton.set(p.index, down);
+  const last = lastButton.get(p.index);
+  if (last !== undefined) return `${name}: sent ${BUTTONS[last] ?? `button ${last}`}, needs A`;
+  const moved = p.axes.some(a => Math.abs(a) > 0.5);
+  return `${name}: ${moved ? 'stick moves, needs A' : 'nothing pressed yet'}`;
+}
+
+let frameTime = 1 / 60; // a running average, in seconds
+function slowNote(): string {
+  return frameTime > 1 / 25 ? `The picture is slow (${Math.round(1 / frameTime)} a second), so hold the button a little longer.` : '';
+}
+
 function message(): Message | null {
   const lost = input.lost();
   const odd = input.seen().find(p => p.mapping !== 'standard');
@@ -94,13 +116,13 @@ function message(): Message | null {
       if (!slot || lost.includes(side)) return `Press the bottom button, or ${side ? 'Enter' : 'Space'}`;
       return slot.kind === 'keys' ? 'Ready on the keyboard' : 'Ready on a controller';
     };
-    const count = input.seen().length;
     return {
       title: 'Rampart Versus', sides: [seat(0), seat(1)],
       lines: ['The first controller to press plays Blue, on the left.', 'Bottom button: A on Xbox, X on PlayStation. Start or Esc pauses. M turns sound off.'],
+      pads: input.seen().map(padLine),
       note: padsBlocked ? 'This page is not allowed to use controllers. Open the file from your PC instead.'
         : oddNote || (sound.waiting && input.slots.some(Boolean) ? 'Click the page once to turn the sound on.' : '')
-        || (count ? `Controllers found: ${count}` : 'No controller found yet. Press any button on it to wake it. In a preview, controllers may not work: open the saved file instead.'),
+        || (input.seen().length ? slowNote() : 'No controller found yet. Press any button on it to wake it. In a preview, controllers may not work: open the saved file instead.'),
     };
   }
   if (lost.length) {
@@ -133,6 +155,7 @@ let last = clock.now(), acc = 0;
 function tick(): void {
   last = clock.now();
   timer.update(last * 1000);
+  frameTime += (timer.getDelta() - frameTime) * 0.05;
   const dt = Math.min(timer.getDelta(), 0.25); // a stall never fast-forwards the game
   for (acc += dt; acc >= STEP; acc -= STEP) step();
   draw(dt);

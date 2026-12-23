@@ -4,7 +4,7 @@ import type { Side } from './game/board';
 export const NAMES = ['Blue', 'Red'] as const;
 
 export interface SideInfo { castles: number; placed: number; left: number }
-export interface Message { title: string; lines: string[]; sides?: [string, string]; note?: string }
+export interface Message { title: string; lines: string[]; sides?: [string, string]; note?: string; pads?: string[] }
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 /** Changes the page only when the text is new. */
@@ -53,6 +53,11 @@ export class Hud {
       parts.push(row);
     }
     for (const line of m.lines) parts.push(make('p', line));
+    if (m.pads?.length) {
+      const list = make('div', '', 'pads');
+      list.append(...m.pads.map(words => make('div', words)));
+      parts.push(list);
+    }
     if (m.note) parts.push(make('p', m.note, 'note'));
     box.replaceChildren(...parts);
   }

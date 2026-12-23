@@ -33,6 +33,7 @@
   #message h1 { margin: 0 0 14px; font-size: 38px; line-height: 1.1; }
   #message p { margin: 10px 0 0; text-wrap: balance; }
   #message .note { color: var(--dim); font-size: 16px; }
+  .pads { margin-top: 14px; padding: 10px; background: #0f1320; font-size: 17px; }
   .seats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
   .seat { padding: 14px 12px; background: #222942; border-top: 5px solid var(--blue); }
   .seat.s1 { border-color: var(--red); }
@@ -40,6 +41,7 @@
   .seat b { font-size: 22px; }
 
   @media (max-width: 900px) { .stat { font-size: 13px; } .stat b { font-size: 20px; } .side h2 { font-size: 20px; } #bar { grid-template-columns: 1fr 96px 1fr; } }
+  @media (max-width: 760px) { .side { gap: 12px; padding: 0 10px; } .stat { flex-direction: column-reverse; align-items: center; gap: 0; } .stat b { line-height: 1.1; } }
   @media (prefers-reduced-motion: reduce) { #clock.urgent #time { animation: none; } }
 </style>
 </head>

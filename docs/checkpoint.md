@@ -12,7 +12,9 @@ Read this first when resuming work on this repo.
 
 The owner plays `play/rampart.html` on the PC with two real controllers. Double-click it, press the bottom button on each controller, move, and place cannons. Until the pull request question below is settled, the file is only on the branch `claude/dazzling-rubin-5esccu`.
 
-**Controllers, 2026-12-23:** two Xbox controllers (one on Bluetooth, one on USB) seemed dead because the game was open in a preview, not as the downloaded file. In the downloaded `play/controller-check.html`, in Chrome, both showed up and their A buttons worked. Still to confirm: joining, moving and placing in the downloaded game.
+**Controllers, 2026-12-23:** two Xbox controllers (one on Bluetooth, one on USB) seemed dead because the game was open in a preview, not as the downloaded file. In the downloaded `play/controller-check.html`, in Chrome, both showed up and their A buttons worked. In the downloaded game one controller joined as Blue, but pressing A on the other did not join Red, though the game listed 2 controllers. Cause not known: joining works here with the game running live and simulated controllers, in either order. The join screen now shows what each controller sends. Next: the owner reports what it says for the silent one.
+
+**Waiting:** the owner asked for step 2 (battle) on 2026-12-23. It is not started; the join problem came first.
 
 If both controllers work, step 1 is done and step 2 (battle) is next: write its plan, then build it.
 

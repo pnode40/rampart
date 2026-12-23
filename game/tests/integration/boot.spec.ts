@@ -72,6 +72,22 @@ test('two controllers join, move and place cannons', async ({ page }) => {
   await expect(page.locator('#side0 .left')).toHaveText('1');
 });
 
+test('the join screen shows what each controller sends, and fits a narrow window', async ({ page }) => {
+  await page.setViewportSize({ width: 690, height: 660 });
+  await open(page);
+  await pad(page, 0, [0]); await pad(page, 1, []);
+  await expect(page.getByText('Controller 1: playing Blue')).toBeVisible();
+  await expect(page.getByText('Controller 2: nothing pressed yet')).toBeVisible();
+  await pad(page, 1, [3]); await pad(page, 1, []);
+  await expect(page.getByText('Controller 2: sent Y, needs A')).toBeVisible();
+  expect(await scene(page)).toBe('join');
+  for (const name of ['Blue', 'Red']) {
+    const box = (await page.locator('#bar').getByRole('heading', { name }).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(690);
+  }
+});
+
 test('one keyboard plays both sides, and the next round gives 2 more cannons', async ({ page }) => {
   await open(page);
   await key(page, 'Space'); await key(page, 'Enter');
