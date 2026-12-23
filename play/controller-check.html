@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller check</title>
+<link rel="icon" href="data:,">
+<style>
+  body { margin: 0 auto; max-width: 760px; padding: 32px 20px; background: #171c2d; color: #eef1fb; font: 18px/1.5 'Segoe UI', sans-serif; }
+  h1 { margin: 0 0 8px; font-size: 32px; }
+  #verdict { margin: 20px 0; padding: 18px 20px; background: #222942; border-left: 6px solid #fff27a; font-size: 21px; }
+  #verdict.good { border-color: #6fd08c; }
+  .pad { margin: 12px 0; padding: 14px 18px; background: #222942; overflow-wrap: anywhere; }
+  .pad b { font-size: 20px; }
+  pre { padding: 14px 18px; background: #0f1320; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Controller check</h1>
+<p>Click this page once, then press the A button on each controller a few times.</p>
+<div id="verdict" role="status"></div>
+<div id="pads"></div>
+<p>If a controller does not show up, send Claude a screenshot of this whole page.</p>
+<pre id="facts"></pre>
+<script>
+// Shows what the browser itself reports about controllers. It shares no code with the game,
+// so it tells a browser or Windows problem apart from a game problem.
+const $ = id => document.getElementById(id);
+const pressedEver = new Map(); // controller number -> buttons seen pressed
+const log = [];
+const put = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
+for (const kind of ['gamepadconnected', 'gamepaddisconnected']) {
+  addEventListener(kind, e => { log.push(`${kind === 'gamepadconnected' ? 'connected' : 'disconnected'}: ${e.gamepad.index} ${e.gamepad.id}`); });
+}
+function look() {
+  let pads = [], problem = '';
+  try { pads = [...navigator.getGamepads()].filter(Boolean); } catch (e) { problem = `${e.name}: ${e.message}`; }
+  const lines = pads.map(p => {
+    const down = p.buttons.flatMap((b, i) => (b.pressed ? [i] : []));
+    const seen = pressedEver.get(p.index) ?? new Set();
+    down.forEach(i => seen.add(i));
+    pressedEver.set(p.index, seen);
+    return { title: `Controller ${p.index + 1}: ${seen.has(0) ? 'A button works' : 'found, now press A'}`,
+      more: `${p.id} | layout: ${p.mapping || 'unusual'} | pressed now: ${down.join(', ') || 'none'} | stick: ${p.axes.slice(0, 2).map(a => a.toFixed(2)).join(', ')}` };
+  });
+  const working = pads.filter(p => pressedEver.get(p.index).has(0)).length;
+  $('verdict').className = working >= 2 ? 'good' : '';
+  put('verdict', problem ? 'This window is not allowed to use controllers. Save the file to your PC and open it in Chrome or Edge.'
+    : working >= 2 ? 'Both controllers reach the browser. If the game still ignores them, the problem is in the game.'
+    : pads.length === 0 ? 'The browser sees no controllers yet.'
+    : `The browser sees ${pads.length} controller${pads.length > 1 ? 's' : ''}. The A button has worked on ${working}.`);
+  const html = lines.map(l => l.title + '\n' + l.more).join('\n');
+  if ($('pads').dataset.now !== html) {
+    $('pads').dataset.now = html;
+    $('pads').replaceChildren(...lines.map(l => {
+      const box = document.createElement('div'), name = document.createElement('b'), more = document.createElement('div');
+      box.className = 'pad'; name.textContent = l.title; more.textContent = l.more;
+      box.append(name, more);
+      return box;
+    }));
+  }
+  put('facts', [`Browser: ${navigator.userAgent}`, `Opened as: ${location.protocol} ${window === top ? 'its own tab' : 'inside another page'}`,
+    `Page has focus: ${document.hasFocus() ? 'yes' : 'no'}`, problem && `Problem: ${problem}`, ...log.slice(-8)].filter(Boolean).join('\n'));
+  requestAnimationFrame(look);
+}
+look();
+</script>
+</body>
+</html>

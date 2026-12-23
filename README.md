@@ -23,6 +23,7 @@ What is decided and what is still open is in [docs/checkpoint.md](docs/checkpoin
 | `docs/rampart-research.md` | How the original game works, with sources. |
 | `docs/reference/` | Browser and three.js notes, and a blank one-page game brief. Copied from another project. |
 | `play/rampart.html` | The game so far, in one file. Double-click to play. No internet needed. |
+| `play/controller-check.html` | Shows whether the browser can see your controllers. |
 | `game/` | The code for the game. See its own README. |
 | `demos/block-siege-test.html` | A throwaway test of the 3D look, the fire rule and the rebuild. Not the game. Needs internet. |
 | `demos/upgrade-test.html` | A throwaway test of one choice: spend a reward on a cannon or on iron walls. Needs internet. |
