@@ -26,4 +26,15 @@ Tested by rendering one messy two-player board in three.js r187 at the demo's ca
 - **Skip:** bridges, gates, stairs, doors, narrow walls. Siege weapons are possible power-ups later: they fit a 2x2 space, but their aim direction is harder to read than a cannon's.
 - **Watch for:** separate model files do not load when a page is opened by double-clicking. Embed them in the page or run a small local server.
 
+## Godot repo review (2026-12-23)
+
+Reviewed godotengine/godot at commit `1d0a6fe97e8e19781f4915dafa6f745f795ce73e` (version 4.9 dev, MIT license): full file list, plus a direct read of the parts below. It is not a full read of about 14,500 files or a security check. Nothing was copied into this repo.
+
+- **Skills:** none. The repo has no SKILL.md, CLAUDE.md or AGENTS.md files.
+- **Worth using as a pattern when we build controls:** `platform/web/js/libs/library_godot_input.js` lines 175-305 (safe gamepad reading, connect and disconnect), `core/input/input.cpp` lines 586-610 (round stick deadzone) and 1706 on (release all held inputs when the window loses focus).
+- **Only if a controller has scrambled buttons:** `core/input/godotcontrollerdb.txt` lines 27-52 (browser button layouts).
+- **Skip, three.js r187 already ships it:** easing curves (`tween.module.js`), edge smoothing (`SMAAPass.js`), noise (`SimplexNoise.js`).
+- **Skip, does not fit:** everything else, unless the project moves from three.js to Godot. The browser and three.js decision stands.
+- **Found in the old prototype:** a held key stays held after the page loses focus (tested with a simulated focus loss). It also applies the stick deadzone to each axis separately. Avoid both in the new game.
+
 Background research and the comparison with the old file: see `docs/rampart-research.md`.
