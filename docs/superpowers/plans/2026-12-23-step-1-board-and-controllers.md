@@ -33,7 +33,7 @@
 
 **Files:** create `src/game/board.ts`, `tests/unit/board.test.ts`; move `makeRng` to `src/game/rng.ts` (step 3 needs it).
 
-**Produces:** `W=38`, `H=22`, `Side=0|1`, `Cell` (LAND, WATER, WALL, CASTLE, CANNON), `Castle {x,y,side,home}`, `Board {cells, castles, cannons}`, `at(x,y)`, `sideOf(x)`, `newBoard()`, `outside(board, cornersClosed): Uint8Array`, `isWalledIn(out, x, y, size=2)`.
+**Produces:** `W=38`, `H=22`, `Side=0|1`, `Cell` (LAND, WATER, WALL, CASTLE, CANNON), `Castle {x,y,side,home}`, `Board {cells, castles, cannons}`, `at(x,y)`, `sideOf(x)`, `newBoard()`, `outside(board, cornersClosed): Uint8Array`, `isWalledIn(out, x, y)`.
 
 - [ ] Tests: 22 rows of 38, mirrored; 28 walls a side; 3 castles a side; only the two home castles start walled in, under both corner settings; a missing corner square stays closed when `cornersClosed` and leaks when not; a missing side square leaks; a cannon in the gap does not plug it.
 - [ ] Run, see them fail; implement with a fill from the edge in 4 directions, or 8 when corners are not closed; run, see them pass; commit.
@@ -51,7 +51,7 @@
 
 **Files:** create `src/input.ts`, `tests/unit/input.test.ts`.
 
-**Produces:** `roundDeadzone(x,y,dead)`, `eightWay(x,y)`, `class Repeat { step(dir, dt) }`, `class Input` with `poll(pads)`, `keyDown/keyUp(code)`, `letGo()`, `slots:[Slot,Slot]`, `join()`, `lost(): Side[]`, `intents(dt)`, `anyPause()`.
+**Produces:** `roundDeadzone(x,y,dead)`, `eightWay(x,y)`, `class Repeat { step(dir, dt) }`, `class Input` with `poll(pads)`, `keyDown/keyUp(code)`, `letGo()`, `slots:[Slot,Slot]`, `join()`, `lost(): Side[]`, `intents(dt)`, `pausePressed()`.
 
 - [ ] Tests: the deadzone is a circle; a held direction steps once, waits, then repeats; first pad to press is left; Space joins left and Enter joins right; one pad cannot take both sides; null slots are skipped; a lost pad is reported, and a pad with a new number can reclaim the side; after `letGo()` a held stick and button do nothing until released.
 - [ ] Fail, implement, pass, commit.

@@ -1,0 +1,172 @@
+// Controllers and keyboard, turned into what each side asks for. The browser's pads are passed in,
+// so the tests can use made-up ones.
+import type { Side } from './game/board';
+import type { Intent } from './game/match';
+
+/** The parts of a browser Gamepad the game reads. */
+export interface Pad {
+  readonly index: number;
+  readonly id: string;
+  readonly mapping: string;
+  readonly axes: readonly number[];
+  readonly buttons: readonly { readonly pressed: boolean }[];
+}
+
+export type Slot = { kind: 'pad'; index: number } | { kind: 'keys' } | null;
+
+export interface InputConfig { stickDeadzone: number; holdDelaySeconds: number; holdRepeatSeconds: number }
+
+const FIRE = 0, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15; // the standard layout
+const KEYS = [
+  { left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS', fire: 'Space' },
+  { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', fire: 'Enter' },
+] as const;
+
+/** Ignores small movements in a circle around the centre, then grows smoothly from 0 to 1. */
+export function roundDeadzone(x: number, y: number, dead: number): [number, number] {
+  const length = Math.hypot(x, y);
+  if (length <= dead) return [0, 0];
+  const scale = (Math.min(1, length) - dead) / (1 - dead) / length;
+  return [x * scale, y * scale];
+}
+
+/** The nearest of 8 directions, or none when the stick is centred. */
+export function eightWay(x: number, y: number): [number, number] {
+  if (x === 0 && y === 0) return [0, 0];
+  const angle = Math.round(Math.atan2(y, x) / (Math.PI / 4)) * (Math.PI / 4);
+  return [Math.round(Math.cos(angle)) + 0, Math.round(Math.sin(angle)) + 0]; // + 0 turns -0 into 0
+}
+
+/** One step when a direction is first held, a wait, then steady steps. */
+class Repeat {
+  private last = '0,0';
+  private wait = 0;
+  constructor(private config: InputConfig) {}
+  step([dx, dy]: [number, number], dt: number): [number, number] {
+    const now = `${dx},${dy}`;
+    if (now === '0,0') { this.last = now; return [0, 0]; }
+    if (now !== this.last) { this.last = now; this.wait = this.config.holdDelaySeconds; return [dx, dy]; }
+    this.wait -= dt;
+    if (this.wait > 0) return [0, 0];
+    this.wait += this.config.holdRepeatSeconds;
+    return [dx, dy];
+  }
+}
+
+interface PadNow { pad: Pad; held: Set<number>; dir: [number, number] }
+
+export class Input {
+  /** Who plays the left and the right side. */
+  slots: [Slot, Slot] = [null, null];
+  private pads = new Map<number, PadNow>();
+  private padHits = new Map<number, Set<number>>();
+  private down = new Set<string>();
+  private hits = new Set<string>();
+  private nextHits = new Set<string>();
+  private repeats: [Repeat, Repeat];
+  /** Controls held when the window lost focus. They count again once released. */
+  private stale = new Set<string>();
+
+  constructor(private config: InputConfig) {
+    this.repeats = [new Repeat(config), new Repeat(config)];
+  }
+
+  keyDown(code: string): void { if (!this.down.has(code)) { this.down.add(code); this.nextHits.add(code); } }
+  keyUp(code: string): void { this.down.delete(code); }
+
+  /** Reads everything once a step. The browser may list empty slots, which are skipped. */
+  poll(list: readonly (Pad | null)[]): void {
+    this.hits = this.nextHits;
+    this.nextHits = new Set();
+    const before = this.pads;
+    this.pads = new Map();
+    this.padHits = new Map();
+    for (const pad of list) {
+      if (!pad) continue;
+      const held = new Set<number>();
+      pad.buttons.forEach((b, i) => {
+        const name = `${pad.index}:${i}`;
+        if (!b.pressed) this.stale.delete(name);
+        else if (!this.stale.has(name)) held.add(i);
+      });
+      let stick = eightWay(...roundDeadzone(pad.axes[0] ?? 0, pad.axes[1] ?? 0, this.config.stickDeadzone));
+      const name = `${pad.index}:stick`;
+      if (stick[0] === 0 && stick[1] === 0) this.stale.delete(name);
+      else if (this.stale.has(name)) stick = [0, 0];
+      const cross: [number, number] = [+held.has(RIGHT) - +held.has(LEFT), +held.has(DOWN) - +held.has(UP)];
+      this.pads.set(pad.index, { pad, held, dir: cross[0] || cross[1] ? cross : stick });
+      const was = before.get(pad.index)?.held;
+      this.padHits.set(pad.index, new Set([...held].filter(i => !was?.has(i))));
+    }
+  }
+
+  /** Lets go of everything, for when the window loses focus. */
+  letGo(): void {
+    this.down.clear();
+    this.hits.clear();
+    this.nextHits.clear();
+    this.repeats = [new Repeat(this.config), new Repeat(this.config)];
+    for (const { pad } of this.pads.values()) {
+      pad.buttons.forEach((_, i) => this.stale.add(`${pad.index}:${i}`));
+      this.stale.add(`${pad.index}:stick`);
+    }
+    this.pads = new Map();
+    this.padHits = new Map();
+  }
+
+  /** The sides whose controller is no longer there. */
+  lost(): Side[] {
+    return ([0, 1] as const).filter(side => {
+      const slot = this.slots[side];
+      return slot?.kind === 'pad' && !this.pads.has(slot.index);
+    });
+  }
+
+  /**
+   * Gives a free side to whoever presses the bottom button, Space (left) or Enter (right). A side
+   * whose controller is missing counts as free. Returns the sides that were taken.
+   */
+  join(): Side[] {
+    const joined: Side[] = [];
+    const missing = this.lost();
+    const free = (side: Side): boolean => !joined.includes(side) && (!this.slots[side] || missing.includes(side));
+    for (const [index, hits] of this.padHits) {
+      const taken = this.slots.some(s => s?.kind === 'pad' && s.index === index);
+      const side = ([0, 1] as const).find(free);
+      if (hits.has(FIRE) && !taken && side !== undefined) { this.slots[side] = { kind: 'pad', index }; joined.push(side); }
+    }
+    for (const side of [0, 1] as const) {
+      if (this.hits.has(KEYS[side].fire) && free(side)) { this.slots[side] = { kind: 'keys' }; joined.push(side); }
+    }
+    return joined;
+  }
+
+  /** What each side asks for in this step. */
+  intents(dt: number): [Intent, Intent] {
+    const one = (side: Side): Intent => {
+      const slot = this.slots[side], keys = KEYS[side];
+      let dir: [number, number] = [0, 0], fire = false;
+      if (slot?.kind === 'pad') {
+        dir = this.pads.get(slot.index)?.dir ?? dir;
+        fire = this.padHits.get(slot.index)?.has(FIRE) ?? false;
+      } else if (slot) {
+        const on = (code: string): number => +(this.down.has(code) || this.hits.has(code));
+        dir = [on(keys.right) - on(keys.left), on(keys.down) - on(keys.up)];
+        fire = this.hits.has(keys.fire);
+      }
+      const [dx, dy] = this.repeats[side].step(dir, dt);
+      return { dx, dy, fire };
+    };
+    return [one(0), one(1)];
+  }
+
+  /** True for one step when Start or Esc goes down. */
+  pausePressed(): boolean {
+    return this.hits.has('Escape') || [...this.padHits.values()].some(h => h.has(START));
+  }
+
+  pressed(code: string): boolean { return this.hits.has(code); }
+
+  /** The controllers the browser can see, for the join screen. */
+  seen(): Pad[] { return [...this.pads.values()].map(p => p.pad); }
+}
