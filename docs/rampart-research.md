@@ -81,11 +81,22 @@ Added: hold slot, two-piece preview, CCW rotation, best-of-N, timer presets, 12-
 | Question | One source says | Another says |
 |---|---|---|
 | Can the map edge close a loop? | Video notes: yes, a loop can sit flush against the outer map border | The notes above don't say. Neither the old prototype nor the demo counts the edge as wall |
-| Do corner-touching walls close a loop? | StrategyWiki, seen only as a search result: "diagonal gaps in walls do not count for surrounding castles" | The old prototype and the demo both count them as closed |
+| Do corner-touching walls close a loop? | No. StrategyWiki, read directly 2026-12-23: "Diagonal gaps in walls do not count for surrounding castles" | The old prototype and the demo both count them as closed |
 | What earns cannons? | Video notes: more land gives more cannons | The notes above: 2 for home, 1 per other castle, and only if there is room. A later web search summary also says the number depends on castles claimed |
 | What blocks rebuilding? | Video notes: leftover rubble | The notes above: craters from Red Ships, and grunts |
 
-StrategyWiki blocks automated visitors, so its corner rule could not be read in context. These are left open on purpose. Pick the rule for our game rather than guessing at the original.
+These are left open on purpose. Pick the rule for our game rather than guessing at the original.
+
+### StrategyWiki, read directly (2026-12-23)
+Source: https://strategywiki.org/wiki/Rampart/Gameplay (arcade version), read through the wiki's public API. An earlier attempt to open it was blocked.
+
+- **Corners:** a diagonal gap in a wall means the castle is not surrounded. Grunts can sometimes slip through one.
+- **Idle cannons:** cannons only work in a battle if they are within walls. It does not say when this is checked.
+- **Cannons per round:** 2 for the home castle, 1 for each other castle. It says "usual two" at the start of a level, while our notes above say 3 at the start of the game. Not reconciled.
+- **Versus, cannon damage:** each cannon takes a limited number of hits, then becomes rubble that cannot be moved. Most home ports let you turn this off. It does not give the number of hits.
+- **Versus, handicap:** a winner who carries on into another versus game gets one fewer castle at the start.
+- **Too many cannons:** cannons placed next to a castle must be walled in together with it, so a crowded castle gets harder to enclose.
+- **Map edge:** it says a line of craters from the water or screen edge to a castle makes that castle impossible to rescue. My read, not stated: the edge does not count as wall. That disagrees with the video notes.
 
 ### Checked by running the old prototype
 - A missing corner tile still counts as enclosed. A missing side tile does not, unless a cannon sits in the gap: cannons count as wall.
