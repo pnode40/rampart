@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Read `docs/checkpoint.md` first. It records the current intent, decisions made, the open question and the next action. `docs/rampart-research.md` holds rules research on the 1990 arcade game and a comparison with the existing prototype.
 
-Current state (see the checkpoint for the latest): designing a fresh two-player versus game in the Rampart style, in the browser with three.js. The real game is not built; `game/` holds only its starter project (a movable block, no Rampart rules). `demos/block-siege-test.html` is a throwaway look test whose code does not carry over: it loads three.js r128 from the internet, while the three.js skills in `.claude/skills/` target r187. `rampartversus.html` is reference only and is not the base for the new version.
+Current state (see the checkpoint for the latest): building a fresh two-player versus game in the Rampart style, in the browser with three.js, in 4 steps from `docs/first-version-design.md`. Step 1 (board, controllers, placing cannons) is in `game/`; the owner plays the built file `play/rampart.html`. `demos/block-siege-test.html` is a throwaway look test whose code does not carry over: it loads three.js r128 from the internet, while the three.js skills in `.claude/skills/` target r187. `rampartversus.html` is reference only and is not the base for the new version.
 
 ## Game project (`game/`)
 
@@ -23,6 +23,8 @@ three.js r187, TypeScript, Vite, Vitest and Playwright. Keep rules in `src/game/
 cd game && npm ci --ignore-scripts && npm run test:unit
 PAGE_SHOT_BROWSER=/opt/pw-browsers/chromium npm run test:e2e -- --trace off
 ```
+
+After a change the owner should play, run `npm run release` in `game/` and commit `play/rampart.html`.
 
 `docs/reference/` has three.js and browser notes and a blank game brief template.
 

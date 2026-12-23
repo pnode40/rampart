@@ -6,13 +6,17 @@ Read this first when resuming work on this repo.
 
 - **Project:** rampart-versus-remake
 - **Updated:** 2026-12-23 UTC
-- **Intent:** design a fresh, modern take on Rampart (three.js, in the browser) that keeps the 2D original's simplicity. The design is written; the real game is not built.
+- **Intent:** design a fresh, modern take on Rampart (three.js, in the browser) that keeps the 2D original's simplicity. The design is approved and step 1 of 4 is built.
 
 ## Next action
 
-The owner reads `docs/first-version-design.md` and approves or changes it. Nothing gets built before that. After approval: write the build plan, then step 1.
+The owner plays `play/rampart.html` on the PC with two real controllers. Double-click it, press the bottom button on each controller, move, and place cannons. Until the pull request question below is settled, the file is only on the branch `claude/dazzling-rubin-5esccu`.
 
-Also needed before step 1 can finish: the owner checks two controllers on the PC. Open `rampartversus.html` and press the bottom face button on each controller in turn. The first presses move past the opening screens; on the join screen each controller claims a player. If the map choice screen then appears, both work. (Checked with two simulated controllers, not real ones.)
+If both controllers work, step 1 is done and step 2 (battle) is next: write its plan, then build it.
+
+**Build progress**
+- Step 1, board and controllers: built 2026-12-23. All tests pass with simulated controllers. Real controllers are not checked yet. Plan: `docs/superpowers/plans/2026-12-23-step-1-board-and-controllers.md`.
+- Steps 2 to 4 (battle, rebuild, full match): not started.
 
 ## Decisions by the owner
 
@@ -48,9 +52,9 @@ Also needed before step 1 can finish: the owner checks two controllers on the PC
 - The keyboard works as a backup.
 - Built in small playable steps, as a file the owner double-clicks.
 
-## Claude's recommendations now in the design
+## Claude's recommendations, final since the design was approved
 
-The owner said to update the design with these on 2026-12-23. They become final when the owner approves the design.
+The owner approved `docs/first-version-design.md` on 2026-12-23, including these.
 
 - Fires and partial hits last through the cannon phase and clear when the next battle starts, so build rule 4 does not put fires out early.
 - One press fires one cannon: the next one ready.
@@ -59,8 +63,9 @@ The owner said to update the design with these on 2026-12-23. They become final 
 
 ## Open questions
 
+- Should Claude open a pull request to bring this branch into main? Main still has the older docs and the starter.
 - Is the sit-out rule enough to stop a runaway leader, or do we also need a cap on cannons, or best of 3? It may also hurt a player who is already losing. Only test games will show.
-- If the home castle is not walled in but another one is, does the home castle still earn its 2 cannons? Claude recommends no, as in the old prototype.
+- If the home castle is not walled in but another one is, does the home castle still earn its 2 cannons? Claude recommends no, as in the old prototype, and step 1 is built that way.
 - Can boards clog up? Players cannot remove their own walls or cannons, or skip a piece. Watch for it in step 3.
 - Claude's picks from the demo, not confirmed: one fire covers one tile, and wall hits flash but leave no flame, so a flame always means blocked ground.
 - Do smashed Castle Kit walls feel good in motion? The upgrade test shows them; the owner has not said.
@@ -72,7 +77,7 @@ The owner said to update the design with these on 2026-12-23. They become final 
 
 ## Repo and tests
 
-- `game/` holds a working three.js starter with tests. It has no Rampart rules, gamepad code or model loading yet. Its 3 rules tests and 2 browser tests passed again on 2026-12-23.
+- `game/` holds step 1 of the real game. On 2026-12-23 its 38 rules tests and 6 browser tests passed. `npm run release` inside `game/` rebuilds `play/rampart.html`.
 - The owner's local copy is at `$env:USERPROFILE\GitHub\rampart`, managed with GitHub Desktop and kept out of OneDrive.
 - Six game development skills are in `.claude/skills` (three.js setup, lighting, model loading, game feel, controls, playtesting), in this repo only; move them to an account plugin if a second game project starts. Source and changes: `.claude/skills/THIRD-PARTY.md`.
 - `demos/block-siege-test.html` (link: https://claude.ai/artifact/JVHv6PY4cftLs3XEGaqoJJ) and `demos/upgrade-test.html` are throwaway tests. Their code does not carry over.

@@ -110,6 +110,13 @@ describe('playing', () => {
 });
 
 describe('letting go when the window loses focus', () => {
+  it('does not report the controllers as lost', () => {
+    const i = input();
+    joins(i, [pad(0, [0])]);
+    i.letGo();
+    expect(i.lost()).toEqual([]);
+  });
+
   it('ignores what is still held until it is released', () => {
     const i = input();
     joins(i, [pad(0, [0])]); act(i, [pad(0, [], [1, 0])]);

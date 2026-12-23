@@ -106,11 +106,13 @@ export class Input {
     this.hits.clear();
     this.nextHits.clear();
     this.repeats = [new Repeat(this.config), new Repeat(this.config)];
-    for (const { pad } of this.pads.values()) {
+    for (const now of this.pads.values()) {
+      const { pad } = now;
+      now.held = new Set();
+      now.dir = [0, 0];
       pad.buttons.forEach((_, i) => this.stale.add(`${pad.index}:${i}`));
       this.stale.add(`${pad.index}:stick`);
     }
-    this.pads = new Map();
     this.padHits = new Map();
   }
 

@@ -3,6 +3,7 @@
   "cannonSeconds": 10,
   "cannonsForHomeCastle": 2,
   "cannonsForOtherCastle": 1,
+  "messageHoldSeconds": 0.7,
   "stickDeadzone": 0.3,
   "holdDelaySeconds": 0.25,
   "holdRepeatSeconds": 0.07,

@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:single": "tsc --noEmit && vite build --mode single",
+    "release": "npm run build:single && node -e \"const f=require('node:fs');f.mkdirSync('../play',{recursive:true});f.copyFileSync('dist-single/index.html','../play/rampart.html')\"",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",
     "test:e2e": "npm run build:single && playwright test",

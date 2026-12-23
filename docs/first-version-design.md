@@ -1,6 +1,6 @@
 # First version: design
 
-Status: **waiting for the owner's approval.** The outline was approved on 2026-12-23. Nothing gets built until this page is. Updated 2026-12-23 to cover the four build rules and the gaps found in a review.
+Status: **approved by the owner on 2026-12-23.** Step 1 is built and waits for a check with two real controllers. Updated 2026-12-23 to cover the four build rules and the gaps found in a review.
 
 Lines marked **(call)** are Claude's choices, made so the build has an answer. Any of them can change.
 
