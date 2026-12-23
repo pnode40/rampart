@@ -1,16 +1,27 @@
 # Game project
 
-The starting point for the real game. Right now it is only the starter: a title screen, a block you move with the arrow keys, pause (P) and mute (M). No Rampart rules yet.
+The first version of the real game: two players place cannons, battle for 15 seconds, rebuild for 25, and repeat until someone has no castle walled in or 8 rounds are over.
 
 ## Where things go
 
 | File or folder | What it is |
 |---|---|
-| `src/game/rules.ts` | The rules, with no graphics in them, so they can be tested |
-| `src/main.ts` | Screen, keys, sound and drawing (three.js) |
+| `src/game/board.ts` | The board and the walled-in rule |
+| `src/game/match.ts` | Rounds and phases, cannons earned, and who wins |
+| `src/game/battle.ts` | Aiming, firing, breaking walls and starting fires |
+| `src/game/rebuild.ts`, `src/game/pieces.ts` | Moving, turning and placing the 12 wall pieces |
+| `src/game/rng.ts` | Repeatable random numbers, for the wall pieces |
+| `src/input.ts` | Controllers and keyboard |
+| `src/view.ts`, `src/models.ts` | Drawing (three.js) and the Castle Kit models |
+| `src/effects.ts` | Rubble, smoke and flames |
+| `src/hud.ts`, `index.html` | The words on screen |
+| `src/sound.ts` | Sounds, made in code |
+| `src/main.ts` | Joining, pausing and the game loop |
 | `src/hook.ts` | Lets the tests drive the game |
-| `data/config.json` | Numbers to tune, such as speed |
-| `tests/` | `unit/` tests the rules; `integration/` plays the built page in a browser |
+| `data/config.json` | Every number to tune, such as the timer. `cornersCountAsClosed` is the corner switch |
+| `tests/` | `unit/` tests the rules and input; `integration/` plays the built page in a browser |
+
+Nothing in `src/game/` may use the browser, so the rules can be tested on their own.
 
 ## Commands (for Claude, or anyone with Node.js 22.12 or later)
 
@@ -20,6 +31,7 @@ Run these inside `game/`:
 - `npm run test:unit` tests the rules.
 - `npm run test:e2e` builds the single file, then plays it in a browser. Set `PAGE_SHOT_BROWSER` to a Chrome path if Playwright's own browser is not installed.
 - `npm run build:single` makes `dist-single/index.html`, one file that opens by double-click with no internet.
+- `npm run release` does the same and saves it as `play/rampart.html`, the file the owner plays.
 
 Do not run the dev server with `--host`; it opens it to the network.
 

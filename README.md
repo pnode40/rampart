@@ -2,7 +2,7 @@
 
 A new two-player castle game inspired by the 1990 arcade game Rampart. You shoot holes in the other player's walls, then race a timer to patch your own with awkward-shaped pieces.
 
-**Status:** design stage. The real game has not been built yet.
+**Status:** the first version is playable: a full two-player match from start to winner. Next is finding out whether it is fun.
 
 ## The idea
 
@@ -19,10 +19,12 @@ What is decided and what is still open is in [docs/checkpoint.md](docs/checkpoin
 | File or folder | What it is |
 |---|---|
 | `docs/checkpoint.md` | Where the project stands and the next step. Read this first. |
-| `docs/first-version-design.md` | The design for the first two-player version, waiting for approval. |
+| `docs/first-version-design.md` | The design for the first two-player version, approved. |
 | `docs/rampart-research.md` | How the original game works, with sources. |
 | `docs/reference/` | Browser and three.js notes, and a blank one-page game brief. Copied from another project. |
-| `game/` | The starting point for the real game. Only a movable block so far. See its own README. |
+| `play/rampart.html` | The game so far, in one file. Double-click to play. No internet needed. |
+| `play/controller-check.html` | Shows whether the browser can see your controllers. |
+| `game/` | The code for the game. See its own README. |
 | `demos/block-siege-test.html` | A throwaway test of the 3D look, the fire rule and the rebuild. Not the game. Needs internet. |
 | `demos/upgrade-test.html` | A throwaway test of one choice: spend a reward on a cannon or on iron walls. Needs internet. |
 | `assets/castle-kit/` | The 3D walls, castles, trees and rocks for the new game. Free models by Kenney. |
@@ -32,7 +34,7 @@ What is decided and what is still open is in [docs/checkpoint.md](docs/checkpoin
 
 ## Try it
 
-Nothing to install. Double-click `rampartversus.html` or `demos/block-siege-test.html` and it opens in your browser. `game/` has to be built first, so its `index.html` does not work by double-click.
+Nothing to install. Double-click `play/rampart.html` for the game so far. The older `rampartversus.html` and `demos/block-siege-test.html` open the same way. `game/` has to be built first, so its `index.html` does not work by double-click.
 
 ## Get a copy on your PC
 

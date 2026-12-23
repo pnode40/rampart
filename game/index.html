@@ -4,13 +4,67 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rampart Versus</title>
+<link rel="icon" href="data:,">
 <style>
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-  canvas { display: block; margin: 0 auto; touch-action: none; }
+  :root { --blue: #7f95ff; --red: #ff7565; --ink: #171c2d; --text: #eef1fb; --dim: #aeb7d4; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #2b6a80; overflow: hidden; color: var(--text);
+    font: 18px/1.4 Bahnschrift, 'DIN Alternate', 'Trebuchet MS', sans-serif; }
+  canvas { position: fixed; top: 76px; left: 0; width: 100%; height: calc(100% - 76px); }
+  [hidden] { display: none !important; }
+
+  #bar { position: fixed; inset: 0 0 auto; height: 76px; display: grid; grid-template-columns: 1fr 132px 1fr; background: var(--ink); }
+  .side { display: flex; align-items: center; gap: clamp(14px, 2.2vw, 40px); padding: 0 clamp(12px, 2vw, 32px); }
+  #side0 { border-bottom: 5px solid var(--blue); }
+  #side1 { border-bottom: 5px solid var(--red); flex-direction: row-reverse; }
+  .side h2 { margin: 0; font-size: 26px; }
+  #side0 h2, .s0 b { color: var(--blue); }
+  #side1 h2, .s1 b { color: var(--red); }
+  .stat b, .stat svg { flex: none; }
+  .stat { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; color: var(--dim); font-size: 16px; }
+  .stat b { color: var(--text); font-size: 26px; font-variant-numeric: tabular-nums; }
+  .stat:has(svg:not([hidden])) { align-items: center; }
+  .stat svg { width: 44px; height: 44px;  fill: #d5daf2; }
+  .danger .castles { color: #fff27a; animation: pulse 1s infinite; }
+  #clock { text-align: center; background: #0f1320; padding-top: 4px; }
+  #time { font-size: 36px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #phase, #round { font-size: 14px; line-height: 1.15; }
+  #round { color: var(--dim); }
+  #clock.urgent #time { color: #fff27a; animation: pulse 1s infinite; }
+  @keyframes pulse { 0% { transform: scale(1.22); } 45%, 100% { transform: scale(1); } }
+
+  #banner { position: fixed; top: 92px; left: 50%; transform: translateX(-50%); padding: 7px 20px; background: var(--ink); border-radius: 6px;
+    font-size: 20px; width: max-content; max-width: 94vw; text-align: center; }
+  #banner.loud { padding: 8px 36px; font-size: 46px; font-weight: 700; }
+
+  #message { position: fixed; left: 50%; top: 54%; transform: translate(-50%, -50%); width: min(620px, 92vw);
+    padding: 26px 32px 24px; background: var(--ink); border-radius: 6px; text-align: center; box-shadow: 0 12px 50px #0008; }
+  #message h1 { margin: 0 0 14px; font-size: 38px; line-height: 1.1; }
+  #message p { margin: 10px 0 0; text-wrap: balance; }
+  #message .note { color: var(--dim); font-size: 16px; }
+  .pads { margin-top: 14px; padding: 10px; background: #0f1320; font-size: 17px; }
+  .seats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .seat { padding: 14px 12px; background: #222942; border-top: 5px solid var(--blue); }
+  .seat.s1 { border-color: var(--red); }
+  .seat b, .seat span { display: block; }
+  .seat b { font-size: 22px; }
+
+  @media (max-width: 900px) { .stat { font-size: 13px; } .stat b { font-size: 20px; } .side h2 { font-size: 20px; } #bar { grid-template-columns: 1fr 96px 1fr; } }
+  @media (max-width: 760px) { .side { gap: 12px; padding: 0 10px; } .stat { flex-direction: column-reverse; align-items: center; gap: 0; } .stat b { line-height: 1.1; } .stat svg { width: 28px; height: 28px; margin: -2px 0; } }
+  @media (prefers-reduced-motion: reduce) { #clock.urgent #time, .danger .castles { animation: none; } }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="bar">
+  <div class="side" id="side0"><h2>Blue</h2>
+    <div class="stat">Safe castles <b class="castles"></b></div><div class="stat">Cannons <b class="cannons"></b></div><div class="stat"><span class="name"></span> <b class="left"></b><svg viewBox="0 0 4 4" hidden><path class="shape"/></svg></div></div>
+  <div id="clock"><div id="time"></div><div id="phase"></div><div id="round"></div></div>
+  <div class="side" id="side1"><h2>Red</h2>
+    <div class="stat">Safe castles <b class="castles"></b></div><div class="stat">Cannons <b class="cannons"></b></div><div class="stat"><span class="name"></span> <b class="left"></b><svg viewBox="0 0 4 4" hidden><path class="shape"/></svg></div></div>
+</div>
+<div id="banner" role="status" hidden></div>
+<div id="message"></div>
 <script type="module" src="./src/main.ts"></script>
 </body>
 </html>

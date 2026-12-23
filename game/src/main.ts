@@ -1,155 +1,232 @@
-// The page: screen, input, sound, scenes and the loop, drawn with three.js. The rules are in
-// game/rules.ts; what the checks drive is in hook.ts. three.js draws the field in 3D; the
-// words sit in a plain HTML layer over the canvas.
-
+// The page: which screen is showing, the loop, and the wiring between input, rules, view and sound.
 import * as THREE from 'three';
 import config from '../data/config.json';
-import { FIELD, STEP, makeRng, newState, update, type State, type Tuning } from './game/rules';
-import { audioContext, clock, install, manual, params, seedFrom } from './hook';
+import { isWalledIn, outside } from './game/board';
+import { STEP, newMatch, update, type Match } from './game/match';
+import { pieceCells } from './game/pieces';
+import { clock, install, manual, params } from './hook';
+import { Hud, NAMES, type Message, type SideInfo } from './hud';
+import { Input, type Pad } from './input';
+import { loadModels } from './models';
+import { Sound } from './sound';
+import { View } from './view';
 
-// ---- Values: data/config.json holds every tuning value ----------------------------------
-const tuning: Tuning = { speed: config.speed.value };
-const W = FIELD.w, H = FIELD.h;
-const FONT = 'sans-serif';
-const TITLE = document.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); // shown as HTML below
-const CONTROLS = ['Arrows: move', 'P: pause', 'M: mute'];
+const TOP_BAR = 76; // the same height as #bar in index.html
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const input = new Input(config);
+const sound = new Sound(config.volume);
+const hud = new Hud();
+const view = new View(document.querySelector<HTMLCanvasElement>('#game')!, await loadModels(), config, calm);
 
-// ---- Screen: a 3D view of the field, and an HTML layer for the words ---------------------
-const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(devicePixelRatio || 1);
-const view = new THREE.Scene();
-view.background = new THREE.Color('#000');
-const camera = new THREE.PerspectiveCamera(40, W / H, 1, 2000);
-camera.position.set(W / 2, 230, H / 2 + 220);
-camera.lookAt(W / 2, 0, H / 2);
-view.add(new THREE.HemisphereLight('#ffffff', '#223344', 1.2));
-const sun = new THREE.DirectionalLight('#ffffff', 2);
-sun.position.set(W / 4, 300, H);
-view.add(sun);
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ color: '#1b2233' }));
-floor.rotation.x = -Math.PI / 2;
-floor.position.set(W / 2, 0, H / 2);
-view.add(floor);
-const S = FIELD.size;
-const player = new THREE.Mesh(new THREE.BoxGeometry(S, S, S), new THREE.MeshStandardMaterial({ color: '#44ccff' }));
-view.add(player);
+let scene: 'join' | 'play' | 'pause' = 'join';
+/** Different wall pieces every match, unless a test asks for a seed. */
+const freshMatch = (): Match => newMatch(config, Number(params.get('seed')) || Math.floor(Math.random() * 1e6) + 1);
+let match: Match = freshMatch();
+let acc = 0; // time not yet used by a rule step
+let hold = 0; // seconds before a press can close the end message, so mashing does not skip it
 
-const words = document.createElement('div');
-words.style.cssText = `position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
-  justify-content:center;gap:0.4em;color:#fff;font:20px ${FONT};pointer-events:none;text-align:center`;
-document.body.appendChild(words);
-let shown = '';
-function say(html: string): void { if (html !== shown) { words.innerHTML = html; shown = html; } } // only on change
-
-function fit(): void { // fills the window at any size and pixel ratio
-  const k = Math.min(innerWidth / W, innerHeight / H);
-  renderer.setSize(Math.round(W * k), Math.round(H * k));
-  canvas.style.marginTop = `${Math.max(0, Math.floor((innerHeight - H * k) / 2))}px`;
-  if (scene) scenes[scene].draw(); // a page that draws only on change must draw again here
-}
-
-// ---- Input: keys by position (event.code), OS key repeat ignored ------------------------
-const down = new Set<string>(), hit = new Set<string>();
-const pressed = (code: string): boolean => hit.has(code); // true for one step after the key goes down
+// ---- Input from the page ----------------------------------------------------------------
 addEventListener('keydown', e => {
-  startAudio();
-  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  sound.wake();
+  if (!e.repeat) input.keyDown(e.code);
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
 });
-addEventListener('keyup', e => down.delete(e.code));
-addEventListener('pointerup', () => startAudio()); // a touch's pointerdown does not count as a gesture
-addEventListener('blur', () => down.clear());
+addEventListener('keyup', e => input.keyUp(e.code));
+addEventListener('pointerup', () => sound.wake());
+addEventListener('gamepadconnected', () => sound.wake());
+addEventListener('blur', () => {
+  input.letGo();
+  if (scene === 'play' && match.phase !== 'over') scene = 'pause'; // nobody can play, so the timer must not run
+});
 
-// ---- Sound: started on the first gesture, scheduled on the audio clock, mute on M --------
-let audio: { ac: AudioContext; out: GainNode } | null = null, muted = false;
-function startAudio(): void {
-  if (!audio) {
-    const ac = audioContext();
-    const out = ac.createGain(); out.gain.value = muted ? 0 : config.volume.value;
-    out.connect(ac.destination); audio = { ac, out };
-  }
-  if (audio.ac.state === 'suspended') void audio.ac.resume();
-}
-function setMuted(m: boolean): void { muted = m; if (audio) audio.out.gain.value = m ? 0 : config.volume.value; }
-function tone(freq: number, dur: number, type: OscillatorType = 'square', vol = 0.3): void {
-  if (!audio || muted) return;
-  const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
-  o.type = type; o.frequency.value = freq;
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+let padsBlocked = false;
+function pads(): readonly (Pad | null)[] {
+  try { return navigator.getGamepads(); } catch { padsBlocked = true; return []; }
 }
 
-// ---- Scenes ---------------------------------------------------------------------------
-type Scene = { update(dt: number): void; draw(): void };
-let scene = '', state: State = newState(), rng = makeRng(seedFrom(config.seed));
-function reset(): void {
-  rng = makeRng(seedFrom(config.seed)); // every gameplay random call reads rng(), never Math.random
-  state = newState();
-}
-function render(): void { // the field's x and y are three.js's x and z
-  player.position.set(state.x + S / 2, S / 2, state.y + S / 2);
-  player.visible = scene !== 'title';
-  renderer.render(view, camera);
-}
-const scenes: Record<string, Scene> = {
-  title: {
-    update() { if (pressed('Enter') || pressed('Space')) { reset(); tone(440, 0.1); scene = 'play'; } },
-    draw() {
-      say(`<div style="font-size:40px">${TITLE}</div>${CONTROLS.map(c => `<div>${c}</div>`).join('')}<div>Enter to start</div>`);
-      render();
-    },
-  },
-  play: {
-    update(dt) {
-      if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; return; }
-      const dx = (down.has('ArrowRight') ? 1 : 0) - (down.has('ArrowLeft') ? 1 : 0);
-      const dy = (down.has('ArrowDown') ? 1 : 0) - (down.has('ArrowUp') ? 1 : 0);
-      update(state, { dx, dy }, tuning, dt);
-    },
-    draw() {
-      say(`<div style="position:fixed;left:12px;top:8px">${state.score}</div>`);
-      render();
-    },
-  },
-  pause: {
-    update() { if (pressed('KeyP') || pressed('Escape')) scene = 'play'; },
-    draw() { say('<div style="font-size:30px">Paused</div>'); render(); },
-  },
-};
-
-// ---- Loop: three.js's animation loop and Timer, fixed step, frame time clamped ------------
+// ---- One step of the game ---------------------------------------------------------------
 function step(): void {
-  if (pressed('KeyM')) setMuted(!muted);
-  scenes[scene].update(STEP);
-  hit.clear();
+  input.poll(pads());
+  if (input.pressed('KeyM')) sound.setMuted(!sound.muted);
+  if (scene === 'join') {
+    if (input.join().length) { sound.wake(); sound.join(); }
+    if (input.slots.every(Boolean) && !input.lost().length) { match = freshMatch(); view.reset(); scene = 'play'; }
+    return;
+  }
+  if (input.lost().length) {
+    scene = 'pause';
+    if (input.join().length) sound.join();
+    return;
+  }
+  if (input.pausePressed()) { scene = scene === 'play' ? 'pause' : 'play'; return; }
+  if (scene === 'pause') return;
+
+  const intents = input.intents(STEP);
+  if (match.phase === 'over') {
+    hold -= STEP;
+    if (hold <= 0 && intents.some(i => i.fire)) { match = freshMatch(); view.reset(); }
+    return;
+  }
+  const before = Math.ceil(match.timeLeft);
+  update(match, intents, config, STEP);
+  if (timed() && before !== Math.ceil(match.timeLeft) && match.timeLeft > 0 && match.timeLeft <= 5) sound.tick();
+  for (const e of match.events) sound[e.kind]();
+  view.react(match);
+  hold = config.messageHoldSeconds;
 }
-const timer = new THREE.Timer(); // time comes from hook.ts's clock, so a check can inject one
+
+/** True in the phases players race against. */
+const timed = (): boolean => match.phase === 'cannons' || match.phase === 'battle' || match.phase === 'rebuild';
+const rebuilding = (): boolean => match.phase === 'regroup' || match.phase === 'rebuild';
+
+// ---- What the screen says ---------------------------------------------------------------
+function sideInfo(): [SideInfo, SideInfo] {
+  const out = outside(match.board, config.cornersCountAsClosed);
+  const one = (side: 0 | 1): SideInfo => {
+    const castles = match.board.castles.filter(c => c.side === side && isWalledIn(out, c.x, c.y)).length;
+    const next = match.pieces[match.players[side].piece + 1];
+    const { cannons } = match.board, placing = match.phase === 'cannons';
+    return {
+      castles,
+      next: rebuilding() && next !== undefined ? middle(pieceCells(next, 0)) : null,
+      danger: castles === 0 && rebuilding(),
+      placed: cannons.filter(c => c.side === side).length,
+      last: placing ? match.players[side].left : cannons.filter(c => c.side === side && c.active && c.reload === 0).length,
+      lastName: placing ? 'To place' : rebuilding() ? 'Next' : 'Ready',
+    };
+  };
+  return [one(0), one(1)];
+}
+
+/** Moves a shape to the middle of a 4 x 4 picture whose top left is -1, -1. */
+function middle(cells: (readonly [number, number])[]): [number, number][] {
+  const xs = cells.map(c => c[0]), ys = cells.map(c => c[1]);
+  const dx = 1 - (Math.min(...xs) + Math.max(...xs) + 1) / 2, dy = 1 - (Math.min(...ys) + Math.max(...ys) + 1) / 2;
+  return cells.map(([x, y]) => [x + dx, y + dy]);
+}
+
+/** The last button each controller sent, by the controller's number. */
+const lastButton = new Map<number, number>();
+const BUTTONS = ['A', 'B', 'X', 'Y'];
+
+/** What the game receives from one controller, so a silent one is easy to spot on the join screen. */
+function padLine(p: Pad): string {
+  const name = `Controller ${p.index + 1}`;
+  const side = input.slots.findIndex(s => s?.kind === 'pad' && s.index === p.index);
+  if (side >= 0) return `${name}: playing ${NAMES[side]}`;
+  const down = p.buttons.findIndex(b => b.pressed);
+  if (down >= 0) lastButton.set(p.index, down);
+  const last = lastButton.get(p.index);
+  if (last !== undefined) return `${name}: sent ${BUTTONS[last] ?? `button ${last}`}, needs A`;
+  const moved = p.axes.some(a => Math.abs(a) > 0.5);
+  return `${name}: ${moved ? 'stick moves, needs A' : 'nothing pressed yet'}`;
+}
+
+let frameTime = 1 / 60; // a running average, in seconds
+function slowNote(): string {
+  return frameTime > 1 / 25 ? `The picture is slow (${Math.round(1 / frameTime)} a second), so hold the button a little longer.` : '';
+}
+
+function message(): Message | null {
+  const lost = input.lost();
+  const odd = input.seen().find(p => p.mapping !== 'standard');
+  const oddNote = odd && `"${odd.id}" has an unusual button layout, so its buttons may not match.`;
+  if (scene === 'join') {
+    const seat = (side: 0 | 1): string => {
+      const slot = input.slots[side];
+      if (!slot || lost.includes(side)) return `Press the bottom button, or ${side ? 'Enter' : 'Space'}`;
+      return slot.kind === 'keys' ? 'Ready on the keyboard' : 'Ready on a controller';
+    };
+    return {
+      title: 'Rampart Versus', sides: [seat(0), seat(1)],
+      lines: ['The first controller to press plays Blue, on the left.', 'Bottom button: A on Xbox, X on PlayStation. Start or Esc pauses. M turns sound off.'],
+      pads: input.seen().map(padLine),
+      note: padsBlocked ? 'This page is not allowed to use controllers. Open the file from your PC instead.'
+        : oddNote || (sound.waiting && input.slots.some(Boolean) ? 'Click the page once to turn the sound on.' : '')
+        || (input.seen().length ? slowNote() : 'No controller found yet. Press any button on it to wake it. In a preview, controllers may not work: open the saved file instead.'),
+    };
+  }
+  if (lost.length) {
+    return {
+      title: `${lost.map(s => NAMES[s]).join(' and ')} lost a controller`,
+      lines: [`Plug it back in and press its bottom button. To use the keyboard, press ${lost.map(s => (s ? 'Enter' : 'Space')).join(' or ')}.`],
+    };
+  }
+  if (scene === 'pause') return { title: 'Paused', lines: ['Press Start or Esc to carry on.'],
+    note: 'Keyboard, Blue: W A S D to move, Space to fire or place, Q and E to turn. Red: arrow keys, Enter, comma and period.' };
+  if (match.phase === 'over') {
+    const { winner, by, safe, land } = match.result!;
+    const castles = (n: number): string => (n === 0 ? 'No castle walled in' : `${n} ${n === 1 ? 'castle' : 'castles'} walled in`);
+    const won = winner === null || winner === 'draw' ? '' : NAMES[winner], beaten = winner === 0 ? 'Red' : 'Blue';
+    const why = {
+      lost: won ? `${beaten} had no castle walled in when the rebuild ended.` : 'Neither side had a castle walled in when the rebuild ended.',
+      castles: `${won} had more castles walled in after ${match.round} rounds.`,
+      land: `Castles were equal after ${match.round} rounds, but ${won} had more walled-in land: ${Math.max(...land)} squares to ${Math.min(...land)}.`,
+      tie: `Castles and walled-in land were equal after ${match.round} rounds.`,
+    };
+    return {
+      title: won ? `${won} wins!` : 'It is a draw', sides: [castles(safe[0]), castles(safe[1])],
+      lines: [why[by!], 'Press A, Space or Enter to play again.'],
+    };
+  }
+  return null;
+}
+
+const PHASES = {
+  cannons: 'Place cannons', ready: 'Get ready', battle: 'Battle', regroup: 'Get ready', rebuild: 'Rebuild', check: 'Checking', over: 'Match over',
+} as const;
+
+/** What to do now, in one line. The big ones announce a change. */
+function banner(): { words: string; loud: boolean } {
+  const quiet = (words: string) => ({ words, loud: false }), loud = (words: string) => ({ words, loud: true });
+  switch (match.phase) {
+    case 'cannons': return quiet('Place your cannons inside your walls');
+    case 'ready': return loud('Get ready to fire');
+    case 'battle': return quiet(match.timeLeft > config.battleSeconds - 4 ? 'Fire! Aim at the walls on the other side' : '');
+    case 'regroup': return loud('Rebuild your walls');
+    case 'rebuild': return quiet(match.timeLeft > config.rebuildSeconds - 6 ? 'Wall in a castle before the time runs out. The shoulder buttons turn the piece' : '');
+    case 'check': {
+      const { safe } = match.result!, lost = ([0, 1] as const).filter(s => safe[s] === 0);
+      if (lost.length) return loud(lost.length === 2 ? 'Both sides lost their castles' : `${NAMES[lost[0]]} has no castle left`);
+      return loud(match.result!.winner === null ? `Both sides hold. Round ${match.round + 1} is next` : 'That was the last round');
+    }
+    case 'over': return quiet('');
+  }
+}
+
+function draw(dt: number): void {
+  hud.sides(sideInfo());
+  const playing = scene === 'play', { words, loud } = banner();
+  hud.timer(match.timeLeft, PHASES[match.phase], `Round ${match.round} of ${config.rounds}`, playing && timed() && match.timeLeft <= 5);
+  hud.banner(playing ? words : '', loud);
+  hud.message(message());
+  view.draw(match, scene !== 'join', scene === 'pause' ? 0 : dt, scene === 'play' ? acc : 0);
+}
+
+// ---- Loop: equal steps, however fast the screen is ----------------------------------------
+const timer = new THREE.Timer();
 timer.connect(document); // a hidden tab's time is skipped, not run all at once
-let last = clock.now(), acc = 0;
+let last = clock.now();
 function tick(): void {
   last = clock.now();
   timer.update(last * 1000);
-  acc += Math.min(timer.getDelta(), 0.25); // a stall never fast-forwards the game
-  while (acc >= STEP) { step(); acc -= STEP; }
-  scenes[scene].draw();
+  frameTime += (timer.getDelta() - frameTime) * 0.05;
+  const dt = Math.min(timer.getDelta(), 0.25); // a stall never fast-forwards the game
+  for (acc += dt; acc >= STEP; acc -= STEP) step();
+  draw(dt);
 }
-// A headless browser on a time budget runs timers but almost no animation frames, so a
-// screenshot after its wait would show the first frame. A timer ticks when no frame has come
-// for 100 ms on a visible page; a hidden tab stays paused.
+// A headless browser may run timers but almost no frames, so a timer steps in when none has come for 100 ms.
 function fallback(): void { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 
 install({
   get scene() { return scene; },
-  get state() { return state; },
-  press(code) { hit.add(code); },
-  hold(code, on) { if (on) down.add(code); else down.delete(code); },
-  step(n = 1, draw = true) { for (let i = 0; i < n; i++) step(); if (draw) scenes[scene].draw(); },
+  get state() { return match; },
+  press(code) { input.keyDown(code); input.keyUp(code); },
+  hold(code, on) { if (on) input.keyDown(code); else input.keyUp(code); },
+  step(n = 1, show = true) { for (let i = 0; i < n; i++) step(); if (show) draw(1); },
 });
 
-reset();
-const asked = params.get('scene');
-scene = asked && asked in scenes ? asked : 'title';
-addEventListener('resize', fit); fit();
-if (manual) scenes[scene].draw(); // ?manual=1: no loop; only window.game.step() moves the game
-else { timer.update(clock.now() * 1000); renderer.setAnimationLoop(tick); setInterval(fallback, 50); }
+const fit = (): void => { view.fit(innerWidth, innerHeight - TOP_BAR); draw(1); };
+addEventListener('resize', fit);
+fit();
+if (!manual) { timer.update(clock.now() * 1000); setInterval(fallback, 50); requestAnimationFrame(function loop() { tick(); requestAnimationFrame(loop); }); }

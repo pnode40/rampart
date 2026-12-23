@@ -1,6 +1,6 @@
 # First version: design
 
-Status: **waiting for the owner's approval.** The outline was approved on 2026-12-23. Nothing gets built until this page is.
+Status: **approved by the owner on 2026-12-23.** All 4 steps are built. Updated 2026-12-23 to cover the four build rules and the gaps found in a review.
 
 Lines marked **(call)** are Claude's choices, made so the build has an answer. Any of them can change.
 
@@ -48,7 +48,7 @@ H home castle   c other castle   # starting wall   ~ river   . land
 
 ## A round
 
-The match opens with the cannon phase, so both sides start with 2 cannons.
+The match opens with the cannon phase, so both sides start with 2 cannons. **(call)**
 
 | Phase | Time | What happens |
 |---|---|---|
@@ -57,23 +57,30 @@ The match opens with the cannon phase, so both sides start with 2 cannons.
 | Rebuild | 25 s | Loose rubble clears, then both place wall pieces. |
 | Check | short pause | The game shows which castles are walled in, then the next round starts. |
 
-All times are settings in one file, so they can change without rebuilding rules. **(call)**
+The times above were in the approved outline. They live in the settings file, so they are easy to change.
+
+**What clears, and when**
+- At the start of each round: timers, counters, rubble, balls and leftover effects.
+- When the next battle starts: fires and partial hits. They last through the cannon phase, so the round reset leaves them alone. **(call)**
+- Never between rounds: walls and cannons. A rematch clears everything.
 
 ## Rules
 
 **Walled in**
 - A castle or cannon is walled in when nothing can walk to it from the edge of the board, moving up, down, left or right.
 - Only walls block the way. Water, the map edge, castles and cannons do not count as wall. So a cannon can't plug a gap. **(call)**
-- Walls that touch only at a corner count as closed. The original game is stricter; this is the forgiving version, as in the first demo.
+- Walls that touch only at a corner count as closed. This is the default of a switch in the settings file, so the stricter rule from the original can be played too. Both home castles start walled in under either setting.
 
 **Cannons**
 - A cannon takes 2x2 squares and goes on empty land inside your closed walls.
 - The game checks once, when the rebuild timer ends. A cannon that isn't walled in sits out the next battle. It stays on the board and works again once walled in.
+- One press fires one cannon: the next one ready, in the order they were placed. If none is ready, nothing fires. **(call)**
 - Each cannon can fire every 2.5 seconds, the timing from the upgrade test. **(call)**
+- A ball takes about 0.7 to 1.7 seconds to land, longer for far targets, using the timing from the upgrade test. **(call)**
 - Cannons can't be damaged. In the original's two-player mode they can, after a few hits. Leaving that out keeps the battle about walls. **(call)**
 
 **Battle**
-- You aim only at the other side's land. A ball lands on the square you aimed at. Shots at castles, cannons or water do nothing.
+- You aim only at the other side's land. A ball lands on the square you aimed at. Shots at castles, cannons or water do nothing. **(call)**
 - Balls already in the air when time runs out still land.
 - One hit breaks a wall square. Castles can't be damaged.
 - Fire: the fifth hit on the same patch of ground sets it alight. No flames before that. Nobody can build there for the whole next rebuild, or put a cannon there in the cannon phase after it. Fires and partial hits clear when the next battle starts. No limit on the number of fires. **(call)**
@@ -100,12 +107,14 @@ All times are settings in one file, so they can change without rebuilding rules.
 
 - The first player to press the bottom button is on the left.
 - In battle the aim moves smoothly. When placing, it moves square by square and repeats if held.
-- If a controller disconnects, the game pauses and says which one.
+- If a controller disconnects, the game pauses and says which one. **(call)**
+- Small stick movements near the centre are ignored in a circle, the same in every direction, so a worn stick doesn't drift. **(call)**
+- If the window loses focus, the game lets go of every held button and key, so nothing stays stuck. **(call)**
 
 ## What you see
 
 - The Castle Kit look: grey walls, blue and red castles, green trees, our own cannons, walls that burst into cubes. Fire is the only orange thing on the board.
-- One fixed camera, angled down, that always shows both sides.
+- One fixed camera, angled down, that always shows both sides. **(call)**
 - Castles are built shorter than in the tests, so they don't hide the walls behind them. **(call)**
 - During rebuild, land that is walled in is tinted in your colour, and each castle's flag goes up as soon as it is safe. That is how you know you've made it. **(call)**
 - A piece that can't go where you're holding it turns red.
@@ -120,6 +129,15 @@ Power-ups, reinforced walls, a computer opponent, online play, more maps, menus 
 ## How it gets built
 
 Built on the starter in `game/`: three.js, with the rules in their own files so they can be tested without graphics. The result is one file the owner double-clicks, with no internet needed.
+
+**Build rules** (the first four confirmed by the owner on 2026-12-23)
+1. The corner rule is one switch.
+2. Every tuning number lives in one settings file, `game/data/config.json`: times, hits to start a fire, cannons earned, reload, rounds and the corner switch.
+3. The grid data is the only truth. The 3D view draws it and never decides a rule.
+4. Every round starts clean, as listed under "What clears, and when".
+5. The rules run in equal time steps, 60 a second, with movement smoothed in between, so the game plays the same on a fast or slow PC. The starter already has the steps, not the smoothing. **(call)**
+
+**How the owner gets each step:** the finished file is saved in the repo as `play/rampart.html`. In GitHub Desktop choose Fetch origin, then Pull origin, then double-click the file. **(call)**
 
 **Approaches considered**
 1. **Small playable steps (approved).** Problems show up early. There are more hand-offs.
