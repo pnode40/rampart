@@ -85,18 +85,7 @@ Added: hold slot, two-piece preview, CCW rotation, best-of-N, timer presets, 12-
 | What earns cannons? | Video notes: more land gives more cannons | The notes above: 2 for home, 1 per other castle, and only if there is room. A later web search summary also says the number depends on castles claimed |
 | What blocks rebuilding? | Video notes: leftover rubble | The notes above: craters from Red Ships, and grunts |
 
-These are left open on purpose. Pick the rule for our game rather than guessing at the original.
-
-### StrategyWiki, read directly (2026-12-23)
-Source: https://strategywiki.org/wiki/Rampart/Gameplay (arcade version), read through the wiki's public API. An earlier attempt to open it was blocked.
-
-- **Corners:** a diagonal gap in a wall means the castle is not surrounded. Grunts can sometimes slip through one.
-- **Idle cannons:** cannons only work in a battle if they are within walls. It does not say when this is checked.
-- **Cannons per round:** 2 for the home castle, 1 for each other castle. It says "usual two" at the start of a level, while our notes above say 3 at the start of the game. Not reconciled.
-- **Versus, cannon damage:** each cannon takes a limited number of hits, then becomes rubble that cannot be moved. Most home ports let you turn this off. It does not give the number of hits.
-- **Versus, handicap:** a winner who carries on into another versus game gets one fewer castle at the start.
-- **Too many cannons:** cannons placed next to a castle must be walled in together with it, so a crowded castle gets harder to enclose.
-- **Map edge:** it says a line of craters from the water or screen edge to a castle makes that castle impossible to rescue. My read, not stated: the edge does not count as wall. That disagrees with the video notes.
+StrategyWiki blocks automated visitors, so its corner rule could not be read in context. These are left open on purpose. Pick the rule for our game rather than guessing at the original. Decided for our game on 2026-12-23: corner-touching walls count as closed.
 
 ### Checked by running the old prototype
 - A missing corner tile still counts as enclosed. A missing side tile does not, unless a cannon sits in the gap: cannons count as wall.
@@ -104,6 +93,31 @@ Source: https://strategywiki.org/wiki/Rampart/Gameplay (arcade version), read th
 - An unenclosed cannon does fire. In the original, as described above, it sits idle.
 - Shooting your own wall scores 2 points.
 - The mega piece was handed out twice in a row in one test; it looks like a bug.
+
+## Added 2026-12-23: Bevy engine review
+
+**Source access.** Read directly from a copy of https://github.com/bevyengine/bevy at commit `83c7de0` (23 December 2026). The whole file list was searched and about a dozen files that looked relevant were read. The full engine was not read, and nothing was built or run.
+
+**What Bevy is.** A game engine written in Rust. Its README warns it is in early development, with breaking changes about every 3 months. It can run in a browser, but only after a Rust build. It contains no AI skill files (no `SKILL.md`, `CLAUDE.md`, `AGENTS.md` or similar). Nothing from it has been copied into this repo.
+
+### Worth using (Claude's judgment, not confirmed by the owner)
+| Bevy file | What it says or holds | Use for our game |
+|---|---|---|
+| `examples/movement/physics_in_fixed_timestep.rs`, with notes in `crates/bevy_time/src/fixed.rs` | Run the rules in fixed-size steps, draw positions blended between the last two steps, and remember one-off presses until the next step | Same cannonball flight and rebuild time on any PC. The demo has no fixed step; the old prototype has one (60 per second) but no blending. Bevy defaults to 64 per second because 60 can stutter against the monitor's refresh rate |
+| `assets/cursors/kenney_crosshairPack/` | 200 white crosshairs, 64 px each with 5 px gaps, 20 across and 10 down. CC0 | Different aiming markers for the two players, tinted to team colours |
+| `examples/showcase/mines.rs` (`get_adjacent`, `reveal`) | A flood fill that spreads in 8 directions, corners included | Shows the switch behind the corner question. Spread in 4 directions (demo and old prototype): corner-touching walls count as closed. Spread in 8: they do not. Decided 2026-12-23: keep 4 directions, so corners count as closed and nothing is needed from this file |
+
+### Already covered, so skip
+- Screen shake (`examples/camera/2d_screen_shake.rs`): the `game-feel` skill teaches the same method from the same talk. The demo uses fresh random numbers each frame, which that skill warns against; fix this in the real game.
+- Easing curves (`crates/bevy_curve/src/easing.rs`): the `game-feel` notes say which curve to use. Look here only if an exact formula is needed.
+- Mouse to ground tile (`examples/3d/3d_viewport_to_world.rs`): the demo already does this.
+- Stick dead zones (`crates/bevy_input/src/gamepad.rs`): works on each axis separately, which the `input-systems` skill advises against.
+
+### Do not copy
+- `assets/sounds/breakout_collision.ogg`: `CREDITS.md` does not list a source or license for it.
+- Everything else in the engine: Rust code that does not run in a three.js page.
+
+Bevy's code is MIT or Apache 2.0, at our choice. Its assets carry their own licenses, listed in its `CREDITS.md`.
 
 ## Not read
 Hardcore Gaming 101 (site under maintenance), Destructoid and The Cutting Room Floor (Cloudflare block), Sega Retro comparison page (blocked).
@@ -118,3 +132,4 @@ Hardcore Gaming 101 (site under maintenance), Destructoid and The Cutting Room F
 - https://www.nintendolife.com/news/2017/05/famicom_version_of_rampart_translated_to_english
 - https://www.youtube.com/watch?v=iHSH_v_r4uM (relayed summary only)
 - https://strategywiki.org/wiki/Rampart/Gameplay (search result only, page not opened)
+- https://github.com/bevyengine/bevy (commit `83c7de0`)

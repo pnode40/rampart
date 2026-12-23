@@ -11,14 +11,18 @@ Decisions made: Start fresh; rampartversus.html is reference only. Core = (1) te
 Current step: Owner is trying version 4 of the throwaway test, demos/block-siege-test.html (link: https://claude.ai/artifact/JVHv6PY4cftLs3XEGaqoJJ). It has a battle phase and a rebuild phase, the 5-hit fire rule, and pieces that can be dragged. Claiming land and earning cannons are not in the demo. Its code does not carry over to the game. Claude's picks in the demo, not confirmed by the owner: one tile per fire, fires and partial hits reset when the next battle starts, walls touching only at corners count as closed, wall hits flash but leave no flame (so a flame always means blocked ground).
 Open questions: How do players earn more cannons: per castle enclosed (the original: 2 for home, 1 per other castle, only if there is room), or by amount of land? How do we stop the leader running away with it, since more cannons means more shots and more fires? Should there be a limit on fires? Who is the game for: people the owner knows, or strangers? (Decides how much new gameplay is needed beyond the look.) Power-ups: how players earn them, and what they do (must add a choice, not just strength). Platform, controls and camera still unconfirmed. Possible bug in old file: unenclosed cannons keep firing until the end of BUILD; unverified whether intentional. Art style: Castle Kit walls and castles (Claude's pick), or plain blocks like the demo? No design doc written yet. Do corner-touching walls count as closed? Settle by playing both, using the switch. (StrategyWiki, seen only as a search result, suggests the original says no; the demo says yes.) Does the map edge close a loop? No license chosen for this public repo.
 Repo setup (2026-12-23, separate thread): added README.md, .gitignore and .gitattributes, plus video notes and rule checks in docs/rampart-research.md. The owner's local copy is at `$env:USERPROFILE\GitHub\rampart`, managed with GitHub Desktop and kept out of OneDrive. CLAUDE.md was corrected to match.
-Next action: Owner decides whether walls that touch only at corners count as closed. Claude recommends no, like the original, with open corners highlighted so players can see them. Also waiting on a yes or no: let players tap the piece itself to drop it, since the Place piece button was easy to miss.
-Game project (2026-12-23): `game/` holds a working three.js starter with tests. It has no Rampart rules yet.
+Bevy review (2026-12-23, separate thread): Bevy is a Rust engine and has no AI skill files. Nothing was copied. Claude recommends taking two things from it: the fixed-step game loop method and the free Kenney crosshairs. Not confirmed by the owner. Details in docs/rampart-research.md.
+Next action: Owner decides how players earn more cannons (Claude recommends per castle captured, like the original). Also waiting on a yes or no: let players tap the piece itself to drop it, since the Place piece button was easy to miss.
 === END CHECKPOINT ===
 ```
 
+## First version
+
+The owner approved the outline on 2026-12-23. The full design is in `docs/first-version-design.md`, not yet approved.
+
 ## Castle Kit findings (2026-12-23)
 
-Tested by rendering one messy two-player board in three.js r187 at the demo's camera angle. The kit is not in this repo; the owner has the zip (`kenney_castle-kit.zip`, 2.1 MB).
+Tested by rendering one messy two-player board in three.js r187 at the demo's camera angle. The 12 models we need, three colour images and the license are in `assets/castle-kit` (see its README). For any other piece, the free download is on Kenney's site (www.kenney.nl).
 
 - **Fits our grid:** 76 models, one tile = 1 unit, same as the demo. One small shared colour image; swapping it changes team colour (blue, red, green, yellow) and stone (tan or grey). No animations; siege weapon arms and wheels are separate parts we could move in code.
 - **Use:** `wall`, `wall-corner`, `tower-square` (stands in for junctions, ends and single tiles, which the kit lacks), castle from `tower-square-base` + `tower-square-mid-windows` + `tower-square-top-roof-high`, flags, trees, rocks. These files total about 190 KB.
