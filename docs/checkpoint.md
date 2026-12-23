@@ -10,10 +10,12 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-Two people play whole matches in the downloaded `play/rampart.html` and say whether the shoot, then patch in a panic, loop is fun. That is the question the first version exists to answer.
+The owner decides whether to bring the branch `claude/dazzling-rubin-5esccu` into main with a pull request. Main does not have the game yet. After that: pick what comes next from the open questions.
 
-Watch for these:
-- **Later rounds may be too harsh (Claude's worry, from arithmetic, not from play).** A cannon can fire about 6 times in a battle, so 4 cannons can fire about 24 shots at a starting ring of 28 wall squares. If nobody survives past round 2 or 3, try a longer reload, a shorter battle or a cap on cannons.
+**Balance:** asked whether rounds 2 and 3 feel survivable or too harsh, the owner said "Feels about right" (2026-12-23). Keep the current numbers. Claude's worry was arithmetic only: 4 cannons can fire about 24 shots at a starting ring of 28 wall squares. If it comes up later, try a longer reload, a shorter battle or a cap on cannons.
+
+Still to learn from more matches between two people (the owner did not say who played):
+- Is the shoot, then patch in a panic, loop fun? The first version exists to answer this.
 - Do boards clog up with loose wall pieces?
 - Does an early lead decide the match?
 
@@ -21,8 +23,8 @@ All the numbers are in `game/data/config.json`. After a change, run `npm run rel
 
 **Build progress:** all 4 steps of the first version were built on 2026-12-23.
 - Step 1, board and controllers: played by the owner with two real Xbox controllers (one Bluetooth, one USB). Open the downloaded file, not a preview: controllers did not work in the preview. Once, the second controller did not join; it did on a later try, cause not known. The join screen shows what each controller sends, in case it happens again.
-- Step 2, battle: tested here, no word from the owner yet on how it feels.
-- Steps 3 and 4, rebuild and full match: built together because the owner asked for the full match. Tested here with simulated players only, including 24 whole matches of random play. Not played by people yet.
+- Step 2, battle: tested here, and part of the match the owner tried.
+- Steps 3 and 4, rebuild and full match: built together because the owner asked for the full match. Tested here, including 24 whole matches of random play. The owner tried it and called the balance about right.
 - Plans: `docs/superpowers/plans/`.
 
 ## Decisions by the owner
