@@ -68,7 +68,7 @@ Added: hold slot, two-piece preview, CCW rotation, best-of-N, timer presets, 12-
 
 ## Added 2026-12-23: gameplay video notes and rule checks
 
-**Source access.** The owner pasted a written summary of a gameplay video (https://www.youtube.com/watch?v=iHSH_v_r4uM). By its own statement it draws on the video's description and chapter summary. Claude has not seen the video, so every point below marked "video notes" is relayed, not checked.
+**Source access.** The owner pasted a written summary of a gameplay video (https://www.youtube.com/watch?v=iHSH_v_r4uM). By its own statement it draws on the video's description and chapter summary. Claude has not seen the video, so every point below marked "video notes" is relayed, not checked. Checked directly with YouTube: the title is "Rampart Arcade 3 player Netplay", posted by arronmunroe.
 
 ### What the video notes add
 - The match has three human players: blue, red and orange.
@@ -82,10 +82,10 @@ Added: hold slot, two-piece preview, CCW rotation, best-of-N, timer presets, 12-
 |---|---|---|
 | Can the map edge close a loop? | Video notes: yes, a loop can sit flush against the outer map border | The notes above don't say. Neither the old prototype nor the demo counts the edge as wall |
 | Do corner-touching walls close a loop? | StrategyWiki, seen only as a search result: "diagonal gaps in walls do not count for surrounding castles" | The old prototype and the demo both count them as closed |
-| What earns cannons? | Video notes: more land gives more cannons | The notes above: 2 for home, 1 per other castle, and only if there is room |
+| What earns cannons? | Video notes: more land gives more cannons | The notes above: 2 for home, 1 per other castle, and only if there is room. A later web search summary also says the number depends on castles claimed |
 | What blocks rebuilding? | Video notes: leftover rubble | The notes above: craters from Red Ships, and grunts |
 
-These are left open on purpose. Pick the rule for our game rather than guessing at the original.
+StrategyWiki blocks automated visitors, so its corner rule could not be read in context. These are left open on purpose. Pick the rule for our game rather than guessing at the original.
 
 ### Checked by running the old prototype
 - A missing corner tile still counts as enclosed. A missing side tile does not, unless a cannon sits in the gap: cannons count as wall.
