@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Working with the owner
 
-- The owner is non-technical and works on a Windows PC in PowerShell (Windows PowerShell 5.1). As of 2026-12-23 there is no confirmed local clone and Git is not installed, so ask before giving a command that needs either.
+- The owner is non-technical and works on a Windows PC in PowerShell (Windows PowerShell 5.1). The local clone is at `$env:USERPROFILE\GitHub\rampart` (cloned 2026-12-23) and is managed with GitHub Desktop. The `git` command did not work in PowerShell on 2026-12-23, so give GitHub Desktop steps instead of `git` commands. Keep the clone out of OneDrive.
 - Explain things in plain language and say what each command does before asking them to run it.
 - Give commands in PowerShell syntax, not bash. Example: `$env:USERPROFILE`, not `~`.
 - End each session by updating `docs/checkpoint.md`, then committing and pushing, so the next session starts from the latest state on any machine.
