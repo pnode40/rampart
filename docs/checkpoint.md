@@ -16,9 +16,13 @@ Next action: Owner decides how players earn more cannons (Claude recommends per 
 === END CHECKPOINT ===
 ```
 
+## First version
+
+The owner approved the outline on 2026-12-23. The full design is in `docs/first-version-design.md`, not yet approved.
+
 ## Castle Kit findings (2026-12-23)
 
-Tested by rendering one messy two-player board in three.js r187 at the demo's camera angle. The kit is not in this repo; the owner has the zip (`kenney_castle-kit.zip`, 2.1 MB).
+Tested by rendering one messy two-player board in three.js r187 at the demo's camera angle. The 12 models we need, three colour images and the license are in `assets/castle-kit` (see its README). For any other piece, the free download is on Kenney's site (www.kenney.nl).
 
 - **Fits our grid:** 76 models, one tile = 1 unit, same as the demo. One small shared colour image; swapping it changes team colour (blue, red, green, yellow) and stone (tan or grey). No animations; siege weapon arms and wheels are separate parts we could move in code.
 - **Use:** `wall`, `wall-corner`, `tower-square` (stands in for junctions, ends and single tiles, which the kit lacks), castle from `tower-square-base` + `tower-square-mid-windows` + `tower-square-top-roof-high`, flags, trees, rocks. These files total about 190 KB.
@@ -27,17 +31,32 @@ Tested by rendering one messy two-player board in three.js r187 at the demo's ca
 - **Skip:** bridges, gates, stairs, doors, narrow walls. Siege weapons are possible power-ups later: they fit a 2x2 space, but their aim direction is harder to read than a cannon's.
 - **Watch for:** separate model files do not load when a page is opened by double-clicking. Embed them in the page or run a small local server.
 
+## Parked: cannon or reinforced wall (2026-12-23)
+
+The owner passed on this for now and may come back to it. Kept here so the findings aren't lost.
+
+Owner's idea: start with two options, maybe add more later. Claude's proposed version, not confirmed:
+
+- **One reward, two uses.** Each reward earned per castle can be placed on open ground (a cannon) or on your own wall (reinforces a stretch of it). Where you place it is the choice, so there is no menu.
+- **Reinforced means two hits, not two tiles thick.** Players can already build a double-thick wall with normal pieces, for free. Suggested look: iron bands, dropping to broken blocks after the first hit. In the test, the first hit knocks the bands off and leaves a cracked normal wall, so it never looks like a hole.
+- **Balance risk:** in the old prototype a cannon fires about 10 shots a battle (20 seconds, 2 second reload), every battle. A reinforced tile absorbs one extra hit, once, and only if the enemy aims at it. So one reward must cover a long stretch or nobody will pick it.
+- **Playable test built (2026-12-23):** `demos/upgrade-test.html`. Three rounds, one reward each, 15 second battles, both sides start with one cannon, red always takes a cannon, 40 wall tiles each. Settings after a match: tiles per reward, and whether red shoots around the iron. Throwaway code. No fire, rebuilding or sit-out rule in it.
+- **What a computer found playing it 4,000 times per setup** (the score is walls broken minus walls lost; simple random shooting, not real players): 8 tiles loses to a cannon in every round (1 to 10 behind). About 20 tiles, half the wall, is roughly even (1 behind to 4 ahead). If red shoots around the iron, 20 tiles loses again (4 to 15 behind), and only covering the whole wall keeps up. So iron needs a reason enemies can't just aim elsewhere, or must cover everything. Cannons are worth most early because they fire in every later battle.
+- **Owner's first four matches (2026-12-23, 20 tiles, red aims at any wall):** iron, iron, cannon: 3 behind, then level. Cannon, cannon, iron: 4 ahead, then 3 ahead. This matches the simulation (about level, and about 4 ahead). Not yet played: red aiming around the iron. The owner has not said whether choosing felt fun.
+- **Claude's suggested next version, not confirmed:** iron covers the whole wall but can be picked only once per match, so there is no gap to aim at.
+- **Prior art, from search summaries only (pages not opened):** the SNES and MS-DOS versions let players convert cannons into power-ups. The SNES super cannon reportedly left fire that could not be built on, close to our fire rule. Recent similar games to look at: Battlements, Siege Island, QUADFORT.
+
 ## What to use from this repo (review, 2026-12-23)
 
 Claude read every tracked file except the license text. The recommendations are Claude's; the owner has not confirmed them.
 
 - **Use directly:** this checkpoint, `docs/rampart-research.md`, and the skills `threejs-scene-setup`, `threejs-materials-lighting` and `web-game-playtest`.
 - **Use for ideas, rewrite the code:** `input-systems` (Godot code) and `game-feel` (Godot and Unity code).
-- **Use only if Castle Kit models are chosen:** `threejs-gltf-loading`.
+- **Use, since the Castle Kit was chosen:** `threejs-gltf-loading`.
 - **Reference only:** `rampartversus.html` (rules, two-gamepad handling, maps, pieces) and `demos/block-siege-test.html` (fire rule, effects, dragging, many blocks drawn at once).
 - **No skill in the repo covers:** automated rules tests, browser gamepad code, menus and score display, or sound. The playtest tool has no gamepad step, so gamepads need a hand test.
 - **Tested:** a page that loads a separate local `.js` module fails when opened by double-click. three.js r187 packed into one HTML file (about 540 KB) opened offline and passed the playtest tool. The demo fails that tool's offline mode because it loads three.js from the internet.
-- **Not decided anywhere in the docs:** board size, phase lengths, and how a match ends beyond losing your last castle.
+- **Board size, phase lengths and match end:** now in `docs/first-version-design.md`.
 
 ## What to use from Claude Code Game Studios (review, 2026-12-23)
 
@@ -46,7 +65,7 @@ Source: https://github.com/Donchitos/Claude-Code-Game-Studios, version 1.3.0, co
 - **Copied (paths inside that repo):**
   - `.claude/engines/web/scaffold/` with the three files from `.claude/engines/web/starters/three/`: a small three.js project with the rules in their own file, automated rules tests, a title/play/pause skeleton, and a build that makes one HTML file for double-clicking.
   - `docs/engine-reference/web/threejs.md` and `current-best-practices.md`.
-  - `.claude/docs/templates/game-brief.md`: a one-page brief for the missing design doc.
+  - `.claude/docs/templates/game-brief.md`: a one-page brief. Not used: `docs/first-version-design.md` covers the same ground in more detail.
 - **Read for ideas only:** `competitive-multiplayer.md`, `party-game.md` and `tower-defense.md` in `.claude/genres/chipsets/`.
 - **Do not copy:** its `CLAUDE.md`, `.claude/settings.json`, hooks, scripts, agents and skills. They replace our checkpoint setup, run automatically, and 69 of its 78 skill folders call a shared helper script.
 - **Changed:** Vite 8.3.4 to 8.3.8 (fixes GHSA-p4f5-76q4-ffq7), three.js 0.186.1 to 0.187.0 to match our skills. Full list in `game/README.md`.
