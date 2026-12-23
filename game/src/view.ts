@@ -1,16 +1,19 @@
 // Draws the match with three.js. It reads the board and never changes it or decides a rule.
 import * as THREE from 'three';
-import { Cell, H, W, at, isWalledIn, outside, sideOf, type Side } from './game/board';
-import { canPlace, type Match, type Rules } from './game/match';
+import { Cell, H, RIVER, W, at, isWalledIn, outside, sideOf, type Board, type Side } from './game/board';
+import { canPlace, type Ball, type Match, type Rules } from './game/match';
 import { canBuild, heldCells } from './game/rebuild';
+import { ballHeight, ballSize } from './arc';
 import { Effects } from './effects';
 import type { Models } from './models';
 
 export const TEAM = ['#5f78f0', '#e8503f'] as const;
 /** Walled-in land. Red's is a cool red, because only fire may look orange. */
 const SAFE_LAND = ['#6d8fc4', '#b5566c'] as const;
-const WALL_HEIGHT = 0.75; // full height hides what stands behind
-const TILT = 1.17; // how steeply the camera looks down, in radians
+const WALL_HEIGHT = 1.15;
+const TOP = WALL_HEIGHT + 0.05; // just above a wall
+const TILT = 0.92; // how steeply the camera looks down, in radians. Steeper hides how tall things are
+const CASTLE_TALL = 1.2;
 const RAISED = -0.28; // a loaded barrel points up
 const LOWERED = 0.16; // and an empty one down
 const RIM = 3; // squares of scenery around the board
@@ -23,6 +26,7 @@ const paint = (color: string, more: THREE.MeshStandardMaterialParameters = {}) =
 const iron = paint('#343945', { roughness: 0.45, metalness: 0.35 });
 const darkIron = paint('#23262f', { roughness: 0.5 });
 const wood = paint('#6d4a3a');
+const merlon = paint('#aeb4cb'); // the teeth on top of a wall
 const team = TEAM.map(c => paint(c));
 
 function add(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number): THREE.Mesh {
@@ -119,14 +123,14 @@ function makePiece(side: Side): { group: THREE.Group; squares: { block: THREE.Me
   const line = new THREE.MeshBasicMaterial({ color: new THREE.Color(TEAM[side]), depthTest: false, transparent: true });
   const white = new THREE.MeshBasicMaterial({ color: '#fff', depthTest: false, transparent: true });
   const squares = Array.from({ length: MOST_SQUARES }, () => {
-    const block = add(group, box, solid, 0, 0.4, 0);
-    block.scale.set(0.9, 0.8, 0.9);
+    const block = add(group, box, solid, 0, WALL_HEIGHT / 2, 0);
+    block.scale.set(0.9, WALL_HEIGHT, 0.9);
     const frame = new THREE.Group(), cross = new THREE.Group();
     for (const s of [-1, 1]) {
-      const a = add(frame, box, line, 0, 0.82, s * 0.44), b = add(frame, box, line, s * 0.44, 0.82, 0);
+      const a = add(frame, box, line, 0, TOP, s * 0.44), b = add(frame, box, line, s * 0.44, TOP, 0);
       a.scale.set(1, 0.04, 0.13);
       b.scale.set(0.13, 0.04, 1);
-      const arm = add(cross, box, white, 0, 0.84, 0);
+      const arm = add(cross, box, white, 0, TOP + 0.02, 0);
       arm.scale.set(0.9, 0.04, 0.14);
       arm.rotation.y = s * Math.PI / 4;
       a.renderOrder = b.renderOrder = 5;
@@ -139,16 +143,23 @@ function makePiece(side: Side): { group: THREE.Group; squares: { block: THREE.Me
   return { group, squares };
 }
 
+const grass = paint('#fff', { roughness: 1 }); // each square has its own colour
+const rim = paint('#47653f', { roughness: 1 });
 const benched = paint('#8b8f98'); // a cannon that sits out
 
 const ballShape = new THREE.SphereGeometry(0.34, 14, 10);
 const BALLS = 48; // drawn at once: far more than can be in the air
+const TRAIL_SECONDS = 0.05; // between puffs of smoke
+const spotShape = new THREE.CircleGeometry(0.42, 18).rotateX(-Math.PI / 2);
 
 export class View {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(34, 1, 1, 300);
-  private ground: THREE.InstancedMesh;
+  private camera = new THREE.PerspectiveCamera(26, 1, 1, 400);
+  /** Everything that depends on which board is played: made again for each match. */
+  private field = new THREE.Group();
+  private ground!: THREE.InstancedMesh;
+  private teeth!: THREE.InstancedMesh;
   private walls = new THREE.Group();
   private cannons = new THREE.Group();
   private flags: THREE.Object3D[] = [];
@@ -156,7 +167,13 @@ export class View {
   private aims = ([0, 1] as const).map(makeAim);
   private pieces = ([0, 1] as const).map(makePiece);
   private balls = new THREE.InstancedMesh(ballShape, paint('#1d2029', { roughness: 0.4, metalness: 0.3 }), BALLS);
+  /** A dark spot straight below each ball. The sun's own shadow falls far to the side of a high ball. */
+  private spots = new THREE.InstancedMesh(spotShape, new THREE.MeshBasicMaterial({ color: '#0c1018', transparent: true, opacity: 0.4, depthTest: false }), BALLS);
+  private puffed = new WeakMap<Ball, number>();
   private effects: Effects;
+  private size: [number, number] = [1, 1];
+  /** The walls drawn see-through, as a text to spot changes. */
+  private faded = '';
   private home = new THREE.Vector3();
   private drawn: Uint8Array = new Uint8Array(0);
   private walledCastles: boolean[] = [];
@@ -171,54 +188,70 @@ export class View {
     sun.position.set(-10, 26, 12);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -25, right: 25, top: 18, bottom: -18, near: 1, far: 70 });
+    Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 24, bottom: -24, near: 1, far: 80 });
     sun.shadow.normalBias = 0.03;
     this.effects = new Effects(calm);
-    this.balls.castShadow = true;
-    this.balls.frustumCulled = false;
-    this.scene.add(sun, this.walls, this.cannons, this.balls, this.effects.group, ...this.markers.map(m => m.group), ...this.pieces.map(p => p.group), ...this.aims.flatMap(a => [a.ring, a.square]));
+    this.balls.frustumCulled = this.spots.frustumCulled = false;
+    this.scene.add(sun, this.field, this.walls, this.cannons, this.balls, this.spots, this.effects.group, ...this.markers.map(m => m.group), ...this.pieces.map(p => p.group), ...this.aims.flatMap(a => [a.ring, a.square]));
 
-    this.ground = new THREE.InstancedMesh(box, paint('#fff', { roughness: 1 }), W * H);
-    this.ground.receiveShadow = true;
-    this.scene.add(this.ground);
     const water = new THREE.Mesh(new THREE.PlaneGeometry(200, 140).rotateX(-Math.PI / 2), paint('#2b6a80', { roughness: 0.6 }));
     water.position.y = -0.42;
     water.receiveShadow = true;
     this.scene.add(water);
+    this.start(rules);
+  }
+
+  /** Forgets everything drawn and gets ready for a match on the board now in use. */
+  start(rules: Rules): void {
+    this.rules = rules;
+    this.drawn = new Uint8Array(0);
+    this.effects.clear();
+    this.flags = [];
+    this.ground?.dispose();
+    this.teeth?.dispose();
+    this.field.clear();
+    this.ground = new THREE.InstancedMesh(box, grass, W * H);
+    this.ground.receiveShadow = true;
+    this.teeth = new THREE.InstancedMesh(box, merlon, W * H * 8);
+    this.teeth.castShadow = this.teeth.receiveShadow = true;
+    this.teeth.frustumCulled = false;
+    this.teeth.count = 0;
+    this.field.add(this.ground, this.teeth);
     this.addScenery();
+    this.fit(...this.size);
   }
 
   /** A darker rim of land with trees and rocks. Nothing can be built there. */
   private addScenery(): void {
-    const dark = paint('#47653f', { roughness: 1 });
-    const half = 17, middle = W / 2 - half / 2;
+    const half = RIVER[0], middle = W / 2 - half / 2;
     for (const s of [-1, 1]) {
-      const slab = add(this.scene, box, dark, s * (middle + RIM / 2), -0.6, 0);
+      const slab = add(this.field, box, rim, s * (middle + RIM / 2), -0.6, 0);
       slab.scale.set(half + RIM, 1, H + RIM * 2);
       slab.castShadow = false;
     }
     const kinds = ['treeLarge', 'treeSmall', 'treeLarge', 'rocksSmall', 'treeSmall', 'rocksLarge'] as const;
     const spots: [number, number][] = [];
-    for (let x = -2; x < 17; x += 3) spots.push([x, -2.2 + (x % 2) * 0.5]);
+    for (let x = -2; x < half; x += 3) spots.push([x, -2.2 + (x % 2) * 0.5]);
     for (let y = 1; y < H + 1; y += 3) spots.push([-2.2 + (y % 2) * 0.6, y]);
     spots.forEach(([x, y], i) => {
       for (const flip of [x, W - 1 - x]) {
         const plant = this.models.make(kinds[i % kinds.length], 'nature');
         plant.position.set(px(flip), -0.1, pz(y));
         plant.rotation.y = i * 1.3;
-        this.scene.add(plant);
+        this.field.add(plant);
       }
     });
   }
 
   /** Backs the camera off until the whole board just fits, centred in the space given. */
   fit(width: number, height: number): void {
+    this.size = [width, height];
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     const corners = [-1, 1].flatMap(sx => [-1, 1].map(sz => new THREE.Vector3(sx * (W / 2 + 0.8), 0, sz * (H / 2 + 0.8))));
     let look = 0;
-    for (let away = 20; away < 200; away += 0.5) {
+    for (let away = 30; away < 300; away += 0.5) {
       this.camera.position.set(0, Math.sin(TILT) * away, look + Math.cos(TILT) * away);
       this.camera.lookAt(0, 0, look);
       this.camera.updateMatrixWorld();
@@ -229,9 +262,6 @@ export class View {
     }
     this.home.copy(this.camera.position);
   }
-
-  /** Forgets everything drawn, for a new match. */
-  reset(): void { this.drawn = new Uint8Array(0); this.effects.clear(); }
 
   /** Shows what happened in one step of the rules. */
   react(match: Match): void {
@@ -276,6 +306,22 @@ export class View {
     this.ground.instanceMatrix.needsUpdate = true;
     this.ground.instanceColor!.needsUpdate = true;
 
+    this.drawWalls(board);
+    if (this.flags.length === 0) this.drawCastles(board);
+    this.walledCastles = board.castles.map(c => isWalledIn(out, c.x, c.y));
+
+    for (let i = this.cannons.children.length; i < board.cannons.length; i++) {
+      const c = board.cannons[i], cannon = makeCannon(c.side);
+      cannon.position.set(px(c.x) + 0.5, 0, pz(c.y) + 0.5);
+      cannon.scale.setScalar(this.calm ? 1 : 0.3);
+      this.cannons.add(cannon);
+    }
+  }
+
+  /** The walls with teeth along their open sides. Faded ones are see-through and have none. */
+  private drawWalls(board: Board): void {
+    const faded = new Set(this.faded.split(' ')), tooth = new THREE.Matrix4();
+    let teeth = 0;
     this.walls.clear();
     const wall = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && board.cells[at(x, y)] === Cell.WALL;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -285,14 +331,24 @@ export class View {
       if (count === 2 && n && s) piece = 'wall';
       else if (count === 2 && e && w) { piece = 'wall'; turn = Math.PI / 2; }
       else if (count === 2) { piece = 'corner'; turn = s && w ? 0 : s && e ? Math.PI / 2 : n && e ? Math.PI : -Math.PI / 2; }
-      const part = this.models.make(piece, sideOf(x));
+      const clear = faded.has(String(at(x, y))), part = this.models.make(piece, sideOf(x), clear);
       part.position.set(px(x), 0, pz(y));
       part.rotation.y = turn;
       part.scale.y = WALL_HEIGHT;
       this.walls.add(part);
+      if (clear) continue;
+      for (const [dx, dy, open] of [[0, -1, !n], [0, 1, !s], [1, 0, !e], [-1, 0, !w]] as const) if (open) for (const along of [-0.25, 0.25]) {
+        tooth.makeScale(dx ? 0.2 : 0.28, 0.3, dy ? 0.2 : 0.28)
+          .setPosition(px(x) + (dx ? dx * 0.4 : along), WALL_HEIGHT + 0.12, pz(y) + (dy ? dy * 0.4 : along));
+        this.teeth.setMatrixAt(teeth++, tooth);
+      }
     }
+    this.teeth.count = teeth;
+    this.teeth.instanceMatrix.needsUpdate = true;
+  }
 
-    if (this.flags.length === 0) for (const c of board.castles) {
+  private drawCastles(board: Board): void {
+    for (const c of board.castles) {
       const castle = new THREE.Group();
       const stack = (piece: 'base' | 'mid' | 'roof' | 'flag', y: number, wide: number, tall: number): THREE.Object3D => {
         const part = this.models.make(piece, c.side);
@@ -308,24 +364,31 @@ export class View {
       const flag = stack('flag', top + 0.85, 1.4, 0.9);
       flag.rotation.y = Math.PI / 2;
       castle.position.set(px(c.x) + 0.5, 0, pz(c.y) + 0.5);
-      this.scene.add(castle);
+      castle.scale.y = CASTLE_TALL;
+      this.field.add(castle);
       this.flags.push(flag);
     }
-    this.walledCastles = board.castles.map(c => isWalledIn(out, c.x, c.y));
+  }
 
-    for (let i = this.cannons.children.length; i < board.cannons.length; i++) {
-      const c = board.cannons[i], cannon = makeCannon(c.side);
-      cannon.position.set(px(c.x) + 0.5, 0, pz(c.y) + 0.5);
-      cannon.scale.setScalar(this.calm ? 1 : 0.3);
-      this.cannons.add(cannon);
+  /** The walls just in front of what each side is holding, which would hide the squares behind them. */
+  private inTheWay(match: Match): string {
+    const { board, phase } = match, found = new Set<number>();
+    for (const p of match.players) {
+      const cells = phase === 'regroup' || phase === 'rebuild' ? heldCells(match, p.side) ?? []
+        : phase === 'cannons' && p.left > 0 ? [[p.x, p.y + 1], [p.x + 1, p.y + 1]] : [];
+      for (const [x, y] of cells) if (y + 1 < H && board.cells[at(x, y + 1)] === Cell.WALL) found.add(at(x, y + 1));
     }
+    return [...found].sort((a, b) => a - b).join(' ');
   }
 
   /** `ahead` is the time since the last rule step, so balls move evenly on any screen. */
   draw(match: Match, playing: boolean, dt: number, ahead: number): void {
     const { board } = match;
     const now = View.picture(board);
+    const faded = playing ? this.inTheWay(match) : '', changed = faded !== this.faded;
+    this.faded = faded;
     if (now.length !== this.drawn.length || now.some((c, i) => c !== this.drawn[i])) this.rebuild(match, now);
+    else if (changed) this.drawWalls(board);
     const ease = this.calm ? 1 : 1 - Math.exp(-dt * 26);
     this.flags.forEach((flag, i) => { flag.visible = this.walledCastles[i]; });
     const fighting = playing && (match.phase === 'ready' || match.phase === 'battle');
@@ -348,13 +411,23 @@ export class View {
       const turn = fighting ? Math.atan2(p.aimX - (c.x + 1), p.aimY - (c.y + 1)) : home;
       cannon.rotation.y = THREE.MathUtils.lerp(cannon.rotation.y, turn, ease * 0.5);
     });
-    this.balls.count = Math.min(BALLS, match.balls.length);
+    this.balls.count = this.spots.count = Math.min(BALLS, match.balls.length);
     const at3 = new THREE.Matrix4();
     match.balls.slice(0, BALLS).forEach((b, i) => {
-      const part = Math.min(1, (b.time + ahead) / b.flight);
-      const x = THREE.MathUtils.lerp(b.fromX - W / 2, px(b.x), part), z = THREE.MathUtils.lerp(b.fromY - H / 2, pz(b.y), part);
-      this.balls.setMatrixAt(i, at3.makeTranslation(x, 1 - part * 0.7 + Math.sin(part * Math.PI) * (1.5 + b.flight * 2.5), z));
+      const distance = Math.hypot(b.x + 0.5 - b.fromX, b.y + 0.5 - b.fromY);
+      const where = (time: number): [number, number, number] => {
+        const part = Math.min(1, time / b.flight);
+        return [THREE.MathUtils.lerp(b.fromX - W / 2, px(b.x), part), ballHeight(part, distance), THREE.MathUtils.lerp(b.fromY - H / 2, pz(b.y), part)];
+      };
+      const [x, y, z] = where(b.time + ahead), size = ballSize(y);
+      this.balls.setMatrixAt(i, at3.makeScale(size, size, size).setPosition(x, y, z));
+      this.spots.setMatrixAt(i, at3.makeTranslation(x, 0.06, z));
+      if (this.calm) return;
+      let puffed = this.puffed.get(b) ?? 0;
+      for (; puffed + TRAIL_SECONDS <= b.time; puffed += TRAIL_SECONDS) this.effects.trail(...where(puffed));
+      this.puffed.set(b, puffed);
     });
+    this.spots.instanceMatrix.needsUpdate = true;
     this.balls.instanceMatrix.needsUpdate = true;
     match.players.forEach((p, side) => {
       const { group, ghost, cross } = this.markers[side];
@@ -388,8 +461,10 @@ export class View {
       const p = match.players[side];
       ring.visible = square.visible = fighting;
       const x = p.aimX - W / 2, z = p.aimY - H / 2, far = Math.hypot(ring.position.x - x, ring.position.z - z) > 5;
-      ring.position.set(far ? x : THREE.MathUtils.lerp(ring.position.x, x, ease), 0.8, far ? z : THREE.MathUtils.lerp(ring.position.z, z, ease));
-      square.position.set(px(Math.floor(p.aimX)), 0.8, pz(Math.floor(p.aimY)));
+      // The marks lie on top of what they point at, or the low camera would show them on the wrong square.
+      const cell = board.cells[at(Math.floor(p.aimX), Math.floor(p.aimY))], y = cell === Cell.WALL || cell === Cell.CASTLE ? TOP : cell === Cell.CANNON ? 0.8 : 0.05;
+      ring.position.set(far ? x : THREE.MathUtils.lerp(ring.position.x, x, ease), far ? y : THREE.MathUtils.lerp(ring.position.y, y, ease), far ? z : THREE.MathUtils.lerp(ring.position.z, z, ease));
+      square.position.set(px(Math.floor(p.aimX)), y, pz(Math.floor(p.aimY)));
     });
     const fires: { x: number; z: number }[] = [];
     board.burning.forEach((on, i) => { if (on) fires.push({ x: px(i % W), z: pz(Math.floor(i / W)) }); });

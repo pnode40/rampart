@@ -2,7 +2,7 @@
 // rebuild in rebuild.ts. No browser code, so it can be tested.
 import { startBattle, updateBattle } from './battle';
 import { updateRebuild } from './rebuild';
-import { Cell, H, W, at, isWalledIn, newBoard, outside, sideOf, type Board, type Side } from './board';
+import { Cell, H, HOME, W, at, isWalledIn, landOf, newBoard, outside, sideOf, type Board, type BoardName, type Side } from './board';
 
 /** One rule step in seconds. The rules always run in equal steps, never by the frame. */
 export const STEP = 1 / 60;
@@ -102,14 +102,20 @@ export interface Match {
   result: Result | null;
 }
 
-const START = { x: 6, y: 8 };
+/** The rules for a board: the big one has its own corner rule. */
+export function rulesFor<T extends Rules & { bigBoardCornersCountAsClosed: boolean }>(config: T, board: BoardName): T {
+  return board === 'big' ? { ...config, cornersCountAsClosed: config.bigBoardCornersCountAsClosed } : config;
+}
+
+/** Where the cannon marker starts: the top left corner inside the home walls, mirrored on the right. */
+const start = (side: Side): { x: number; y: number } => ({ x: side === 0 ? HOME.x - 2 : W - HOME.x, y: HOME.y - 2 });
 
 export function newMatch(rules: Rules, seed: number): Match {
   const match: Match = {
     board: newBoard(), phase: 'cannons', round: 0, timeLeft: 0, events: [], balls: [], seed, pieces: [], result: null,
     players: [
-      { side: 0, ...START, left: 0, aimX: 0, aimY: 0, broken: 0, piece: 0, turn: 0 },
-      { side: 1, x: W - 2 - START.x, y: START.y, left: 0, aimX: 0, aimY: 0, broken: 0, piece: 0, turn: 0 },
+      { side: 0, ...start(0), left: 0, aimX: 0, aimY: 0, broken: 0, piece: 0, turn: 0 },
+      { side: 1, ...start(1), left: 0, aimX: 0, aimY: 0, broken: 0, piece: 0, turn: 0 },
     ],
   };
   nextRound(match, rules);
@@ -140,7 +146,7 @@ export function nextRound(match: Match, rules: Rules): void {
 
 /** Puts the cannon marker on the free spot nearest its usual start. */
 function startMarker(board: Board, out: Uint8Array, p: Player): void {
-  const x0 = p.side === 0 ? START.x : W - 2 - START.x, y0 = START.y;
+  const { x: x0, y: y0 } = start(p.side);
   p.x = x0;
   p.y = y0;
   let best = Infinity;
@@ -208,7 +214,7 @@ export function update(match: Match, intents: readonly [Intent, Intent], rules: 
 function updateCannons(match: Match, intents: readonly [Intent, Intent], rules: Rules, dt: number): void {
   for (const p of match.players) {
     const { dx, dy, fire } = intents[p.side];
-    const [min, max] = p.side === 0 ? [0, 15] : [21, W - 2]; // the river is 17 to 20
+    const [min, last] = landOf(p.side), max = last - 1; // it is 2 squares wide
     p.x = Math.min(max, Math.max(min, p.x + dx));
     p.y = Math.min(H - 2, Math.max(0, p.y + dy));
     if (!fire || p.left === 0) continue;
