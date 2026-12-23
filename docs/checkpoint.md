@@ -26,4 +26,16 @@ Tested by rendering one messy two-player board in three.js r187 at the demo's ca
 - **Skip:** bridges, gates, stairs, doors, narrow walls. Siege weapons are possible power-ups later: they fit a 2x2 space, but their aim direction is harder to read than a cannon's.
 - **Watch for:** separate model files do not load when a page is opened by double-clicking. Embed them in the page or run a small local server.
 
+## What to use from this repo (review, 2026-12-23)
+
+Claude read every tracked file except the license text. The recommendations are Claude's; the owner has not confirmed them.
+
+- **Use directly:** this checkpoint, `docs/rampart-research.md`, and the skills `threejs-scene-setup`, `threejs-materials-lighting` and `web-game-playtest`.
+- **Use for ideas, rewrite the code:** `input-systems` (Godot code) and `game-feel` (Godot and Unity code).
+- **Use only if Castle Kit models are chosen:** `threejs-gltf-loading`.
+- **Reference only:** `rampartversus.html` (rules, two-gamepad handling, maps, pieces) and `demos/block-siege-test.html` (fire rule, effects, dragging, many blocks drawn at once).
+- **No skill in the repo covers:** automated rules tests, browser gamepad code, menus and score display, or sound. The playtest tool has no gamepad step, so gamepads need a hand test.
+- **Tested:** a page that loads a separate local `.js` module fails when opened by double-click. three.js r187 packed into one HTML file (about 540 KB) opened offline and passed the playtest tool. The demo fails that tool's offline mode because it loads three.js from the internet.
+- **Not decided anywhere in the docs:** board size, phase lengths, and how a match ends beyond losing your last castle.
+
 Background research and the comparison with the old file: see `docs/rampart-research.md`.
