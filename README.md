@@ -19,7 +19,10 @@ What is decided and what is still open is in [docs/checkpoint.md](docs/checkpoin
 | File or folder | What it is |
 |---|---|
 | `docs/checkpoint.md` | Where the project stands and the next step. Read this first. |
+| `docs/first-version-design.md` | The design for the first two-player version, waiting for approval. |
 | `docs/rampart-research.md` | How the original game works, with sources. |
+| `docs/reference/` | Browser and three.js notes, and a blank one-page game brief. Copied from another project. |
+| `game/` | The starting point for the real game. Only a movable block so far. See its own README. |
 | `demos/block-siege-test.html` | A throwaway test of the 3D look, the fire rule and the rebuild. Not the game. Needs internet. |
 | `demos/upgrade-test.html` | A throwaway test of one choice: spend a reward on a cannon or on iron walls. Needs internet. |
 | `assets/castle-kit/` | The 3D walls, castles, trees and rocks for the new game. Free models by Kenney. |
@@ -29,7 +32,7 @@ What is decided and what is still open is in [docs/checkpoint.md](docs/checkpoin
 
 ## Try it
 
-Nothing to install. Double-click either `.html` file and it opens in your browser.
+Nothing to install. Double-click `rampartversus.html` or `demos/block-siege-test.html` and it opens in your browser. `game/` has to be built first, so its `index.html` does not work by double-click.
 
 ## Get a copy on your PC
 
@@ -41,4 +44,4 @@ To get the latest changes later, open GitHub Desktop and choose **Fetch origin**
 
 ## Rights
 
-No license has been chosen, so the project's own files are not offered for reuse. The guides in `.claude/skills/` keep their original license, included in that folder. The models in `assets/castle-kit/` are by [Kenney](https://www.kenney.nl) and free for anyone to use (CC0). Rampart belongs to its owners; this project uses none of its code, art or sound.
+No license has been chosen, so the project's own files are not offered for reuse. The guides in `.claude/skills/` keep their original license, included in that folder. The models in `assets/castle-kit/` are by [Kenney](https://www.kenney.nl) and free for anyone to use (CC0). The starter in `game/` and the notes in `docs/reference/` came from Claude Code Game Studios (MIT license, included in `game/`). Rampart belongs to its owners; this project uses none of its code, art or sound.
