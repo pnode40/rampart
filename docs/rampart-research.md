@@ -81,7 +81,7 @@ Added: hold slot, two-piece preview, CCW rotation, best-of-N, timer presets, 12-
 | Question | One source says | Another says |
 |---|---|---|
 | Can the map edge close a loop? | Video notes: yes, a loop can sit flush against the outer map border | The notes above don't say. Neither the old prototype nor the demo counts the edge as wall |
-| Do corner-touching walls close a loop? | StrategyWiki, seen only as a search result: "diagonal gaps in walls do not count for surrounding castles" | The old prototype and the demo both count them as closed |
+| Do corner-touching walls close a loop? | No. StrategyWiki, read directly 2026-12-23: "Diagonal gaps in walls do not count for surrounding castles" | The old prototype and the demo both count them as closed |
 | What earns cannons? | Video notes: more land gives more cannons | The notes above: 2 for home, 1 per other castle, and only if there is room. A later web search summary also says the number depends on castles claimed |
 | What blocks rebuilding? | Video notes: leftover rubble | The notes above: craters from Red Ships, and grunts |
 
