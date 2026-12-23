@@ -1,0 +1,10 @@
+# Store text with one line-ending style, so Windows and cloud copies match.
+* text=auto
+
+*.png  binary
+*.jpg  binary
+*.glb  binary
+*.ktx2 binary
+*.wav  binary
+*.mp3  binary
+*.ogg  binary
