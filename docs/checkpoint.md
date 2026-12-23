@@ -10,7 +10,9 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-The owner decides whether to bring the branch `claude/dazzling-rubin-5esccu` into main with a pull request. Main does not have the game yet. After that: pick what comes next from the open questions.
+Two people play a few more matches in `play/rampart.html`, then the owner picks what comes next from the open questions. Claude suggests holding off on new features until the basic loop has proved fun.
+
+If you are reading this on main, the pull request that brought the game in (asked for by the owner on 2026-12-23) has been merged.
 
 **Balance:** asked whether rounds 2 and 3 feel survivable or too harsh, the owner said "Feels about right" (2026-12-23). Keep the current numbers. Claude's worry was arithmetic only: 4 cannons can fire about 24 shots at a starting ring of 28 wall squares. If it comes up later, try a longer reload, a shorter battle or a cap on cannons.
 
@@ -72,7 +74,6 @@ The owner approved `docs/first-version-design.md` on 2026-12-23, including these
 
 ## Open questions
 
-- Should Claude open a pull request to bring this branch into main? Main still has the older docs and the starter, so the game is only on the branch `claude/dazzling-rubin-5esccu`.
 - Is the sit-out rule enough to stop a runaway leader, or do we also need a cap on cannons, or best of 3? It may also hurt a player who is already losing. Only test games will show.
 - If the home castle is not walled in but another one is, does the home castle still earn its 2 cannons? Claude recommends no, as in the old prototype, and the game is built that way.
 - Can boards clog up? Players cannot remove their own walls or cannons, or skip a piece. Watch for it in test games.
