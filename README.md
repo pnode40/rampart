@@ -2,7 +2,7 @@
 
 A new two-player castle game inspired by the 1990 arcade game Rampart. You shoot holes in the other player's walls, then race a timer to patch your own with awkward-shaped pieces.
 
-**Status:** step 1 of 4. Two players can join and place cannons. Battles, rebuilding and winning are not built yet.
+**Status:** step 2 of 4. Two players can join, place cannons and battle. Rebuilding and winning are not built yet.
 
 ## The idea
 

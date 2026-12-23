@@ -3,7 +3,7 @@ import rules from '../../data/config.json';
 import { Cell, W, at } from '../../src/game/board';
 import { STEP, canPlace, hasRoom, newMatch, nextRound, update, type Intent, type Match } from '../../src/game/match';
 
-const idle: Intent = { dx: 0, dy: 0, fire: false };
+const idle: Intent = { dx: 0, dy: 0, ax: 0, ay: 0, fire: false };
 const fire: Intent = { ...idle, fire: true };
 const step = (m: Match, left = idle, right = idle) => update(m, [left, right], rules, STEP);
 /** Every spot in the left starting ring, packed so that all 8 fit around the castle. */
@@ -46,7 +46,7 @@ describe('placing a cannon', () => {
     const m = newMatch(rules);
     put(m, 6, 8);
     expect([[6, 8], [7, 8], [6, 9], [7, 9]].map(([x, y]) => m.board.cells[at(x, y)])).toEqual(Array(4).fill(Cell.CANNON));
-    expect(m.board.cannons).toEqual([{ x: 6, y: 8, side: 0 }]);
+    expect(m.board.cannons).toEqual([{ x: 6, y: 8, side: 0, active: true, reload: 0 }]);
     expect(m.players[0].left).toBe(1);
     expect(m.events).toEqual([{ kind: 'placed', side: 0 }]);
   });
@@ -80,9 +80,9 @@ describe('the marker', () => {
   it("starts on a free spot and stops at its own side's edges", () => {
     const m = newMatch(rules);
     for (const p of m.players) expect(canPlace(m, p.side, p.x, p.y, rules)).toBe(true);
-    for (let i = 0; i < 60; i++) step(m, { dx: 1, dy: 1, fire: false }, { dx: -1, dy: -1, fire: false });
+    for (let i = 0; i < 60; i++) step(m, { ...idle, dx: 1, dy: 1, fire: false }, { ...idle, dx: -1, dy: -1, fire: false });
     expect(m.players.map(p => [p.x, p.y])).toEqual([[15, 20], [21, 0]]);
-    for (let i = 0; i < 60; i++) step(m, { dx: -1, dy: -1, fire: false }, { dx: 1, dy: 1, fire: false });
+    for (let i = 0; i < 60; i++) step(m, { ...idle, dx: -1, dy: -1, fire: false }, { ...idle, dx: 1, dy: 1, fire: false });
     expect(m.players.map(p => [p.x, p.y])).toEqual([[0, 0], [W - 2, 20]]);
   });
 });
@@ -92,8 +92,8 @@ describe('the cannon phase', () => {
     const m = newMatch(rules);
     for (let i = 0; i < 599; i++) step(m);
     expect(m.phase).toBe('cannons');
-    step(m); step(m);
-    expect([m.phase, m.timeLeft]).toEqual(['check', 0]);
+    step(m);
+    expect([m.phase, m.timeLeft]).toEqual(['ready', rules.readySeconds]);
     expect(m.board.cannons).toEqual([]);
   });
 
@@ -104,7 +104,7 @@ describe('the cannon phase', () => {
     expect(m.phase).toBe('cannons');
     m.players[1].left = 1;
     step(m, idle, fire);
-    expect(m.phase).toBe('check');
+    expect(m.phase).toBe('ready');
   });
 
   it('ends early when neither side has room', () => {
@@ -113,13 +113,13 @@ describe('the cannon phase', () => {
       m.board.cells[at(left + a, y + b)] = Cell.CANNON;
     }
     step(m);
-    expect(m.phase).toBe('check');
+    expect(m.phase).toBe('ready');
   });
 
   it('changes nothing once it is over', () => {
     const m = newMatch(rules);
     m.phase = 'check';
-    step(m, { dx: 1, dy: 0, fire: true });
+    step(m, { ...idle, dx: 1, dy: 0, fire: true });
     expect([m.players[0].x, m.board.cannons.length]).toEqual([6, 0]);
   });
 });

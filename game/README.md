@@ -1,6 +1,6 @@
 # Game project
 
-The real game, built in 4 steps. Step 1 is in: two players join, move a marker and place cannons inside their walls. Battle, rebuilding and winning come next.
+The real game, built in 4 steps. Steps 1 and 2 are in: two players join, place cannons inside their walls and battle for 15 seconds. Rebuilding and winning come next.
 
 ## Where things go
 
@@ -8,9 +8,11 @@ The real game, built in 4 steps. Step 1 is in: two players join, move a marker a
 |---|---|
 | `src/game/board.ts` | The board and the walled-in rule |
 | `src/game/match.ts` | Cannons earned, where they fit, and the timer |
+| `src/game/battle.ts` | Aiming, firing, breaking walls and starting fires |
 | `src/game/rng.ts` | Repeatable random numbers, for the wall pieces in step 3 |
 | `src/input.ts` | Controllers and keyboard |
 | `src/view.ts`, `src/models.ts` | Drawing (three.js) and the Castle Kit models |
+| `src/effects.ts` | Rubble, smoke and flames |
 | `src/hud.ts`, `index.html` | The words on screen |
 | `src/sound.ts` | Sounds, made in code |
 | `src/main.ts` | Joining, pausing and the game loop |

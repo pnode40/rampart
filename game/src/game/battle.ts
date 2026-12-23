@@ -1,0 +1,80 @@
+// The battle: aiming, firing, and what a ball does when it lands. No browser code.
+import { Cell, H, W, at } from './board';
+import { countDown, type Ball, type Intent, type Match, type Player, type Rules } from './match';
+
+/** The columns each side can aim at: the other side's land, never the river (17 to 20). */
+const TARGETS = [[21, W], [0, 17]] as const;
+const EDGE = 1e-6; // keeps the aim inside the last square
+/** The wall nearest the river, so the first shot does something. */
+const AIM_START = [{ x: 25.5, y: 10.5 }, { x: 12.5, y: 10.5 }] as const;
+
+/** Ends the cannon phase. Fires and hits from the last battle clear now, and every cannon is loaded. */
+export function startBattle(match: Match, rules: Rules): void {
+  match.phase = 'ready';
+  match.timeLeft = rules.readySeconds;
+  match.balls = [];
+  match.board.hits.fill(0);
+  match.board.burning.fill(0);
+  for (const c of match.board.cannons) c.reload = 0;
+  for (const p of match.players) Object.assign(p, { aimX: AIM_START[p.side].x, aimY: AIM_START[p.side].y, broken: 0 });
+  match.events.push({ kind: 'ready' });
+}
+
+/** One step of getting ready or of the battle. */
+export function updateBattle(match: Match, intents: readonly [Intent, Intent], rules: Rules, dt: number): void {
+  const open = match.phase === 'battle' && match.timeLeft > 0;
+  for (const c of match.board.cannons) c.reload = c.reload - dt < 1e-6 ? 0 : c.reload - dt;
+  for (const p of match.players) {
+    const { ax, ay, fire } = intents[p.side];
+    const [min, max] = TARGETS[p.side], far = rules.aimSquaresPerSecond * dt;
+    p.aimX = Math.min(max - EDGE, Math.max(min, p.aimX + ax * far));
+    p.aimY = Math.min(H - EDGE, Math.max(0, p.aimY + ay * far));
+    if (fire && open) shoot(match, p, rules);
+  }
+  const flying: Ball[] = [];
+  for (const ball of match.balls) {
+    ball.time += dt;
+    if (ball.time < ball.flight) flying.push(ball); else land(match, ball, rules);
+  }
+  match.balls = flying;
+
+  countDown(match, dt);
+  if (match.timeLeft > 0) return;
+  if (match.phase === 'ready') {
+    match.phase = 'battle';
+    match.timeLeft = rules.battleSeconds;
+    match.events.push({ kind: 'battle' });
+  } else if (flying.length === 0) { // balls in the air still land
+    match.phase = 'check';
+    match.events.push({ kind: 'battleEnd' });
+  }
+}
+
+/** Fires the first loaded cannon, in the order they were placed. With none loaded, nothing happens. */
+function shoot(match: Match, player: Player, rules: Rules): void {
+  const index = match.board.cannons.findIndex(c => c.side === player.side && c.active && c.reload === 0);
+  if (index < 0) return;
+  const cannon = match.board.cannons[index];
+  cannon.reload = rules.reloadSeconds;
+  const fromX = cannon.x + 1, fromY = cannon.y + 1;
+  const x = Math.floor(player.aimX), y = Math.floor(player.aimY);
+  const distance = Math.hypot(x + 0.5 - fromX, y + 0.5 - fromY);
+  match.balls.push({ side: player.side, fromX, fromY, x, y, time: 0, flight: rules.ballSeconds + distance * rules.ballSecondsPerSquare });
+  match.events.push({ kind: 'fired', side: player.side, cannon: index });
+}
+
+function land(match: Match, { side, x, y }: Ball, rules: Rules): void {
+  const { cells, hits, burning } = match.board, i = at(x, y);
+  if (cells[i] === Cell.WALL) {
+    cells[i] = Cell.LAND;
+    match.players[side].broken++;
+    match.events.push({ kind: 'wallHit', side, x, y });
+  } else if (cells[i] !== Cell.LAND) {
+    match.events.push({ kind: 'bounce', side, x, y });
+  } else {
+    if (!burning[i]) hits[i]++;
+    const lit = !burning[i] && hits[i] >= rules.hitsToFire;
+    if (lit) burning[i] = 1;
+    match.events.push({ kind: lit ? 'ignite' : 'groundHit', side, x, y });
+  }
+}

@@ -6,21 +6,19 @@ Read this first when resuming work on this repo.
 
 - **Project:** rampart-versus-remake
 - **Updated:** 2026-12-23 UTC
-- **Intent:** design a fresh, modern take on Rampart (three.js, in the browser) that keeps the 2D original's simplicity. The design is approved and step 1 of 4 is built.
+- **Intent:** design a fresh, modern take on Rampart (three.js, in the browser) that keeps the 2D original's simplicity. The design is approved and steps 1 and 2 of 4 are built.
 
 ## Next action
 
-The owner plays `play/rampart.html` on the PC with two real controllers. Double-click it, press the bottom button on each controller, move, and place cannons. Until the pull request question below is settled, the file is only on the branch `claude/dazzling-rubin-5esccu`.
+The owner plays the battle in the downloaded `play/rampart.html` and says how it feels: ball speed, reload time, aim speed and 15 seconds of battle are each one number in `game/data/config.json`. Then step 3 (rebuild): write its plan, then build it.
 
-**Controllers, 2026-12-23:** two Xbox controllers (one on Bluetooth, one on USB) seemed dead because the game was open in a preview, not as the downloaded file. In the downloaded `play/controller-check.html`, in Chrome, both showed up and their A buttons worked. In the downloaded game one controller joined as Blue, but pressing A on the other did not join Red, though the game listed 2 controllers. Cause not known: joining works here with the game running live and simulated controllers, in either order. The join screen now shows what each controller sends. Next: the owner reports what it says for the silent one.
-
-**Waiting:** the owner asked for step 2 (battle) on 2026-12-23. It is not started; the join problem came first.
-
-If both controllers work, step 1 is done and step 2 (battle) is next: write its plan, then build it.
+Until the pull request question below is settled, the file is only on the branch `claude/dazzling-rubin-5esccu`.
 
 **Build progress**
-- Step 1, board and controllers: built 2026-12-23. All tests pass with simulated controllers. Both real controllers reach the browser; playing the game with them is not confirmed yet. Plan: `docs/superpowers/plans/2026-12-23-step-1-board-and-controllers.md`.
-- Steps 2 to 4 (battle, rebuild, full match): not started.
+- Step 1, board and controllers: done 2026-12-23. Two real Xbox controllers (one Bluetooth, one USB) join and place cannons on the owner's PC. Open the downloaded file, not a preview: controllers did not work in the preview. Once, the second controller did not join; it did on a later try, cause not known. The join screen shows what each controller sends, in case it happens again.
+- Step 2, battle: built 2026-12-23, all tests pass, not played by the owner yet. Plan: `docs/superpowers/plans/2026-12-23-step-2-battle.md`.
+- **Temporary in step 2:** the game repairs the starting walls between rounds, because nobody can rebuild yet. `repairStartingWalls` in `game/src/game/board.ts` goes away in step 3.
+- Steps 3 and 4 (rebuild, full match with a winner): not started.
 
 ## Decisions by the owner
 
@@ -69,7 +67,7 @@ The owner approved `docs/first-version-design.md` on 2026-12-23, including these
 
 - Should Claude open a pull request to bring this branch into main? Main still has the older docs and the starter.
 - Is the sit-out rule enough to stop a runaway leader, or do we also need a cap on cannons, or best of 3? It may also hurt a player who is already losing. Only test games will show.
-- If the home castle is not walled in but another one is, does the home castle still earn its 2 cannons? Claude recommends no, as in the old prototype, and step 1 is built that way.
+- If the home castle is not walled in but another one is, does the home castle still earn its 2 cannons? Claude recommends no, as in the old prototype, and the game is built that way.
 - Can boards clog up? Players cannot remove their own walls or cannons, or skip a piece. Watch for it in step 3.
 - Claude's picks from the demo, not confirmed: one fire covers one tile, and wall hits flash but leave no flame, so a flame always means blocked ground.
 - Do smashed Castle Kit walls feel good in motion? The upgrade test shows them; the owner has not said.
@@ -81,7 +79,7 @@ The owner approved `docs/first-version-design.md` on 2026-12-23, including these
 
 ## Repo and tests
 
-- `game/` holds step 1 of the real game. On 2026-12-23 its 38 rules tests and 6 browser tests passed. `npm run release` inside `game/` rebuilds `play/rampart.html`.
+- `game/` holds steps 1 and 2 of the real game. On 2026-12-23 its 56 rules tests and 8 browser tests passed. `npm run release` inside `game/` rebuilds `play/rampart.html`.
 - The owner's local copy is at `$env:USERPROFILE\GitHub\rampart`, managed with GitHub Desktop and kept out of OneDrive.
 - Six game development skills are in `.claude/skills` (three.js setup, lighting, model loading, game feel, controls, playtesting), in this repo only; move them to an account plugin if a second game project starts. Source and changes: `.claude/skills/THIRD-PARTY.md`.
 - `demos/block-siege-test.html` (link: https://claude.ai/artifact/JVHv6PY4cftLs3XEGaqoJJ) and `demos/upgrade-test.html` are throwaway tests. Their code does not carry over.

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Cell, H, W, at, isWalledIn, outside, sideOf, type Side } from './game/board';
 import { canPlace, type Match, type Rules } from './game/match';
+import { Effects } from './effects';
 import type { Models } from './models';
 
 export const TEAM = ['#5f78f0', '#e8503f'] as const;
@@ -9,6 +10,8 @@ export const TEAM = ['#5f78f0', '#e8503f'] as const;
 const SAFE_LAND = ['#6d8fc4', '#b5566c'] as const;
 const WALL_HEIGHT = 0.75; // full height hides what stands behind
 const TILT = 1.17; // how steeply the camera looks down, in radians
+const RAISED = -0.28; // a loaded barrel points up
+const LOWERED = 0.16; // and an empty one down
 const RIM = 3; // squares of scenery around the board
 const px = (x: number): number => x - W / 2 + 0.5;
 const pz = (y: number): number => y - H / 2 + 0.5;
@@ -43,7 +46,8 @@ function makeCannon(side: Side): THREE.Group {
   add(cannon, box, wood, 0, 0.34, -0.1).scale.set(0.66, 0.18, 1.2);
   const barrel = new THREE.Group();
   barrel.position.set(0, 0.74, 0);
-  barrel.rotation.x = -0.28;
+  barrel.rotation.x = RAISED;
+  barrel.name = 'barrel';
   add(barrel, barrelParts.body, iron, 0, 0, 0.25);
   add(barrel, barrelParts.lip, darkIron, 0, 0, 1.02);
   add(barrel, barrelParts.band, team[side], 0, 0, -0.1);
@@ -79,6 +83,34 @@ function makeMarker(side: Side): { group: THREE.Group; ghost: THREE.Object3D; cr
   return { group, ghost, cross };
 }
 
+/** Where a side aims: a ring that glides, and a frame on the exact square the ball will hit. */
+function makeAim(side: Side): { ring: THREE.Group; square: THREE.Group } {
+  const over = { depthTest: false, transparent: true };
+  const color = new THREE.MeshBasicMaterial({ color: new THREE.Color(TEAM[side]).lerp(new THREE.Color('#fff'), 0.3), ...over });
+  const dark = new THREE.MeshBasicMaterial({ color: '#10131f', ...over });
+  const ring = new THREE.Group(), square = new THREE.Group();
+  const flat = (parent: THREE.Group, geometry: THREE.BufferGeometry, material: THREE.Material, order: number): THREE.Mesh => {
+    const mesh = new THREE.Mesh(geometry.rotateX(-Math.PI / 2), material);
+    mesh.renderOrder = order;
+    parent.add(mesh);
+    return mesh;
+  };
+  flat(ring, new THREE.RingGeometry(0.72, 1.12, 32), dark, 3);
+  flat(ring, new THREE.RingGeometry(0.8, 1.04, 32), color, 4);
+  for (const [x, z] of [[0, 1.2], [0, -1.2], [1.2, 0], [-1.2, 0]]) {
+    flat(ring, new THREE.PlaneGeometry(x ? 0.6 : 0.24, x ? 0.24 : 0.6), dark, 3).position.set(x, 0, z);
+    flat(ring, new THREE.PlaneGeometry(x ? 0.5 : 0.14, x ? 0.14 : 0.5), color, 4).position.set(x, 0, z);
+  }
+  for (const s of [-1, 1]) {
+    flat(square, new THREE.PlaneGeometry(1, 0.1), color, 4).position.set(0, 0, s * 0.45);
+    flat(square, new THREE.PlaneGeometry(0.1, 1), color, 4).position.set(s * 0.45, 0, 0);
+  }
+  return { ring, square };
+}
+
+const ballShape = new THREE.SphereGeometry(0.34, 14, 10);
+const BALLS = 48; // drawn at once: far more than can be in the air
+
 export class View {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -88,7 +120,11 @@ export class View {
   private cannons = new THREE.Group();
   private flags: THREE.Object3D[] = [];
   private markers = ([0, 1] as const).map(makeMarker);
-  private drawn = new Uint8Array(0);
+  private aims = ([0, 1] as const).map(makeAim);
+  private balls = new THREE.InstancedMesh(ballShape, paint('#1d2029', { roughness: 0.4, metalness: 0.3 }), BALLS);
+  private effects: Effects;
+  private home = new THREE.Vector3();
+  private drawn: Uint8Array = new Uint8Array(0);
   private walledCastles: boolean[] = [];
 
   constructor(canvas: HTMLCanvasElement, private models: Models, private rules: Rules, private calm: boolean) {
@@ -103,7 +139,10 @@ export class View {
     sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -25, right: 25, top: 18, bottom: -18, near: 1, far: 70 });
     sun.shadow.normalBias = 0.03;
-    this.scene.add(sun, this.walls, this.cannons, ...this.markers.map(m => m.group));
+    this.effects = new Effects(calm);
+    this.balls.castShadow = true;
+    this.balls.frustumCulled = false;
+    this.scene.add(sun, this.walls, this.cannons, this.balls, this.effects.group, ...this.markers.map(m => m.group), ...this.aims.flatMap(a => [a.ring, a.square]));
 
     this.ground = new THREE.InstancedMesh(box, paint('#fff', { roughness: 1 }), W * H);
     this.ground.receiveShadow = true;
@@ -154,16 +193,42 @@ export class View {
       if (seen.every(p => Math.abs(p.x) < 0.99) && low > -0.98 && high < 0.98) break;
       look -= ((low + high) / 2) * away * 0.2; // nudge until the board is centred
     }
+    this.home.copy(this.camera.position);
   }
 
   /** Forgets everything drawn, for a new match. */
-  reset(): void { this.drawn = new Uint8Array(0); }
+  reset(): void { this.drawn = new Uint8Array(0); this.effects.clear(); }
 
-  private rebuild(match: Match): void {
+  /** Clears loose rubble and dust, for a new round. */
+  tidy(): void { this.effects.clear(); }
+
+  /** Shows what happened in one step of the rules. */
+  react(match: Match): void {
+    for (const e of match.events) {
+      if (e.kind === 'fired') {
+        const cannon = this.cannons.children[e.cannon];
+        if (!cannon) continue;
+        cannon.userData.kick = this.calm ? 0 : 0.45;
+        const ahead = new THREE.Vector3(0, 1.1, 1.3).applyQuaternion(cannon.quaternion).add(cannon.position);
+        this.effects.muzzle(ahead.x, ahead.y, ahead.z);
+      } else if (e.kind === 'wallHit') this.effects.wall(px(e.x), pz(e.y), e.side === 0 ? 1 : -1);
+      else if (e.kind === 'groundHit' || e.kind === 'ignite') this.effects.ground(px(e.x), pz(e.y), e.side === 0 ? 1 : -1);
+      else if (e.kind === 'bounce') this.effects.bounce(px(e.x), pz(e.y));
+    }
+  }
+
+  /** The squares, hits and fires together, to spot any change. */
+  private static picture({ cells, hits, burning }: Match['board']): Uint8Array {
+    const all = new Uint8Array(cells.length * 3);
+    all.set(cells); all.set(hits, cells.length); all.set(burning, cells.length * 2);
+    return all;
+  }
+
+  private rebuild(match: Match, now: Uint8Array): void {
     const { board } = match;
     const fresh = this.drawn.length === 0;
     if (fresh) this.cannons.clear();
-    this.drawn = board.cells.slice();
+    this.drawn = now;
     const out = outside(board, this.rules.cornersCountAsClosed);
     const spot = new THREE.Matrix4();
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -171,6 +236,8 @@ export class View {
       spot.makeScale(water ? 0.0001 : 1, 1, 1).setPosition(px(x), water ? -9 : -0.5, pz(y));
       const color = new THREE.Color('#6f8f58');
       if (!out[i] && board.cells[i] !== Cell.WALL) color.set(SAFE_LAND[sideOf(x)]);
+      // Each hit scorches the ground a little, so a coming fire can be seen.
+      if (board.hits[i]) color.lerp(new THREE.Color('#2f2a26'), Math.min(0.85, 0.17 * board.hits[i]));
       this.ground.setMatrixAt(i, spot);
       this.ground.setColorAt(i, color.offsetHSL(0, 0, (x + y) % 2 ? 0.014 : -0.014));
     }
@@ -222,12 +289,33 @@ export class View {
     }
   }
 
-  draw(match: Match, playing: boolean, dt: number): void {
+  /** `ahead` is the time since the last rule step, so balls move evenly on any screen. */
+  draw(match: Match, playing: boolean, dt: number, ahead: number): void {
     const { board } = match;
-    if (this.drawn.length !== board.cells.length || board.cells.some((c, i) => c !== this.drawn[i])) this.rebuild(match);
+    const now = View.picture(board);
+    if (now.length !== this.drawn.length || now.some((c, i) => c !== this.drawn[i])) this.rebuild(match, now);
     const ease = this.calm ? 1 : 1 - Math.exp(-dt * 26);
     this.flags.forEach((flag, i) => { flag.visible = this.walledCastles[i]; });
-    for (const cannon of this.cannons.children) cannon.scale.setScalar(THREE.MathUtils.lerp(cannon.scale.x, 1, ease * 0.6));
+    const fighting = playing && (match.phase === 'ready' || match.phase === 'battle');
+    this.cannons.children.forEach((cannon, i) => {
+      cannon.scale.setScalar(THREE.MathUtils.lerp(cannon.scale.x, 1, ease * 0.6));
+      const c = board.cannons[i], barrel = cannon.getObjectByName('barrel')!;
+      const loaded = !fighting || (c.active && c.reload < 0.25);
+      barrel.rotation.x = THREE.MathUtils.lerp(barrel.rotation.x, loaded ? RAISED : LOWERED, ease * 0.4);
+      cannon.userData.kick = THREE.MathUtils.lerp(cannon.userData.kick ?? 0, 0, ease * 0.3);
+      barrel.position.z = -cannon.userData.kick;
+      const p = match.players[c.side], home = c.side === 0 ? Math.PI / 2 : -Math.PI / 2;
+      const turn = fighting ? Math.atan2(p.aimX - (c.x + 1), p.aimY - (c.y + 1)) : home;
+      cannon.rotation.y = THREE.MathUtils.lerp(cannon.rotation.y, turn, ease * 0.5);
+    });
+    this.balls.count = Math.min(BALLS, match.balls.length);
+    const at3 = new THREE.Matrix4();
+    match.balls.slice(0, BALLS).forEach((b, i) => {
+      const part = Math.min(1, (b.time + ahead) / b.flight);
+      const x = THREE.MathUtils.lerp(b.fromX - W / 2, px(b.x), part), z = THREE.MathUtils.lerp(b.fromY - H / 2, pz(b.y), part);
+      this.balls.setMatrixAt(i, at3.makeTranslation(x, 1 - part * 0.7 + Math.sin(part * Math.PI) * (1.5 + b.flight * 2.5), z));
+    });
+    this.balls.instanceMatrix.needsUpdate = true;
     match.players.forEach((p, side) => {
       const { group, ghost, cross } = this.markers[side];
       group.visible = playing && match.phase === 'cannons' && p.left > 0;
@@ -239,6 +327,17 @@ export class View {
       group.position.x = far ? x : THREE.MathUtils.lerp(group.position.x, x, ease);
       group.position.z = far ? z : THREE.MathUtils.lerp(group.position.z, z, ease);
     });
+    this.aims.forEach(({ ring, square }, side) => {
+      const p = match.players[side];
+      ring.visible = square.visible = fighting;
+      const x = p.aimX - W / 2, z = p.aimY - H / 2, far = Math.hypot(ring.position.x - x, ring.position.z - z) > 5;
+      ring.position.set(far ? x : THREE.MathUtils.lerp(ring.position.x, x, ease), 0.8, far ? z : THREE.MathUtils.lerp(ring.position.z, z, ease));
+      square.position.set(px(Math.floor(p.aimX)), 0.8, pz(Math.floor(p.aimY)));
+    });
+    const fires: { x: number; z: number }[] = [];
+    board.burning.forEach((on, i) => { if (on) fires.push({ x: px(i % W), z: pz(Math.floor(i / W)) }); });
+    const shake = this.effects.move(dt, fires);
+    this.camera.position.set(this.home.x + shake.x, this.home.y, this.home.z + shake.z);
     this.renderer.render(this.scene, this.camera);
   }
 }

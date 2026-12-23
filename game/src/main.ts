@@ -1,8 +1,8 @@
 // The page: which screen is showing, the loop, and the wiring between input, rules, view and sound.
 import * as THREE from 'three';
 import config from '../data/config.json';
-import { isWalledIn, outside } from './game/board';
-import { STEP, hasRoom, newMatch, nextRound, update, type Match } from './game/match';
+import { isWalledIn, outside, repairStartingWalls } from './game/board';
+import { STEP, newMatch, nextRound, update, type Match } from './game/match';
 import { clock, install, manual } from './hook';
 import { Hud, NAMES, type Message, type SideInfo } from './hud';
 import { Input, type Pad } from './input';
@@ -19,6 +19,7 @@ const view = new View(document.querySelector<HTMLCanvasElement>('#game')!, await
 
 let scene: 'join' | 'play' | 'pause' = 'join';
 let match: Match = newMatch(config);
+let acc = 0; // time not yet used by a rule step
 let hold = 0; // seconds before a press can close the end message, so mashing does not skip it
 
 // ---- Input from the page ----------------------------------------------------------------
@@ -32,7 +33,7 @@ addEventListener('pointerup', () => sound.wake());
 addEventListener('gamepadconnected', () => sound.wake());
 addEventListener('blur', () => {
   input.letGo();
-  if (scene === 'play' && match.phase === 'cannons') scene = 'pause'; // nobody can play, so the timer must not run
+  if (scene === 'play' && match.phase !== 'check') scene = 'pause'; // nobody can play, so the timer must not run
 });
 
 let padsBlocked = false;
@@ -61,17 +62,18 @@ function step(): void {
   if (match.phase === 'check') {
     hold -= STEP;
     if (hold > 0 || !intents.some(i => i.fire)) return;
-    if (full()) { match = newMatch(config); view.reset(); } else nextRound(match, config);
+    repairStartingWalls(match.board); // stands in for rebuilding, until step 3
+    nextRound(match, config);
+    view.tidy();
     return;
   }
   const before = Math.ceil(match.timeLeft);
   update(match, intents, config, STEP);
   if (before !== Math.ceil(match.timeLeft) && match.timeLeft > 0 && match.timeLeft <= 5) sound.tick();
   for (const e of match.events) sound[e.kind]();
+  view.react(match);
   hold = config.messageHoldSeconds;
 }
-
-const full = (): boolean => match.players.every(p => !hasRoom(match, p.side, config));
 
 // ---- What the screen says ---------------------------------------------------------------
 function sideInfo(): [SideInfo, SideInfo] {
@@ -79,7 +81,9 @@ function sideInfo(): [SideInfo, SideInfo] {
   const one = (side: 0 | 1): SideInfo => ({
     castles: match.board.castles.filter(c => c.side === side && isWalledIn(out, c.x, c.y)).length,
     placed: match.board.cannons.filter(c => c.side === side).length,
-    left: match.players[side].left,
+    last: match.phase === 'cannons' ? match.players[side].left
+      : match.board.cannons.filter(c => c.side === side && c.active && c.reload === 0).length,
+    lastName: match.phase === 'cannons' ? 'To place' : 'Ready',
   });
   return [one(0), one(1)];
 }
@@ -133,25 +137,32 @@ function message(): Message | null {
   }
   if (scene === 'pause') return { title: 'Paused', lines: ['Press Start or Esc to carry on.'] };
   if (match.phase === 'check') {
-    return full()
-      ? { title: 'Both sides are full', lines: ['Press the bottom button to start over.'], note: 'Battles come in the next step.' }
-      : { title: `Round ${match.round} cannons are in`, lines: ['Press the bottom button to place more.'], note: 'Battles come in the next step.' };
+    const walls = (n: number): string => `Broke ${n} ${n === 1 ? 'wall' : 'walls'}`;
+    return {
+      title: `Round ${match.round} is over`, sides: [walls(match.players[0].broken), walls(match.players[1].broken)],
+      lines: [`Press A, Space or Enter for round ${match.round + 1}.`],
+      note: 'You cannot rebuild or win yet. For now, the game repairs all walls between rounds.',
+    };
   }
   return null;
 }
 
+const PHASES = { cannons: 'Place cannons', ready: 'Get ready', battle: 'Battle', check: 'Round over' } as const;
+
 function draw(dt: number): void {
   hud.sides(sideInfo());
-  const going = match.phase === 'cannons';
-  hud.timer(match.timeLeft, going ? 'Place cannons' : 'Time', scene === 'play' && going && match.timeLeft <= 5);
+  const { phase } = match, playing = scene === 'play';
+  hud.timer(match.timeLeft, PHASES[phase], playing && (phase === 'cannons' || phase === 'battle') && match.timeLeft <= 5);
+  hud.banner(!playing ? '' : phase === 'cannons' ? 'Place your cannons inside your walls. Then the battle starts.'
+    : phase === 'ready' ? 'Get ready to fire' : phase === 'battle' && match.timeLeft > config.battleSeconds - 4 ? 'Fire! Aim at the walls on the other side.' : '', phase === 'ready');
   hud.message(message());
-  view.draw(match, scene !== 'join', dt);
+  view.draw(match, scene !== 'join', scene === 'pause' ? 0 : dt, scene === 'play' ? acc : 0);
 }
 
 // ---- Loop: equal steps, however fast the screen is ----------------------------------------
 const timer = new THREE.Timer();
 timer.connect(document); // a hidden tab's time is skipped, not run all at once
-let last = clock.now(), acc = 0;
+let last = clock.now();
 function tick(): void {
   last = clock.now();
   timer.update(last * 1000);

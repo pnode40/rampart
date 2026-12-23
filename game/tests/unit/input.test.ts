@@ -74,12 +74,24 @@ describe('playing', () => {
     expect(act(joined(), [pad(0, [13]), pad(1, [14])]).map(a => [a.dx, a.dy])).toEqual([[0, 1], [-1, 0]]);
   });
 
+  it('aims smoothly: half a push is slower, and no diagonal is faster', () => {
+    const i = joined();
+    const half = act(i, [pad(0, [], [0.65, 0]), pad(1)])[0];
+    expect(half.ax).toBeCloseTo(0.5, 5);
+    const cross = act(i, [pad(0, [13, 15]), pad(1)])[0];
+    expect(Math.hypot(cross.ax, cross.ay)).toBeCloseTo(1, 5);
+    const k = input();
+    k.keyDown('Space'); joins(k, []); k.keyDown('KeyD'); k.keyDown('KeyS');
+    const keys = act(k, [])[0];
+    expect(Math.hypot(keys.ax, keys.ay)).toBeCloseTo(1, 5);
+  });
+
   it('lets one person play both sides on the keyboard', () => {
     const i = input();
     i.keyDown('Space'); i.keyDown('Enter'); joins(i, []);
     i.keyUp('Space'); i.keyUp('Enter'); act(i, []);
     i.keyDown('KeyD'); i.keyDown('ArrowUp'); i.keyDown('Enter');
-    expect(act(i, [])).toEqual([{ dx: 1, dy: 0, fire: false }, { dx: 0, dy: -1, fire: true }]);
+    expect(act(i, [])).toEqual([{ dx: 1, dy: 0, ax: 1, ay: 0, fire: false }, { dx: 0, dy: -1, ax: 0, ay: -1, fire: true }]);
   });
 
   it('catches a key tapped between two polls', () => {
@@ -122,8 +134,8 @@ describe('letting go when the window loses focus', () => {
     joins(i, [pad(0, [0])]); act(i, [pad(0, [], [1, 0])]);
     i.keyDown('Enter'); joins(i, [pad(0, [], [1, 0])]); i.keyDown('ArrowLeft');
     i.letGo();
-    for (let n = 0; n < 60; n++) expect(act(i, [pad(0, [0], [1, 0])])).toEqual([{ dx: 0, dy: 0, fire: false }, { dx: 0, dy: 0, fire: false }]);
+    for (let n = 0; n < 60; n++) expect(act(i, [pad(0, [0], [1, 0])])).toEqual([{ dx: 0, dy: 0, ax: 0, ay: 0, fire: false }, { dx: 0, dy: 0, ax: 0, ay: 0, fire: false }]);
     act(i, [pad(0)]);
-    expect(act(i, [pad(0, [0], [1, 0])])[0]).toEqual({ dx: 1, dy: 0, fire: true });
+    expect(act(i, [pad(0, [0], [1, 0])])[0]).toEqual({ dx: 1, dy: 0, ax: 1, ay: 0, fire: true });
   });
 });

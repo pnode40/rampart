@@ -3,7 +3,8 @@ import type { Side } from './game/board';
 
 export const NAMES = ['Blue', 'Red'] as const;
 
-export interface SideInfo { castles: number; placed: number; left: number }
+/** The last number is cannons to place, or cannons ready to fire. */
+export interface SideInfo { castles: number; placed: number; last: number; lastName: string }
 export interface Message { title: string; lines: string[]; sides?: [string, string]; note?: string; pads?: string[] }
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
@@ -18,7 +19,8 @@ export class Hud {
       const box = $(`side${side}`);
       text(box.querySelector('.castles')!, String(s.castles));
       text(box.querySelector('.cannons')!, String(s.placed));
-      text(box.querySelector('.left')!, String(s.left));
+      text(box.querySelector('.left')!, String(s.last));
+      text(box.querySelector('.name')!, s.lastName);
     });
   }
 
@@ -26,6 +28,13 @@ export class Hud {
     text($('time'), String(Math.ceil(seconds)));
     text($('phase'), label);
     $('clock').classList.toggle('urgent', urgent);
+  }
+
+  /** A line under the top bar that says what to do now. Loud makes it big, for the start of a battle. */
+  banner(words: string, loud: boolean): void {
+    $('banner').hidden = !words;
+    text($('banner'), words);
+    $('banner').classList.toggle('loud', loud);
   }
 
   message(m: Message | null): void {

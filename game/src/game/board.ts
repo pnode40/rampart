@@ -10,13 +10,25 @@ export const Cell = { LAND: 0, WATER: 1, WALL: 2, CASTLE: 3, CANNON: 4 } as cons
 
 /** Castles and cannons both fill 2 x 2 squares; x and y are the top left one. */
 export interface Castle { x: number; y: number; side: Side; home: boolean }
-export interface Cannon { x: number; y: number; side: Side }
+export interface Cannon {
+  x: number;
+  y: number;
+  side: Side;
+  /** False while it sits out: it was not walled in when the round started. */
+  active: boolean;
+  /** Seconds until it can fire again. */
+  reload: number;
+}
 
 export interface Board {
   cells: Uint8Array;
   castles: Castle[];
   /** In the order they were placed. */
   cannons: Cannon[];
+  /** How often each square of ground was hit since the last battle started. */
+  hits: Uint8Array;
+  /** 1 where the ground burns. Nothing can be built there. */
+  burning: Uint8Array;
 }
 
 // H home castle, c other castle, # starting wall, ~ river, . land (docs/first-version-design.md)
@@ -50,7 +62,7 @@ export const inBoard = (x: number, y: number): boolean => x >= 0 && y >= 0 && x 
 export const sideOf = (x: number): Side => (x < W / 2 ? 0 : 1);
 
 export function newBoard(): Board {
-  const board: Board = { cells: new Uint8Array(W * H), castles: [], cannons: [] };
+  const board: Board = { cells: new Uint8Array(W * H), castles: [], cannons: [], hits: new Uint8Array(W * H), burning: new Uint8Array(W * H) };
   MAP.forEach((row, y) => [...row].forEach((mark, x) => {
     const castle = mark === 'H' || mark === 'c';
     board.cells[at(x, y)] = castle ? Cell.CASTLE : mark === '#' ? Cell.WALL : mark === '~' ? Cell.WATER : Cell.LAND;
@@ -58,6 +70,15 @@ export function newBoard(): Board {
     if (topLeft) board.castles.push({ x, y, side: sideOf(x), home: mark === 'H' });
   }));
   return board;
+}
+
+/** Puts every starting wall back. Only until players can rebuild their own (step 3). */
+export function repairStartingWalls(board: Board): void {
+  MAP.forEach((row, y) => [...row].forEach((mark, x) => {
+    if (mark !== '#') return;
+    board.cells[at(x, y)] = Cell.WALL;
+    board.hits[at(x, y)] = board.burning[at(x, y)] = 0;
+  }));
 }
 
 const STRAIGHT = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;

@@ -68,7 +68,7 @@ test('two controllers join, move and place cannons', async ({ page }) => {
 
   await pad(page, 0, [0]); await pad(page, 0, []);
   await pad(page, 1, [0]); await pad(page, 1, []);
-  expect((await state(page)).board.cannons).toEqual([{ x: 7, y: 8, side: 0 }, { x: 30, y: 9, side: 1 }]);
+  expect((await state(page)).board.cannons).toMatchObject([{ x: 7, y: 8, side: 0 }, { x: 30, y: 9, side: 1 }]);
   await expect(page.locator('#side0 .left')).toHaveText('1');
 });
 
@@ -88,17 +88,46 @@ test('the join screen shows what each controller sends, and fits a narrow window
   }
 });
 
-test('one keyboard plays both sides, and the next round gives 2 more cannons', async ({ page }) => {
+test('one keyboard plays a whole round: place, battle, then round 2', async ({ page }) => {
   await open(page);
   await key(page, 'Space'); await key(page, 'Enter');
-  await key(page, 'Space'); await key(page, 'Enter');
-  expect((await state(page)).board.cannons.length).toBe(2);
-  await steps(page, 600);
-  expect((await state(page)).phase).toBe('check');
-  await steps(page, 60);
+  for (const [move, fire] of [['KeyD', 'Space'], ['ArrowLeft', 'Enter']]) {
+    await key(page, fire);
+    await key(page, move); await steps(page, 2); await key(page, move);
+    await key(page, fire);
+  }
+  expect((await state(page)).phase).toBe('ready');
+  await expect(page.getByText('Get ready to fire')).toBeVisible();
+  await key(page, 'Space');
+  expect((await state(page)).balls).toEqual([]);
+
+  await steps(page, 95);
+  expect((await state(page)).phase).toBe('battle');
+  await expect(page.locator('#side0 .left')).toHaveText('2');
+  await key(page, 'Space'); await key(page, 'Space'); await key(page, 'Enter');
+  expect((await state(page)).balls.length).toBe(3);
+  await expect(page.locator('#side0 .left')).toHaveText('0');
+  await steps(page, 120);
+  expect((await state(page)).players.map(p => p.broken)).toEqual([1, 1]);
+  await expect(page.locator('#side1 .castles')).toHaveText('0');
+
+  await steps(page, 900);
+  await expect(page.getByRole('heading', { name: 'Round 1 is over' })).toBeVisible();
   await key(page, 'Enter');
   const next = await state(page);
-  expect([next.round, next.phase, next.players[0].left, next.board.cannons.length]).toEqual([2, 'cannons', 2, 2]);
+  expect([next.round, next.phase, next.players[0].left, next.board.cannons.length]).toEqual([2, 'cannons', 2, 4]);
+  await expect(page.locator('#side1 .castles')).toHaveText('1');
+});
+
+test('losing focus in battle pauses it, and the timer stands still', async ({ page }) => {
+  await open(page);
+  await joinTwoPads(page);
+  await steps(page, 720);
+  expect((await state(page)).phase).toBe('battle');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  const left = (await state(page)).timeLeft;
+  await steps(page, 60);
+  expect([await scene(page), (await state(page)).timeLeft]).toEqual(['pause', left]);
 });
 
 test('unplugging pauses and says who, and the pad can come back under a new number', async ({ page }) => {

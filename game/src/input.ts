@@ -53,7 +53,13 @@ class Repeat {
   }
 }
 
-interface PadNow { pad: Pad; held: Set<number>; dir: [number, number] }
+interface PadNow { pad: Pad; held: Set<number>; dir: [number, number]; aim: [number, number] }
+
+/** Shortens a direction to 1, so diagonals are not faster. */
+function unit([x, y]: [number, number]): [number, number] {
+  const length = Math.max(1, Math.hypot(x, y));
+  return [x / length, y / length];
+}
 
 export class Input {
   /** Who plays the left and the right side. */
@@ -89,12 +95,12 @@ export class Input {
         if (!b.pressed) this.stale.delete(name);
         else if (!this.stale.has(name)) held.add(i);
       });
-      let stick = eightWay(...roundDeadzone(pad.axes[0] ?? 0, pad.axes[1] ?? 0, this.config.stickDeadzone));
+      let stick = roundDeadzone(pad.axes[0] ?? 0, pad.axes[1] ?? 0, this.config.stickDeadzone);
       const name = `${pad.index}:stick`;
       if (stick[0] === 0 && stick[1] === 0) this.stale.delete(name);
       else if (this.stale.has(name)) stick = [0, 0];
       const cross: [number, number] = [+held.has(RIGHT) - +held.has(LEFT), +held.has(DOWN) - +held.has(UP)];
-      this.pads.set(pad.index, { pad, held, dir: cross[0] || cross[1] ? cross : stick });
+      this.pads.set(pad.index, { pad, held, dir: cross[0] || cross[1] ? cross : eightWay(...stick), aim: cross[0] || cross[1] ? unit(cross) : stick });
       const was = before.get(pad.index)?.held;
       this.padHits.set(pad.index, new Set([...held].filter(i => !was?.has(i))));
     }
@@ -109,7 +115,7 @@ export class Input {
     for (const now of this.pads.values()) {
       const { pad } = now;
       now.held = new Set();
-      now.dir = [0, 0];
+      now.dir = now.aim = [0, 0];
       pad.buttons.forEach((_, i) => this.stale.add(`${pad.index}:${i}`));
       this.stale.add(`${pad.index}:stick`);
     }
@@ -147,17 +153,19 @@ export class Input {
   intents(dt: number): [Intent, Intent] {
     const one = (side: Side): Intent => {
       const slot = this.slots[side], keys = KEYS[side];
-      let dir: [number, number] = [0, 0], fire = false;
+      let dir: [number, number] = [0, 0], aim = dir, fire = false;
       if (slot?.kind === 'pad') {
         dir = this.pads.get(slot.index)?.dir ?? dir;
+        aim = this.pads.get(slot.index)?.aim ?? aim;
         fire = this.padHits.get(slot.index)?.has(FIRE) ?? false;
       } else if (slot) {
         const on = (code: string): number => +(this.down.has(code) || this.hits.has(code));
         dir = [on(keys.right) - on(keys.left), on(keys.down) - on(keys.up)];
+        aim = unit(dir);
         fire = this.hits.has(keys.fire);
       }
       const [dx, dy] = this.repeats[side].step(dir, dt);
-      return { dx, dy, fire };
+      return { dx, dy, ax: aim[0], ay: aim[1], fire };
     };
     return [one(0), one(1)];
   }
