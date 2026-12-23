@@ -38,4 +38,18 @@ Claude read every tracked file except the license text. The recommendations are 
 - **Tested:** a page that loads a separate local `.js` module fails when opened by double-click. three.js r187 packed into one HTML file (about 540 KB) opened offline and passed the playtest tool. The demo fails that tool's offline mode because it loads three.js from the internet.
 - **Not decided anywhere in the docs:** board size, phase lengths, and how a match ends beyond losing your last castle.
 
+## What to use from Claude Code Game Studios (review, 2026-12-23)
+
+Source: https://github.com/Donchitos/Claude-Code-Game-Studios, version 1.3.0, commit `abc0de79d6ceb0b5d7aa693945849b3937afbe6a`, MIT license. Nothing has been copied and none of its code has been run. The recommendations are Claude's; the owner has not confirmed them. Screening verdict: yellow (a screen, not a security audit).
+
+- **Copy (paths inside that repo):**
+  - `.claude/engines/web/scaffold/` with the three files from `.claude/engines/web/starters/three/`: a small three.js project with the rules in their own file, automated rules tests, a title/play/pause skeleton, and a build that makes one HTML file for double-clicking.
+  - `docs/engine-reference/web/threejs.md` and `current-best-practices.md`.
+  - `.claude/docs/templates/game-brief.md`: a one-page brief for the missing design doc.
+- **Read for ideas only:** `competitive-multiplayer.md`, `party-game.md` and `tower-defense.md` in `.claude/genres/chipsets/`.
+- **Do not copy:** its `CLAUDE.md`, `.claude/settings.json`, hooks, scripts, agents and skills. They replace our checkpoint setup, run automatically, and 69 of its 78 skill folders call a shared helper script.
+- **Change if copied:** Vite 8.3.4 to 8.3.7 or later (GHSA-p4f5-76q4-ffq7, a critical flaw when the dev server is opened to the network; the starter does not do that). three.js 0.186.1 to 0.187.0 to match our skills. Neither change is tested. Keep the MIT notice and add the source to `THIRD-PARTY.md`.
+- **Still missing after this:** gamepad code, and anything about Rampart's wall-enclosure rules.
+- **Not read in full:** `validate-commit.sh`, `yaml-helper.sh`, most of `.claude/scripts/`, and most skills and agents.
+
 Background research and the comparison with the old file: see `docs/rampart-research.md`.
