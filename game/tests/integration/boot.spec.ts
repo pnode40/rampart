@@ -52,6 +52,7 @@ test('boots to the join screen with no errors and nothing fetched @boot', async 
   await open(page);
   expect(await scene(page)).toBe('join');
   await expect(page.getByRole('heading', { name: 'Rampart Versus' })).toBeVisible();
+  await expect(page.getByText('open the saved file instead')).toBeVisible();
 });
 
 test('two controllers join, move and place cannons', async ({ page }) => {

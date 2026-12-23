@@ -100,7 +100,7 @@ function message(): Message | null {
       lines: ['The first controller to press plays Blue, on the left.', 'Bottom button: A on Xbox, X on PlayStation. Start or Esc pauses. M turns sound off.'],
       note: padsBlocked ? 'This page is not allowed to use controllers. Open the file from your PC instead.'
         : oddNote || (sound.waiting && input.slots.some(Boolean) ? 'Click the page once to turn the sound on.' : '')
-        || (count ? `Controllers found: ${count}` : 'No controller found yet. Press any button on it to wake it.'),
+        || (count ? `Controllers found: ${count}` : 'No controller found yet. Press any button on it to wake it. In a preview, controllers may not work: open the saved file instead.'),
     };
   }
   if (lost.length) {

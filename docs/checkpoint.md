@@ -12,12 +12,12 @@ Read this first when resuming work on this repo.
 
 The owner plays `play/rampart.html` on the PC with two real controllers. Double-click it, press the bottom button on each controller, move, and place cannons. Until the pull request question below is settled, the file is only on the branch `claude/dazzling-rubin-5esccu`.
 
-**First try, 2026-12-23: neither controller worked** (two Xbox controllers, one on Bluetooth, one on USB). Cause not known yet. Checked in the cloud: opened as a normal file, the game asks the browser for controllers correctly, and simulated ones work. Next: the owner opens `play/controller-check.html`, presses A on both controllers and says what the box shows. That tells whether the signal stops before the browser or inside the game.
+**Controllers, 2026-12-23:** two Xbox controllers (one on Bluetooth, one on USB) seemed dead because the game was open in a preview, not as the downloaded file. In the downloaded `play/controller-check.html`, in Chrome, both showed up and their A buttons worked. Still to confirm: joining, moving and placing in the downloaded game.
 
 If both controllers work, step 1 is done and step 2 (battle) is next: write its plan, then build it.
 
 **Build progress**
-- Step 1, board and controllers: built 2026-12-23. All tests pass with simulated controllers. Real controllers do not work yet. Plan: `docs/superpowers/plans/2026-12-23-step-1-board-and-controllers.md`.
+- Step 1, board and controllers: built 2026-12-23. All tests pass with simulated controllers. Both real controllers reach the browser; playing the game with them is not confirmed yet. Plan: `docs/superpowers/plans/2026-12-23-step-1-board-and-controllers.md`.
 - Steps 2 to 4 (battle, rebuild, full match): not started.
 
 ## Decisions by the owner
