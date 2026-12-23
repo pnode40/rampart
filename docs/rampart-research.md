@@ -66,6 +66,34 @@ Missing: ships, grunts, craters, levels, continues, composite mode, Final Battle
 
 Added: hold slot, two-piece preview, CCW rotation, best-of-N, timer presets, 12-cannon cap, scoring numbers, three powerups (balloon, mega piece, super cannon) costing 3 cannons, gamepad remapping, color-blind palette.
 
+## Added 2026-12-23: gameplay video notes and rule checks
+
+**Source access.** The owner pasted a written summary of a gameplay video (https://www.youtube.com/watch?v=iHSH_v_r4uM). By its own statement it draws on the video's description and chapter summary. Claude has not seen the video, so every point below marked "video notes" is relayed, not checked. Checked directly with YouTube: the title is "Rampart Arcade 3 player Netplay", posted by arronmunroe.
+
+### What the video notes add
+- The match has three human players: blue, red and orange.
+- The rebuild phase has a fixed timer, and a player with no enclosed castle at the end is out.
+- Enclosed land is where cannons go, and it also gives bonus points.
+- Trade-offs named: a bigger area holds more cannons but has a longer wall to repair; leftover wall bits clutter the land; players can shoot away their own walls to clear them.
+- The notes mark cannon durability and the guillotine screen as not confirmed.
+
+### Where the sources disagree
+| Question | One source says | Another says |
+|---|---|---|
+| Can the map edge close a loop? | Video notes: yes, a loop can sit flush against the outer map border | The notes above don't say. Neither the old prototype nor the demo counts the edge as wall |
+| Do corner-touching walls close a loop? | StrategyWiki, seen only as a search result: "diagonal gaps in walls do not count for surrounding castles" | The old prototype and the demo both count them as closed |
+| What earns cannons? | Video notes: more land gives more cannons | The notes above: 2 for home, 1 per other castle, and only if there is room. A later web search summary also says the number depends on castles claimed |
+| What blocks rebuilding? | Video notes: leftover rubble | The notes above: craters from Red Ships, and grunts |
+
+StrategyWiki blocks automated visitors, so its corner rule could not be read in context. These are left open on purpose. Pick the rule for our game rather than guessing at the original.
+
+### Checked by running the old prototype
+- A missing corner tile still counts as enclosed. A missing side tile does not, unless a cannon sits in the gap: cannons count as wall.
+- Every cannon waits a fixed 2 seconds between shots, longer than any shot's flight. So close targets do not give more shots, unlike the original as described above. "One shot in the air per cannon" matches only on paper.
+- An unenclosed cannon does fire. In the original, as described above, it sits idle.
+- Shooting your own wall scores 2 points.
+- The mega piece was handed out twice in a row in one test; it looks like a bug.
+
 ## Not read
 Hardcore Gaming 101 (site under maintenance), Destructoid and The Cutting Room Floor (Cloudflare block), Sega Retro comparison page (blocked).
 
@@ -77,3 +105,5 @@ Hardcore Gaming 101 (site under maintenance), Destructoid and The Cutting Room F
 - https://setsideb.com/?p=8167 (Part 4)
 - https://arcade-museum.com/Videogame/rampart
 - https://www.nintendolife.com/news/2017/05/famicom_version_of_rampart_translated_to_english
+- https://www.youtube.com/watch?v=iHSH_v_r4uM (relayed summary only)
+- https://strategywiki.org/wiki/Rampart/Gameplay (search result only, page not opened)

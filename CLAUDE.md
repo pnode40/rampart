@@ -4,16 +4,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Working with the owner
 
-- The owner is non-technical and works on a Windows PC in PowerShell (Windows PowerShell 5.1). The local clone is at `C:\Users\epatn\rampart`.
+- The owner is non-technical and works on a Windows PC in PowerShell (Windows PowerShell 5.1). As of 2026-12-23 there is no confirmed local clone and Git is not installed, so ask before giving a command that needs either.
 - Explain things in plain language and say what each command does before asking them to run it.
 - Give commands in PowerShell syntax, not bash. Example: `$env:USERPROFILE`, not `~`.
-- End each session by updating `docs/checkpoint.md`, then committing and pushing, so nothing exists only on the laptop.
+- End each session by updating `docs/checkpoint.md`, then committing and pushing, so the next session starts from the latest state on any machine.
 
 ## Start here
 
 Read `docs/checkpoint.md` first. It records the current intent, decisions made, the open question and the next action. `docs/rampart-research.md` holds rules research on the 1990 arcade game and a comparison with the existing prototype.
 
-Current state (see the checkpoint for the latest): brainstorming a fresh, modern versus game in the Rampart style, probably with three.js. Nothing new is built yet. `rampartversus.html` is reference only and is not the base for the new version.
+Current state (see the checkpoint for the latest): designing a fresh two-player versus game in the Rampart style, in the browser with three.js. The real game is not built. `demos/block-siege-test.html` is a throwaway look test whose code does not carry over: it loads three.js r128 from the internet, while the three.js skills in `.claude/skills/` target r187. `rampartversus.html` is reference only and is not the base for the new version.
 
 ## Running the prototype
 
@@ -34,4 +34,4 @@ One `<script>` block split into sections marked by `/* ===== NAME ===== */` bann
 - **Input:** two players on gamepads (remappable per player) with a keyboard fallback. Input handling is split between the INPUT MODULE and INPUT HANDLING PER SCREEN.
 - **Audio:** generated with Web Audio (`AUDIO`), with no sound files.
 
-Known issue, unverified as intentional: cannons that are not enclosed keep firing during `COMBAT` and survive through `BUILD`, because `activeCannons` only checks `c.active` and removal happens in `evalRoundEnd`.
+Known issue (firing confirmed by running it on 2026-12-23; not known whether it is intended): cannons that are not enclosed keep firing during `COMBAT` and survive through `BUILD`, because `activeCannons` only checks `c.active` and removal happens in `evalRoundEnd`.
