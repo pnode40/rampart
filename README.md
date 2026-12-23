@@ -21,6 +21,7 @@ What is decided and what is still open is in [docs/checkpoint.md](docs/checkpoin
 | `docs/checkpoint.md` | Where the project stands and the next step. Read this first. |
 | `docs/rampart-research.md` | How the original game works, with sources. |
 | `demos/block-siege-test.html` | A throwaway test of the 3D look, the fire rule and the rebuild. Not the game. Needs internet. |
+| `demos/upgrade-test.html` | A throwaway test of one choice: spend a reward on a cannon or on iron walls. Needs internet. |
 | `assets/castle-kit/` | The 3D walls, castles, trees and rocks for the new game. Free models by Kenney. |
 | `rampartversus.html` | The older 2D version. Kept for reference only. |
 | `.claude/skills/` | Game-making guides for Claude, copied from another project. Credits are in `THIRD-PARTY.md`. |
