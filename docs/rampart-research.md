@@ -85,7 +85,7 @@ Added: hold slot, two-piece preview, CCW rotation, best-of-N, timer presets, 12-
 | What earns cannons? | Video notes: more land gives more cannons | The notes above: 2 for home, 1 per other castle, and only if there is room. A later web search summary also says the number depends on castles claimed |
 | What blocks rebuilding? | Video notes: leftover rubble | The notes above: craters from Red Ships, and grunts |
 
-StrategyWiki blocks automated visitors, so its corner rule could not be read in context. These are left open on purpose. Pick the rule for our game rather than guessing at the original.
+StrategyWiki blocks automated visitors, so its corner rule could not be read in context. These are left open on purpose. Pick the rule for our game rather than guessing at the original. Decided for our game on 2026-12-23: corner-touching walls count as closed.
 
 ### Checked by running the old prototype
 - A missing corner tile still counts as enclosed. A missing side tile does not, unless a cannon sits in the gap: cannons count as wall.
@@ -105,7 +105,7 @@ StrategyWiki blocks automated visitors, so its corner rule could not be read in 
 |---|---|---|
 | `examples/movement/physics_in_fixed_timestep.rs`, with notes in `crates/bevy_time/src/fixed.rs` | Run the rules in fixed-size steps, draw positions blended between the last two steps, and remember one-off presses until the next step | Same cannonball flight and rebuild time on any PC. The demo has no fixed step; the old prototype has one (60 per second) but no blending. Bevy defaults to 64 per second because 60 can stutter against the monitor's refresh rate |
 | `assets/cursors/kenney_crosshairPack/` | 200 white crosshairs, 64 px each with 5 px gaps, 20 across and 10 down. CC0 | Different aiming markers for the two players, tinted to team colours |
-| `examples/showcase/mines.rs` (`get_adjacent`, `reveal`) | A flood fill that spreads in 8 directions, corners included | Shows the switch behind the open corner question. Spread in 4 directions (demo and old prototype): corner-touching walls count as closed. Spread in 8: they do not |
+| `examples/showcase/mines.rs` (`get_adjacent`, `reveal`) | A flood fill that spreads in 8 directions, corners included | Shows the switch behind the corner question. Spread in 4 directions (demo and old prototype): corner-touching walls count as closed. Spread in 8: they do not. Decided 2026-12-23: keep 4 directions, so corners count as closed and nothing is needed from this file |
 
 ### Already covered, so skip
 - Screen shake (`examples/camera/2d_screen_shake.rs`): the `game-feel` skill teaches the same method from the same talk. The demo uses fresh random numbers each frame, which that skill warns against; fix this in the real game.
