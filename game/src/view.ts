@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Cell, H, W, at, isWalledIn, outside, sideOf, type Side } from './game/board';
 import { canPlace, type Match, type Rules } from './game/match';
+import { canBuild, heldCells } from './game/rebuild';
 import { Effects } from './effects';
 import type { Models } from './models';
 
@@ -108,6 +109,38 @@ function makeAim(side: Side): { ring: THREE.Group; square: THREE.Group } {
   return { ring, square };
 }
 
+const MOST_SQUARES = 5;
+const solid = new THREE.MeshStandardMaterial({ color: '#d5daf2', roughness: 1, transparent: true, opacity: 0.9 });
+const blocked = new THREE.MeshStandardMaterial({ color: '#ff1f3a', emissive: '#a00018', roughness: 1, transparent: true, opacity: 0.8 });
+
+/** The wall piece a side is holding: a block and a team-coloured frame for each square. */
+function makePiece(side: Side): { group: THREE.Group; squares: { block: THREE.Mesh; frame: THREE.Group; cross: THREE.Group }[] } {
+  const group = new THREE.Group();
+  const line = new THREE.MeshBasicMaterial({ color: new THREE.Color(TEAM[side]), depthTest: false, transparent: true });
+  const white = new THREE.MeshBasicMaterial({ color: '#fff', depthTest: false, transparent: true });
+  const squares = Array.from({ length: MOST_SQUARES }, () => {
+    const block = add(group, box, solid, 0, 0.4, 0);
+    block.scale.set(0.9, 0.8, 0.9);
+    const frame = new THREE.Group(), cross = new THREE.Group();
+    for (const s of [-1, 1]) {
+      const a = add(frame, box, line, 0, 0.82, s * 0.44), b = add(frame, box, line, s * 0.44, 0.82, 0);
+      a.scale.set(1, 0.04, 0.13);
+      b.scale.set(0.13, 0.04, 1);
+      const arm = add(cross, box, white, 0, 0.84, 0);
+      arm.scale.set(0.9, 0.04, 0.14);
+      arm.rotation.y = s * Math.PI / 4;
+      a.renderOrder = b.renderOrder = 5;
+      arm.renderOrder = 6;
+    }
+    for (const part of [frame, cross]) part.traverse(o => { o.castShadow = o.receiveShadow = false; });
+    group.add(frame, cross);
+    return { block, frame, cross };
+  });
+  return { group, squares };
+}
+
+const benched = paint('#8b8f98'); // a cannon that sits out
+
 const ballShape = new THREE.SphereGeometry(0.34, 14, 10);
 const BALLS = 48; // drawn at once: far more than can be in the air
 
@@ -121,6 +154,7 @@ export class View {
   private flags: THREE.Object3D[] = [];
   private markers = ([0, 1] as const).map(makeMarker);
   private aims = ([0, 1] as const).map(makeAim);
+  private pieces = ([0, 1] as const).map(makePiece);
   private balls = new THREE.InstancedMesh(ballShape, paint('#1d2029', { roughness: 0.4, metalness: 0.3 }), BALLS);
   private effects: Effects;
   private home = new THREE.Vector3();
@@ -142,7 +176,7 @@ export class View {
     this.effects = new Effects(calm);
     this.balls.castShadow = true;
     this.balls.frustumCulled = false;
-    this.scene.add(sun, this.walls, this.cannons, this.balls, this.effects.group, ...this.markers.map(m => m.group), ...this.aims.flatMap(a => [a.ring, a.square]));
+    this.scene.add(sun, this.walls, this.cannons, this.balls, this.effects.group, ...this.markers.map(m => m.group), ...this.pieces.map(p => p.group), ...this.aims.flatMap(a => [a.ring, a.square]));
 
     this.ground = new THREE.InstancedMesh(box, paint('#fff', { roughness: 1 }), W * H);
     this.ground.receiveShadow = true;
@@ -199,13 +233,11 @@ export class View {
   /** Forgets everything drawn, for a new match. */
   reset(): void { this.drawn = new Uint8Array(0); this.effects.clear(); }
 
-  /** Clears loose rubble and dust, for a new round. */
-  tidy(): void { this.effects.clear(); }
-
   /** Shows what happened in one step of the rules. */
   react(match: Match): void {
     for (const e of match.events) {
-      if (e.kind === 'fired') {
+      if (e.kind === 'regroup') this.effects.clear(); // loose rubble goes before the rebuild
+      else if (e.kind === 'fired') {
         const cannon = this.cannons.children[e.cannon];
         if (!cannon) continue;
         cannon.userData.kick = this.calm ? 0 : 0.45;
@@ -300,7 +332,15 @@ export class View {
     this.cannons.children.forEach((cannon, i) => {
       cannon.scale.setScalar(THREE.MathUtils.lerp(cannon.scale.x, 1, ease * 0.6));
       const c = board.cannons[i], barrel = cannon.getObjectByName('barrel')!;
-      const loaded = !fighting || (c.active && c.reload < 0.25);
+      if (cannon.userData.benched !== !c.active) {
+        cannon.userData.benched = !c.active;
+        cannon.traverse(o => {
+          if (!(o instanceof THREE.Mesh)) return;
+          o.userData.own ??= o.material;
+          o.material = c.active ? o.userData.own : benched;
+        });
+      }
+      const loaded = (!fighting && c.active) || (c.active && c.reload < 0.25);
       barrel.rotation.x = THREE.MathUtils.lerp(barrel.rotation.x, loaded ? RAISED : LOWERED, ease * 0.4);
       cannon.userData.kick = THREE.MathUtils.lerp(cannon.userData.kick ?? 0, 0, ease * 0.3);
       barrel.position.z = -cannon.userData.kick;
@@ -324,6 +364,23 @@ export class View {
       cross.visible = !ok;
       const x = px(p.x) + 0.5, z = pz(p.y) + 0.5;
       const far = Math.hypot(group.position.x - x, group.position.z - z) > 6;
+      group.position.x = far ? x : THREE.MathUtils.lerp(group.position.x, x, ease);
+      group.position.z = far ? z : THREE.MathUtils.lerp(group.position.z, z, ease);
+    });
+    this.pieces.forEach(({ group, squares }, side) => {
+      const p = match.players[side], cells = playing && (match.phase === 'regroup' || match.phase === 'rebuild') ? heldCells(match, p.side) : null;
+      group.visible = !!cells;
+      if (!cells) return;
+      const ok = canBuild(board, p.side, cells);
+      squares.forEach(({ block, frame, cross }, i) => {
+        const cell = cells[i];
+        block.visible = frame.visible = !!cell;
+        cross.visible = !!cell && !canBuild(board, p.side, [cell]);
+        if (!cell) return;
+        block.material = ok ? solid : blocked;
+        for (const part of [block, frame, cross]) { part.position.x = cell[0] - p.x; part.position.z = cell[1] - p.y; }
+      });
+      const x = px(p.x), z = pz(p.y), far = Math.hypot(group.position.x - x, group.position.z - z) > 6;
       group.position.x = far ? x : THREE.MathUtils.lerp(group.position.x, x, ease);
       group.position.z = far ? z : THREE.MathUtils.lerp(group.position.z, z, ease);
     });

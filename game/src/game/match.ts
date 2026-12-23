@@ -1,5 +1,7 @@
-// The match: its rounds and phases, and placing cannons. The battle itself is in battle.ts. No browser code, so it can be tested.
+// The match: its rounds and phases, placing cannons, and who wins. The battle is in battle.ts, the
+// rebuild in rebuild.ts. No browser code, so it can be tested.
 import { startBattle, updateBattle } from './battle';
+import { updateRebuild } from './rebuild';
 import { Cell, H, W, at, isWalledIn, newBoard, outside, sideOf, type Board, type Side } from './board';
 
 /** One rule step in seconds. The rules always run in equal steps, never by the frame. */
@@ -19,26 +21,34 @@ export interface Rules {
   ballSecondsPerSquare: number;
   hitsToFire: number;
   aimSquaresPerSecond: number;
+  rebuildSeconds: number;
+  checkSeconds: number;
+  /** After this many rounds the side with the most castles wins. */
+  rounds: number;
 }
 
 /**
- * What one side asks for in one step. dx and dy move the cannon marker by -1, 0 or 1 square.
+ * What one side asks for in one step. dx and dy move the cannon marker or the wall piece by -1, 0 or
+ * 1 square, and turn turns the piece: 1 is clockwise.
  * ax and ay push the battle aim, together at most 1 long.
  */
-export interface Intent { dx: number; dy: number; ax: number; ay: number; fire: boolean }
+export interface Intent { dx: number; dy: number; ax: number; ay: number; turn: -1 | 0 | 1; fire: boolean }
 
 export interface Player {
   side: Side;
-  /** The top left square of the 2 x 2 marker. */
+  /** The top left square of the 2 x 2 cannon marker, or the square the held wall piece turns around. */
   x: number;
   y: number;
-  /** Cannons still to place this round. */
+  /** Cannons still to place this round. None when there is no room. */
   left: number;
   /** Where this side aims, on the other side's land. Whole numbers are the edges of squares. */
   aimX: number;
   aimY: number;
   /** Walls this side broke in the last battle. */
   broken: number;
+  /** Which of the round's pieces this side is holding, and its quarter turns. */
+  piece: number;
+  turn: number;
 }
 
 export interface Ball {
@@ -55,32 +65,51 @@ export interface Ball {
 }
 
 export type MatchEvent =
-  | { kind: 'placed' | 'refused'; side: Side }
+  | { kind: 'placed' | 'refused' | 'turned' | 'built' | 'safe'; side: Side }
   /** Cannon is its place in board.cannons. */
   | { kind: 'fired'; side: Side; cannon: number }
   /** A ball landed: it broke a wall, hit the ground, lit a fire, or bounced off a castle or cannon. */
   | { kind: 'wallHit' | 'groundHit' | 'ignite' | 'bounce'; side: Side; x: number; y: number }
-  | { kind: 'ready' | 'battle' | 'battleEnd' };
+  | { kind: 'ready' | 'battle' | 'regroup' | 'rebuild' | 'check' | 'over' };
+
+/** How a round ended. Winner is null while the match goes on. */
+export interface Result {
+  /** Castles walled in, and walled-in squares, for each side. */
+  safe: [number, number];
+  land: [number, number];
+  winner: Side | 'draw' | null;
+  /** Lost: no castle walled in. The others decide a match that lasted every round. */
+  by: 'lost' | 'castles' | 'land' | 'tie' | null;
+}
 
 export interface Match {
   board: Board;
-  phase: 'cannons' | 'ready' | 'battle' | 'check';
+  /** Ready comes before the battle and regroup before the rebuild: a moment to look, with no shooting or building. */
+  phase: 'cannons' | 'ready' | 'battle' | 'regroup' | 'rebuild' | 'check' | 'over';
   round: number;
   timeLeft: number;
   players: [Player, Player];
   /** What happened in the last step, for sound and effects. */
   events: MatchEvent[];
   balls: Ball[];
+  /** Decides the pieces. */
+  seed: number;
+  /** This round's wall pieces, the same for both sides, as places in PIECES. */
+  pieces: number[];
+  /** For tests: these pieces instead of dealt ones. */
+  stackedPieces?: number[];
+  /** Set by the check after a rebuild. */
+  result: Result | null;
 }
 
 const START = { x: 6, y: 8 };
 
-export function newMatch(rules: Rules): Match {
+export function newMatch(rules: Rules, seed: number): Match {
   const match: Match = {
-    board: newBoard(), phase: 'cannons', round: 0, timeLeft: 0, events: [], balls: [],
+    board: newBoard(), phase: 'cannons', round: 0, timeLeft: 0, events: [], balls: [], seed, pieces: [], result: null,
     players: [
-      { side: 0, ...START, left: 0, aimX: 0, aimY: 0, broken: 0 },
-      { side: 1, x: W - 2 - START.x, y: START.y, left: 0, aimX: 0, aimY: 0, broken: 0 },
+      { side: 0, ...START, left: 0, aimX: 0, aimY: 0, broken: 0, piece: 0, turn: 0 },
+      { side: 1, x: W - 2 - START.x, y: START.y, left: 0, aimX: 0, aimY: 0, broken: 0, piece: 0, turn: 0 },
     ],
   };
   nextRound(match, rules);
@@ -97,13 +126,48 @@ export function nextRound(match: Match, rules: Rules): void {
   match.timeLeft = rules.cannonSeconds;
   match.events = [];
   match.balls = [];
+  match.result = null;
   const out = outside(match.board, rules.cornersCountAsClosed);
   for (const c of match.board.cannons) c.active = isWalledIn(out, c.x, c.y);
   for (const p of match.players) {
     p.left = match.board.castles
       .filter(c => c.side === p.side && isWalledIn(out, c.x, c.y))
       .reduce((sum, c) => sum + (c.home ? rules.cannonsForHomeCastle : rules.cannonsForOtherCastle), 0);
+    if (!hasRoom(match, p.side, rules)) p.left = 0;
+    startMarker(match.board, out, p);
   }
+}
+
+/** Puts the cannon marker on the free spot nearest its usual start. */
+function startMarker(board: Board, out: Uint8Array, p: Player): void {
+  const x0 = p.side === 0 ? START.x : W - 2 - START.x, y0 = START.y;
+  p.x = x0;
+  p.y = y0;
+  let best = Infinity;
+  for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) {
+    const far = Math.hypot(x - x0, y - y0);
+    if (far < best && fits(board, out, p.side, x, y)) { best = far; p.x = x; p.y = y; }
+  }
+}
+
+/** Ends the rebuild: counts what is walled in and decides whether the match is over. */
+export function checkRound(match: Match, rules: Rules): void {
+  const { board } = match, out = outside(board, rules.cornersCountAsClosed);
+  const safe: [number, number] = [0, 0], land: [number, number] = [0, 0];
+  for (const c of board.castles) if (isWalledIn(out, c.x, c.y)) safe[c.side]++;
+  board.cells.forEach((cell, i) => { if (!out[i] && cell !== Cell.WALL) land[sideOf(i % W)]++; });
+  const most = ([a, b]: [number, number]): Side => (a > b ? 0 : 1);
+  let winner: Result['winner'] = null, by: Result['by'] = null;
+  if (safe[0] === 0 || safe[1] === 0) { by = 'lost'; winner = safe[0] === safe[1] ? 'draw' : most(safe); }
+  else if (match.round >= rules.rounds) {
+    if (safe[0] !== safe[1]) { by = 'castles'; winner = most(safe); }
+    else if (land[0] !== land[1]) { by = 'land'; winner = most(land); }
+    else { by = 'tie'; winner = 'draw'; }
+  }
+  match.result = { safe, land, winner, by };
+  match.phase = 'check';
+  match.timeLeft = rules.checkSeconds;
+  match.events.push({ kind: 'check' });
 }
 
 function fits(board: Board, out: Uint8Array, side: Side, x: number, y: number): boolean {
@@ -127,8 +191,21 @@ export function hasRoom(match: Match, side: Side, rules: Rules): boolean {
 /** One step of the match. */
 export function update(match: Match, intents: readonly [Intent, Intent], rules: Rules, dt: number): void {
   match.events = [];
-  if (match.phase === 'check') return;
-  if (match.phase !== 'cannons') { updateBattle(match, intents, rules, dt); return; }
+  switch (match.phase) {
+    case 'cannons': updateCannons(match, intents, rules, dt); break;
+    case 'ready': case 'battle': updateBattle(match, intents, rules, dt); break;
+    case 'regroup': case 'rebuild': updateRebuild(match, intents, rules, dt); break;
+    case 'check':
+      countDown(match, dt);
+      if (match.timeLeft > 0) break;
+      if (match.result!.winner === null) nextRound(match, rules);
+      else { match.phase = 'over'; match.events.push({ kind: 'over' }); }
+      break;
+    case 'over': break; // only a new match goes on from here
+  }
+}
+
+function updateCannons(match: Match, intents: readonly [Intent, Intent], rules: Rules, dt: number): void {
   for (const p of match.players) {
     const { dx, dy, fire } = intents[p.side];
     const [min, max] = p.side === 0 ? [0, 15] : [21, W - 2]; // the river is 17 to 20
@@ -138,12 +215,11 @@ export function update(match: Match, intents: readonly [Intent, Intent], rules: 
     if (!canPlace(match, p.side, p.x, p.y, rules)) { match.events.push({ kind: 'refused', side: p.side }); continue; }
     for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) match.board.cells[at(p.x + a, p.y + b)] = Cell.CANNON;
     match.board.cannons.push({ x: p.x, y: p.y, side: p.side, active: true, reload: 0 });
-    p.left--;
+    p.left = hasRoom(match, p.side, rules) ? p.left - 1 : 0;
     match.events.push({ kind: 'placed', side: p.side });
   }
   countDown(match, dt);
-  const done = match.players.every(p => p.left === 0 || !hasRoom(match, p.side, rules));
-  if (match.timeLeft === 0 || done) startBattle(match, rules);
+  if (match.timeLeft === 0 || match.players.every(p => p.left === 0)) startBattle(match, rules);
 }
 
 /** Runs the timer. Sixtieths do not add up to exactly 10, so a sliver left over counts as 0. */

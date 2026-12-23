@@ -72,15 +72,6 @@ export function newBoard(): Board {
   return board;
 }
 
-/** Puts every starting wall back. Only until players can rebuild their own (step 3). */
-export function repairStartingWalls(board: Board): void {
-  MAP.forEach((row, y) => [...row].forEach((mark, x) => {
-    if (mark !== '#') return;
-    board.cells[at(x, y)] = Cell.WALL;
-    board.hits[at(x, y)] = board.burning[at(x, y)] = 0;
-  }));
-}
-
 const STRAIGHT = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 const DIAGONAL = [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 

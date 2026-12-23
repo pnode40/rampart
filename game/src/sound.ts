@@ -72,5 +72,11 @@ export class Sound {
   groundHit(): void { this.noise(500, 0.18, 0.5); }
   bounce(): void { this.tone(620, 380, 0.09, 'triangle', 0.3); }
   ignite(): void { this.noise(1600, 0.9, 0.6); this.tone(140, 420, 0.5, 'sawtooth', 0.12); }
-  battleEnd(): void { this.tone(294, 294, 0.5, 'triangle', 0.5); this.tone(392, 392, 0.6, 'triangle', 0.4, 0.12); }
+  turned(): void { this.tone(520, 640, 0.05, 'triangle', 0.25); }
+  built(): void { this.tone(210, 90, 0.12, 'triangle', 0.7); this.noise(1400, 0.08, 0.3); }
+  safe(): void { [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.22, 'triangle', 0.45, i * 0.09)); }
+  regroup(): void { this.tone(330, 330, 0.18, 'triangle', 0.4); this.tone(247, 247, 0.3, 'triangle', 0.4, 0.2); }
+  rebuild(): void { this.tone(392, 392, 0.4, 'triangle', 0.45); }
+  over(): void { [392, 523, 659, 784].forEach((f, i) => this.tone(f, f, i === 3 ? 0.9 : 0.2, 'sawtooth', 0.2, i * 0.16)); }
+  check(): void { this.tone(294, 294, 0.5, 'triangle', 0.5); this.tone(392, 392, 0.6, 'triangle', 0.4, 0.12); }
 }

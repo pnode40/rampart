@@ -20,16 +20,21 @@
   .side h2 { margin: 0; font-size: 26px; }
   #side0 h2, .s0 b { color: var(--blue); }
   #side1 h2, .s1 b { color: var(--red); }
+  .stat b, .stat svg { flex: none; }
   .stat { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; color: var(--dim); font-size: 16px; }
   .stat b { color: var(--text); font-size: 26px; font-variant-numeric: tabular-nums; }
-  #clock { text-align: center; background: #0f1320; padding-top: 5px; }
-  #time { font-size: 42px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
-  #phase { font-size: 14px; color: var(--dim); margin-top: 3px; }
+  .stat:has(svg:not([hidden])) { align-items: center; }
+  .stat svg { width: 44px; height: 44px;  fill: #d5daf2; }
+  .danger .castles { color: #fff27a; animation: pulse 1s infinite; }
+  #clock { text-align: center; background: #0f1320; padding-top: 4px; }
+  #time { font-size: 36px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #phase, #round { font-size: 14px; line-height: 1.15; }
+  #round { color: var(--dim); }
   #clock.urgent #time { color: #fff27a; animation: pulse 1s infinite; }
   @keyframes pulse { 0% { transform: scale(1.22); } 45%, 100% { transform: scale(1); } }
 
   #banner { position: fixed; top: 92px; left: 50%; transform: translateX(-50%); padding: 7px 20px; background: var(--ink); border-radius: 6px;
-    font-size: 20px; white-space: nowrap; }
+    font-size: 20px; width: max-content; max-width: 94vw; text-align: center; }
   #banner.loud { padding: 8px 36px; font-size: 46px; font-weight: 700; }
 
   #message { position: fixed; left: 50%; top: 54%; transform: translate(-50%, -50%); width: min(620px, 92vw);
@@ -45,18 +50,18 @@
   .seat b { font-size: 22px; }
 
   @media (max-width: 900px) { .stat { font-size: 13px; } .stat b { font-size: 20px; } .side h2 { font-size: 20px; } #bar { grid-template-columns: 1fr 96px 1fr; } }
-  @media (max-width: 760px) { .side { gap: 12px; padding: 0 10px; } .stat { flex-direction: column-reverse; align-items: center; gap: 0; } .stat b { line-height: 1.1; } }
-  @media (prefers-reduced-motion: reduce) { #clock.urgent #time { animation: none; } }
+  @media (max-width: 760px) { .side { gap: 12px; padding: 0 10px; } .stat { flex-direction: column-reverse; align-items: center; gap: 0; } .stat b { line-height: 1.1; } .stat svg { width: 28px; height: 28px; margin: -2px 0; } }
+  @media (prefers-reduced-motion: reduce) { #clock.urgent #time, .danger .castles { animation: none; } }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="bar">
   <div class="side" id="side0"><h2>Blue</h2>
-    <div class="stat">Safe castles <b class="castles"></b></div><div class="stat">Cannons <b class="cannons"></b></div><div class="stat"><span class="name"></span> <b class="left"></b></div></div>
-  <div id="clock"><div id="time"></div><div id="phase"></div></div>
+    <div class="stat">Safe castles <b class="castles"></b></div><div class="stat">Cannons <b class="cannons"></b></div><div class="stat"><span class="name"></span> <b class="left"></b><svg viewBox="0 0 4 4" hidden><path class="shape"/></svg></div></div>
+  <div id="clock"><div id="time"></div><div id="phase"></div><div id="round"></div></div>
   <div class="side" id="side1"><h2>Red</h2>
-    <div class="stat">Safe castles <b class="castles"></b></div><div class="stat">Cannons <b class="cannons"></b></div><div class="stat"><span class="name"></span> <b class="left"></b></div></div>
+    <div class="stat">Safe castles <b class="castles"></b></div><div class="stat">Cannons <b class="cannons"></b></div><div class="stat"><span class="name"></span> <b class="left"></b><svg viewBox="0 0 4 4" hidden><path class="shape"/></svg></div></div>
 </div>
 <div id="banner" role="status" hidden></div>
 <div id="message"></div>

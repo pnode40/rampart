@@ -1,9 +1,10 @@
 // The page: which screen is showing, the loop, and the wiring between input, rules, view and sound.
 import * as THREE from 'three';
 import config from '../data/config.json';
-import { isWalledIn, outside, repairStartingWalls } from './game/board';
-import { STEP, newMatch, nextRound, update, type Match } from './game/match';
-import { clock, install, manual } from './hook';
+import { isWalledIn, outside } from './game/board';
+import { STEP, newMatch, update, type Match } from './game/match';
+import { pieceCells } from './game/pieces';
+import { clock, install, manual, params } from './hook';
 import { Hud, NAMES, type Message, type SideInfo } from './hud';
 import { Input, type Pad } from './input';
 import { loadModels } from './models';
@@ -18,7 +19,9 @@ const hud = new Hud();
 const view = new View(document.querySelector<HTMLCanvasElement>('#game')!, await loadModels(), config, calm);
 
 let scene: 'join' | 'play' | 'pause' = 'join';
-let match: Match = newMatch(config);
+/** Different wall pieces every match, unless a test asks for a seed. */
+const freshMatch = (): Match => newMatch(config, Number(params.get('seed')) || Math.floor(Math.random() * 1e6) + 1);
+let match: Match = freshMatch();
 let acc = 0; // time not yet used by a rule step
 let hold = 0; // seconds before a press can close the end message, so mashing does not skip it
 
@@ -33,7 +36,7 @@ addEventListener('pointerup', () => sound.wake());
 addEventListener('gamepadconnected', () => sound.wake());
 addEventListener('blur', () => {
   input.letGo();
-  if (scene === 'play' && match.phase !== 'check') scene = 'pause'; // nobody can play, so the timer must not run
+  if (scene === 'play' && match.phase !== 'over') scene = 'pause'; // nobody can play, so the timer must not run
 });
 
 let padsBlocked = false;
@@ -47,7 +50,7 @@ function step(): void {
   if (input.pressed('KeyM')) sound.setMuted(!sound.muted);
   if (scene === 'join') {
     if (input.join().length) { sound.wake(); sound.join(); }
-    if (input.slots.every(Boolean) && !input.lost().length) { match = newMatch(config); view.reset(); scene = 'play'; }
+    if (input.slots.every(Boolean) && !input.lost().length) { match = freshMatch(); view.reset(); scene = 'play'; }
     return;
   }
   if (input.lost().length) {
@@ -59,33 +62,47 @@ function step(): void {
   if (scene === 'pause') return;
 
   const intents = input.intents(STEP);
-  if (match.phase === 'check') {
+  if (match.phase === 'over') {
     hold -= STEP;
-    if (hold > 0 || !intents.some(i => i.fire)) return;
-    repairStartingWalls(match.board); // stands in for rebuilding, until step 3
-    nextRound(match, config);
-    view.tidy();
+    if (hold <= 0 && intents.some(i => i.fire)) { match = freshMatch(); view.reset(); }
     return;
   }
   const before = Math.ceil(match.timeLeft);
   update(match, intents, config, STEP);
-  if (before !== Math.ceil(match.timeLeft) && match.timeLeft > 0 && match.timeLeft <= 5) sound.tick();
+  if (timed() && before !== Math.ceil(match.timeLeft) && match.timeLeft > 0 && match.timeLeft <= 5) sound.tick();
   for (const e of match.events) sound[e.kind]();
   view.react(match);
   hold = config.messageHoldSeconds;
 }
 
+/** True in the phases players race against. */
+const timed = (): boolean => match.phase === 'cannons' || match.phase === 'battle' || match.phase === 'rebuild';
+const rebuilding = (): boolean => match.phase === 'regroup' || match.phase === 'rebuild';
+
 // ---- What the screen says ---------------------------------------------------------------
 function sideInfo(): [SideInfo, SideInfo] {
   const out = outside(match.board, config.cornersCountAsClosed);
-  const one = (side: 0 | 1): SideInfo => ({
-    castles: match.board.castles.filter(c => c.side === side && isWalledIn(out, c.x, c.y)).length,
-    placed: match.board.cannons.filter(c => c.side === side).length,
-    last: match.phase === 'cannons' ? match.players[side].left
-      : match.board.cannons.filter(c => c.side === side && c.active && c.reload === 0).length,
-    lastName: match.phase === 'cannons' ? 'To place' : 'Ready',
-  });
+  const one = (side: 0 | 1): SideInfo => {
+    const castles = match.board.castles.filter(c => c.side === side && isWalledIn(out, c.x, c.y)).length;
+    const next = match.pieces[match.players[side].piece + 1];
+    const { cannons } = match.board, placing = match.phase === 'cannons';
+    return {
+      castles,
+      next: rebuilding() && next !== undefined ? middle(pieceCells(next, 0)) : null,
+      danger: castles === 0 && rebuilding(),
+      placed: cannons.filter(c => c.side === side).length,
+      last: placing ? match.players[side].left : cannons.filter(c => c.side === side && c.active && c.reload === 0).length,
+      lastName: placing ? 'To place' : rebuilding() ? 'Next' : 'Ready',
+    };
+  };
   return [one(0), one(1)];
+}
+
+/** Moves a shape to the middle of a 4 x 4 picture whose top left is -1, -1. */
+function middle(cells: (readonly [number, number])[]): [number, number][] {
+  const xs = cells.map(c => c[0]), ys = cells.map(c => c[1]);
+  const dx = 1 - (Math.min(...xs) + Math.max(...xs) + 1) / 2, dy = 1 - (Math.min(...ys) + Math.max(...ys) + 1) / 2;
+  return cells.map(([x, y]) => [x + dx, y + dy]);
 }
 
 /** The last button each controller sent, by the controller's number. */
@@ -135,26 +152,53 @@ function message(): Message | null {
       lines: [`Plug it back in and press its bottom button. To use the keyboard, press ${lost.map(s => (s ? 'Enter' : 'Space')).join(' or ')}.`],
     };
   }
-  if (scene === 'pause') return { title: 'Paused', lines: ['Press Start or Esc to carry on.'] };
-  if (match.phase === 'check') {
-    const walls = (n: number): string => `Broke ${n} ${n === 1 ? 'wall' : 'walls'}`;
+  if (scene === 'pause') return { title: 'Paused', lines: ['Press Start or Esc to carry on.'],
+    note: 'Keyboard, Blue: W A S D to move, Space to fire or place, Q and E to turn. Red: arrow keys, Enter, comma and period.' };
+  if (match.phase === 'over') {
+    const { winner, by, safe, land } = match.result!;
+    const castles = (n: number): string => (n === 0 ? 'No castle walled in' : `${n} ${n === 1 ? 'castle' : 'castles'} walled in`);
+    const won = winner === null || winner === 'draw' ? '' : NAMES[winner], beaten = winner === 0 ? 'Red' : 'Blue';
+    const why = {
+      lost: won ? `${beaten} had no castle walled in when the rebuild ended.` : 'Neither side had a castle walled in when the rebuild ended.',
+      castles: `${won} had more castles walled in after ${match.round} rounds.`,
+      land: `Castles were equal after ${match.round} rounds, but ${won} had more walled-in land: ${Math.max(...land)} squares to ${Math.min(...land)}.`,
+      tie: `Castles and walled-in land were equal after ${match.round} rounds.`,
+    };
     return {
-      title: `Round ${match.round} is over`, sides: [walls(match.players[0].broken), walls(match.players[1].broken)],
-      lines: [`Press A, Space or Enter for round ${match.round + 1}.`],
-      note: 'You cannot rebuild or win yet. For now, the game repairs all walls between rounds.',
+      title: won ? `${won} wins!` : 'It is a draw', sides: [castles(safe[0]), castles(safe[1])],
+      lines: [why[by!], 'Press A, Space or Enter to play again.'],
     };
   }
   return null;
 }
 
-const PHASES = { cannons: 'Place cannons', ready: 'Get ready', battle: 'Battle', check: 'Round over' } as const;
+const PHASES = {
+  cannons: 'Place cannons', ready: 'Get ready', battle: 'Battle', regroup: 'Get ready', rebuild: 'Rebuild', check: 'Checking', over: 'Match over',
+} as const;
+
+/** What to do now, in one line. The big ones announce a change. */
+function banner(): { words: string; loud: boolean } {
+  const quiet = (words: string) => ({ words, loud: false }), loud = (words: string) => ({ words, loud: true });
+  switch (match.phase) {
+    case 'cannons': return quiet('Place your cannons inside your walls');
+    case 'ready': return loud('Get ready to fire');
+    case 'battle': return quiet(match.timeLeft > config.battleSeconds - 4 ? 'Fire! Aim at the walls on the other side' : '');
+    case 'regroup': return loud('Rebuild your walls');
+    case 'rebuild': return quiet(match.timeLeft > config.rebuildSeconds - 6 ? 'Wall in a castle before the time runs out. The shoulder buttons turn the piece' : '');
+    case 'check': {
+      const { safe } = match.result!, lost = ([0, 1] as const).filter(s => safe[s] === 0);
+      if (lost.length) return loud(lost.length === 2 ? 'Both sides lost their castles' : `${NAMES[lost[0]]} has no castle left`);
+      return loud(match.result!.winner === null ? `Both sides hold. Round ${match.round + 1} is next` : 'That was the last round');
+    }
+    case 'over': return quiet('');
+  }
+}
 
 function draw(dt: number): void {
   hud.sides(sideInfo());
-  const { phase } = match, playing = scene === 'play';
-  hud.timer(match.timeLeft, PHASES[phase], playing && (phase === 'cannons' || phase === 'battle') && match.timeLeft <= 5);
-  hud.banner(!playing ? '' : phase === 'cannons' ? 'Place your cannons inside your walls. Then the battle starts.'
-    : phase === 'ready' ? 'Get ready to fire' : phase === 'battle' && match.timeLeft > config.battleSeconds - 4 ? 'Fire! Aim at the walls on the other side.' : '', phase === 'ready');
+  const playing = scene === 'play', { words, loud } = banner();
+  hud.timer(match.timeLeft, PHASES[match.phase], `Round ${match.round} of ${config.rounds}`, playing && timed() && match.timeLeft <= 5);
+  hud.banner(playing ? words : '', loud);
   hud.message(message());
   view.draw(match, scene !== 'join', scene === 'pause' ? 0 : dt, scene === 'play' ? acc : 0);
 }

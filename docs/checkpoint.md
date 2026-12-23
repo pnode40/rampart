@@ -6,19 +6,24 @@ Read this first when resuming work on this repo.
 
 - **Project:** rampart-versus-remake
 - **Updated:** 2026-12-23 UTC
-- **Intent:** design a fresh, modern take on Rampart (three.js, in the browser) that keeps the 2D original's simplicity. The design is approved and steps 1 and 2 of 4 are built.
+- **Intent:** design a fresh, modern take on Rampart (three.js, in the browser) that keeps the 2D original's simplicity. The design is approved and the first version is built: a full match from start to winner.
 
 ## Next action
 
-The owner plays the battle in the downloaded `play/rampart.html` and says how it feels: ball speed, reload time, aim speed and 15 seconds of battle are each one number in `game/data/config.json`. Then step 3 (rebuild): write its plan, then build it.
+Two people play whole matches in the downloaded `play/rampart.html` and say whether the shoot, then patch in a panic, loop is fun. That is the question the first version exists to answer.
 
-Until the pull request question below is settled, the file is only on the branch `claude/dazzling-rubin-5esccu`.
+Watch for these:
+- **Later rounds may be too harsh (Claude's worry, from arithmetic, not from play).** A cannon can fire about 6 times in a battle, so 4 cannons can fire about 24 shots at a starting ring of 28 wall squares. If nobody survives past round 2 or 3, try a longer reload, a shorter battle or a cap on cannons.
+- Do boards clog up with loose wall pieces?
+- Does an early lead decide the match?
 
-**Build progress**
-- Step 1, board and controllers: done 2026-12-23. Two real Xbox controllers (one Bluetooth, one USB) join and place cannons on the owner's PC. Open the downloaded file, not a preview: controllers did not work in the preview. Once, the second controller did not join; it did on a later try, cause not known. The join screen shows what each controller sends, in case it happens again.
-- Step 2, battle: built 2026-12-23, all tests pass, not played by the owner yet. Plan: `docs/superpowers/plans/2026-12-23-step-2-battle.md`.
-- **Temporary in step 2:** the game repairs the starting walls between rounds, because nobody can rebuild yet. `repairStartingWalls` in `game/src/game/board.ts` goes away in step 3.
-- Steps 3 and 4 (rebuild, full match with a winner): not started.
+All the numbers are in `game/data/config.json`. After a change, run `npm run release` in `game/`.
+
+**Build progress:** all 4 steps of the first version were built on 2026-12-23.
+- Step 1, board and controllers: played by the owner with two real Xbox controllers (one Bluetooth, one USB). Open the downloaded file, not a preview: controllers did not work in the preview. Once, the second controller did not join; it did on a later try, cause not known. The join screen shows what each controller sends, in case it happens again.
+- Step 2, battle: tested here, no word from the owner yet on how it feels.
+- Steps 3 and 4, rebuild and full match: built together because the owner asked for the full match. Tested here with simulated players only, including 24 whole matches of random play. Not played by people yet.
+- Plans: `docs/superpowers/plans/`.
 
 ## Decisions by the owner
 
@@ -65,10 +70,10 @@ The owner approved `docs/first-version-design.md` on 2026-12-23, including these
 
 ## Open questions
 
-- Should Claude open a pull request to bring this branch into main? Main still has the older docs and the starter.
+- Should Claude open a pull request to bring this branch into main? Main still has the older docs and the starter, so the game is only on the branch `claude/dazzling-rubin-5esccu`.
 - Is the sit-out rule enough to stop a runaway leader, or do we also need a cap on cannons, or best of 3? It may also hurt a player who is already losing. Only test games will show.
 - If the home castle is not walled in but another one is, does the home castle still earn its 2 cannons? Claude recommends no, as in the old prototype, and the game is built that way.
-- Can boards clog up? Players cannot remove their own walls or cannons, or skip a piece. Watch for it in step 3.
+- Can boards clog up? Players cannot remove their own walls or cannons, or skip a piece. Watch for it in test games.
 - Claude's picks from the demo, not confirmed: one fire covers one tile, and wall hits flash but leave no flame, so a flame always means blocked ground.
 - Do smashed Castle Kit walls feel good in motion? The upgrade test shows them; the owner has not said.
 - Should there be a limit on fires? The design says no limit.
@@ -79,7 +84,7 @@ The owner approved `docs/first-version-design.md` on 2026-12-23, including these
 
 ## Repo and tests
 
-- `game/` holds steps 1 and 2 of the real game. On 2026-12-23 its 56 rules tests and 8 browser tests passed. `npm run release` inside `game/` rebuilds `play/rampart.html`.
+- `game/` holds the first version of the real game. On 2026-12-23 its 82 rules tests and 9 browser tests passed. `npm run release` inside `game/` rebuilds `play/rampart.html`.
 - The owner's local copy is at `$env:USERPROFILE\GitHub\rampart`, managed with GitHub Desktop and kept out of OneDrive.
 - Six game development skills are in `.claude/skills` (three.js setup, lighting, model loading, game feel, controls, playtesting), in this repo only; move them to an account plugin if a second game project starts. Source and changes: `.claude/skills/THIRD-PARTY.md`.
 - `demos/block-siege-test.html` (link: https://claude.ai/artifact/JVHv6PY4cftLs3XEGaqoJJ) and `demos/upgrade-test.html` are throwaway tests. Their code does not carry over.

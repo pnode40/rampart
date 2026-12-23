@@ -1,5 +1,6 @@
 // The battle: aiming, firing, and what a ball does when it lands. No browser code.
 import { Cell, H, W, at } from './board';
+import { startRebuild } from './rebuild';
 import { countDown, type Ball, type Intent, type Match, type Player, type Rules } from './match';
 
 /** The columns each side can aim at: the other side's land, never the river (17 to 20). */
@@ -45,8 +46,7 @@ export function updateBattle(match: Match, intents: readonly [Intent, Intent], r
     match.timeLeft = rules.battleSeconds;
     match.events.push({ kind: 'battle' });
   } else if (flying.length === 0) { // balls in the air still land
-    match.phase = 'check';
-    match.events.push({ kind: 'battleEnd' });
+    startRebuild(match, rules);
   }
 }
 

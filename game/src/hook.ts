@@ -6,6 +6,7 @@
 //                       core loop marked (loop()), events too
 //   window.GAME_CLOCK   a clock a check may inject before the game starts
 //   window.GAME_AUDIO   an AudioContext a check may inject
+//   ?seed=<n>           deals the same wall pieces every time
 //   ?manual=1           the loop does not run; only step() moves the game
 //
 // Players never see any of it. window.game is set once the game can be driven; a library that

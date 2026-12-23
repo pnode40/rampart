@@ -91,7 +91,7 @@ describe('playing', () => {
     i.keyDown('Space'); i.keyDown('Enter'); joins(i, []);
     i.keyUp('Space'); i.keyUp('Enter'); act(i, []);
     i.keyDown('KeyD'); i.keyDown('ArrowUp'); i.keyDown('Enter');
-    expect(act(i, [])).toEqual([{ dx: 1, dy: 0, ax: 1, ay: 0, fire: false }, { dx: 0, dy: -1, ax: 0, ay: -1, fire: true }]);
+    expect(act(i, [])).toEqual([{ dx: 1, dy: 0, ax: 1, ay: 0, turn: 0, fire: false }, { dx: 0, dy: -1, ax: 0, ay: -1, turn: 0, fire: true }]);
   });
 
   it('catches a key tapped between two polls', () => {
@@ -100,6 +100,18 @@ describe('playing', () => {
     i.keyDown('Space'); i.keyUp('Space');
     expect(act(i, [])[0].fire).toBe(true);
     expect(act(i, [])[0].fire).toBe(false);
+  });
+
+  it('turns a piece once a press, with the shoulder buttons or keys', () => {
+    const i = joined();
+    expect(act(i, [pad(0, [5]), pad(1, [4])]).map(a => a.turn)).toEqual([1, -1]);
+    expect(act(i, [pad(0, [5]), pad(1, [4])]).map(a => a.turn)).toEqual([0, 0]);
+    const k = input();
+    k.keyDown('Space'); k.keyDown('Enter'); joins(k, []);
+    k.keyDown('KeyQ'); k.keyDown('Period');
+    expect(act(k, []).map(a => a.turn)).toEqual([-1, 1]);
+    k.keyDown('KeyE'); k.keyDown('Comma');
+    expect(act(k, []).map(a => a.turn)).toEqual([1, -1]);
   });
 
   it('pauses on Start or Esc, once a press', () => {
@@ -134,8 +146,8 @@ describe('letting go when the window loses focus', () => {
     joins(i, [pad(0, [0])]); act(i, [pad(0, [], [1, 0])]);
     i.keyDown('Enter'); joins(i, [pad(0, [], [1, 0])]); i.keyDown('ArrowLeft');
     i.letGo();
-    for (let n = 0; n < 60; n++) expect(act(i, [pad(0, [0], [1, 0])])).toEqual([{ dx: 0, dy: 0, ax: 0, ay: 0, fire: false }, { dx: 0, dy: 0, ax: 0, ay: 0, fire: false }]);
+    for (let n = 0; n < 60; n++) expect(act(i, [pad(0, [0], [1, 0])])).toEqual([{ dx: 0, dy: 0, ax: 0, ay: 0, turn: 0, fire: false }, { dx: 0, dy: 0, ax: 0, ay: 0, turn: 0, fire: false }]);
     act(i, [pad(0)]);
-    expect(act(i, [pad(0, [0], [1, 0])])[0]).toEqual({ dx: 1, dy: 0, ax: 1, ay: 0, fire: true });
+    expect(act(i, [pad(0, [0], [1, 0])])[0]).toEqual({ dx: 1, dy: 0, ax: 1, ay: 0, turn: 0, fire: true });
   });
 });

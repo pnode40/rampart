@@ -16,10 +16,10 @@ export type Slot = { kind: 'pad'; index: number } | { kind: 'keys' } | null;
 
 export interface InputConfig { stickDeadzone: number; holdDelaySeconds: number; holdRepeatSeconds: number }
 
-const FIRE = 0, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15; // the standard layout
+const FIRE = 0, TURN_LEFT = 4, TURN_RIGHT = 5, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15; // the standard layout
 const KEYS = [
-  { left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS', fire: 'Space' },
-  { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', fire: 'Enter' },
+  { left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS', fire: 'Space', turnLeft: 'KeyQ', turnRight: 'KeyE' },
+  { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', fire: 'Enter', turnLeft: 'Comma', turnRight: 'Period' },
 ] as const;
 
 /** Ignores small movements in a circle around the centre, then grows smoothly from 0 to 1. */
@@ -153,19 +153,22 @@ export class Input {
   intents(dt: number): [Intent, Intent] {
     const one = (side: Side): Intent => {
       const slot = this.slots[side], keys = KEYS[side];
-      let dir: [number, number] = [0, 0], aim = dir, fire = false;
+      let dir: [number, number] = [0, 0], aim = dir, fire = false, turn = 0;
       if (slot?.kind === 'pad') {
         dir = this.pads.get(slot.index)?.dir ?? dir;
         aim = this.pads.get(slot.index)?.aim ?? aim;
-        fire = this.padHits.get(slot.index)?.has(FIRE) ?? false;
+        const hits = this.padHits.get(slot.index);
+        fire = hits?.has(FIRE) ?? false;
+        turn = +(hits?.has(TURN_RIGHT) ?? false) - +(hits?.has(TURN_LEFT) ?? false);
       } else if (slot) {
         const on = (code: string): number => +(this.down.has(code) || this.hits.has(code));
         dir = [on(keys.right) - on(keys.left), on(keys.down) - on(keys.up)];
         aim = unit(dir);
         fire = this.hits.has(keys.fire);
+        turn = +this.hits.has(keys.turnRight) - +this.hits.has(keys.turnLeft);
       }
       const [dx, dy] = this.repeats[side].step(dir, dt);
-      return { dx, dy, ax: aim[0], ay: aim[1], fire };
+      return { dx, dy, ax: aim[0], ay: aim[1], turn: turn as Intent['turn'], fire };
     };
     return [one(0), one(1)];
   }

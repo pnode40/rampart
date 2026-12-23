@@ -39,6 +39,13 @@ const pad = (page: Page, index: number, held: number[] | null, stick = [0, 0], s
   }, [index, held, stick, steps] as const);
 const key = (page: Page, code: string) => page.evaluate(c => { window.game!.press(c); window.game!.step(); }, code);
 const steps = (page: Page, n: number) => page.evaluate(k => window.game!.step(k), n);
+/** Runs until the match is in this phase, then draws. */
+const until = (page: Page, phase: Match['phase']) => page.evaluate(want => {
+  const g = window.game!;
+  for (let i = 0; i < 6000 && (g.state as Match).phase !== want; i++) g.step(1, false);
+  g.step();
+  if ((g.state as Match).phase !== want) throw new Error(`never reached ${want}`);
+}, phase);
 const scene = (page: Page) => page.evaluate(() => window.game!.scene);
 const state = (page: Page) => page.evaluate(() => window.game!.state) as Promise<Match>;
 
@@ -111,11 +118,48 @@ test('one keyboard plays a whole round: place, battle, then round 2', async ({ p
   expect((await state(page)).players.map(p => p.broken)).toEqual([1, 1]);
   await expect(page.locator('#side1 .castles')).toHaveText('0');
 
-  await steps(page, 900);
-  await expect(page.getByRole('heading', { name: 'Round 1 is over' })).toBeVisible();
-  await key(page, 'Enter');
+  await until(page, 'regroup');
+  await expect(page.getByText('Rebuild your walls')).toBeVisible();
+  await until(page, 'rebuild');
+  await expect(page.locator('#side0')).toHaveClass(/danger/);
+  await expect(page.locator('#side0 svg')).toBeVisible();
+
+  // Both sides plug their hole: the piece starts one square to the river side of it.
+  const hole = await page.evaluate(() => {
+    const m = window.game!.state as Match;
+    m.pieces.fill(0); // single squares
+    window.game!.step();
+    return m.players.map(p => p.piece);
+  });
+  expect(hole).toEqual([0, 0]);
+  await key(page, 'KeyQ');
+  expect((await state(page)).players[0].turn).toBe(3);
+  await key(page, 'KeyA'); await key(page, 'ArrowRight');
+  await key(page, 'Space'); await key(page, 'Enter');
+  await expect(page.locator('#side0 .castles')).toHaveText('1');
+  await expect(page.locator('#side1 .castles')).toHaveText('1');
+  await until(page, 'check');
+  await expect(page.getByText('Both sides hold. Round 2 is next')).toBeVisible();
+  await until(page, 'cannons');
   const next = await state(page);
   expect([next.round, next.phase, next.players[0].left, next.board.cannons.length]).toEqual([2, 'cannons', 2, 4]);
+});
+
+test('a side that does not rebuild loses, and a press starts a new match', async ({ page }) => {
+  await open(page);
+  await key(page, 'Space'); await key(page, 'Enter');
+  await key(page, 'Space'); await until(page, 'battle');
+  await key(page, 'Space');
+  await until(page, 'check');
+  await expect(page.getByText('Red has no castle left')).toBeVisible();
+  await until(page, 'over');
+  await expect(page.getByRole('heading', { name: 'Blue wins!' })).toBeVisible();
+  await key(page, 'Enter'); // too soon: the winner stays on screen
+  expect((await state(page)).phase).toBe('over');
+  await steps(page, 60);
+  await key(page, 'Enter');
+  const again = await state(page);
+  expect([again.phase, again.round, again.board.cannons.length, again.result]).toEqual(['cannons', 1, 0, null]);
   await expect(page.locator('#side1 .castles')).toHaveText('1');
 });
 

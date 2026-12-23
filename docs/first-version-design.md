@@ -1,6 +1,6 @@
 # First version: design
 
-Status: **approved by the owner on 2026-12-23.** Steps 1 and 2 are built. Updated 2026-12-23 to cover the four build rules and the gaps found in a review.
+Status: **approved by the owner on 2026-12-23.** All 4 steps are built. Updated 2026-12-23 to cover the four build rules and the gaps found in a review.
 
 Lines marked **(call)** are Claude's choices, made so the build has an answer. Any of them can change.
 

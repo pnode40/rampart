@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import rules from '../../data/config.json';
-import { Cell, at, repairStartingWalls } from '../../src/game/board';
+import { Cell, at } from '../../src/game/board';
 import { STEP, canPlace, newMatch, nextRound, update, type Intent, type Match } from '../../src/game/match';
 
-const idle: Intent = { dx: 0, dy: 0, ax: 0, ay: 0, fire: false };
+const idle: Intent = { dx: 0, dy: 0, ax: 0, ay: 0, turn: 0, fire: false };
 const fire: Intent = { ...idle, fire: true };
 const step = (m: Match, left = idle, right = idle) => update(m, [left, right], rules, STEP);
 const run = (m: Match, seconds: number) => { for (let i = 0; i < Math.round(seconds / STEP); i++) step(m); };
 /** A match at the first moment of battle, with this many cannons on the left and 1 on the right. */
 function battle(cannons = 1): Match {
-  const m = newMatch(rules);
+  const m = newMatch(rules, 1);
   const spots = [[6, 8], [8, 8], [10, 8], [6, 12], [8, 12]];
   for (const [x, y] of spots.slice(0, cannons)) { m.players[0].left = 2; Object.assign(m.players[0], { x, y }); step(m, fire); }
   step(m, idle, fire);
@@ -29,7 +29,7 @@ function drop(m: Match, x: number, y: number) {
 
 describe('getting ready', () => {
   it('lets both sides aim but not fire', () => {
-    const m = newMatch(rules);
+    const m = newMatch(rules, 1);
     m.players.forEach(p => { p.left = 0; });
     step(m);
     const x = m.players[0].aimX;
@@ -160,7 +160,7 @@ describe('the end of the battle', () => {
     run(m, 15 - STEP);
     expect(m.phase).toBe('battle');
     step(m);
-    expect(m.phase).toBe('check');
+    expect(m.phase).toBe('regroup');
   });
 
   it('waits for balls in the air, but allows no more shots', () => {
@@ -170,22 +170,20 @@ describe('the end of the battle', () => {
     step(m, fire); step(m); step(m, fire);
     expect([m.phase, m.timeLeft, m.balls.length]).toEqual(['battle', 0, 1]);
     run(m, 2);
-    expect([m.phase, m.board.cells[at(25, 10)]]).toEqual(['check', Cell.LAND]);
+    expect([m.phase, m.board.cells[at(25, 10)]]).toEqual(['regroup', Cell.LAND]);
   });
 });
 
 describe('the next round', () => {
-  it('starts clean, and the stand-in for rebuilding puts the starting walls back', () => {
+  it('starts clean, and leaves broken walls broken', () => {
     const m = battle();
     drop(m, 25, 10);
     m.board.burning[at(25, 11)] = 1; m.board.cells[at(25, 11)] = Cell.LAND;
     m.balls.push({ side: 0, fromX: 7, fromY: 9, x: 30, y: 3, time: 0, flight: 1 });
-    repairStartingWalls(m.board);
     nextRound(m, rules);
     expect([m.phase, m.balls.length, m.timeLeft]).toEqual(['cannons', 0, rules.cannonSeconds]);
-    expect([10, 11].map(y => m.board.cells[at(25, y)])).toEqual([Cell.WALL, Cell.WALL]);
-    expect(m.board.burning[at(25, 11)]).toBe(0);
-    expect(m.players.map(p => p.left)).toEqual([2, 2]);
+    expect([10, 11].map(y => m.board.cells[at(25, y)])).toEqual([Cell.LAND, Cell.LAND]);
+    expect(m.players.map(p => p.left)).toEqual([2, 0]);
   });
 
   it('keeps fires through the cannon phase, where they block cannons, then puts them out', () => {

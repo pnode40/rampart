@@ -3,8 +3,11 @@ import type { Side } from './game/board';
 
 export const NAMES = ['Blue', 'Red'] as const;
 
-/** The last number is cannons to place, or cannons ready to fire. */
-export interface SideInfo { castles: number; placed: number; last: number; lastName: string }
+/**
+ * The last number is cannons to place, or cannons ready to fire. While rebuilding, `next` is the shape
+ * of the next piece and is drawn in its place. Danger: about to lose, with no castle walled in.
+ */
+export interface SideInfo { castles: number; placed: number; last: number; lastName: string; next: readonly (readonly [number, number])[] | null; danger: boolean }
 export interface Message { title: string; lines: string[]; sides?: [string, string]; note?: string; pads?: string[] }
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
@@ -19,12 +22,17 @@ export class Hud {
       const box = $(`side${side}`);
       text(box.querySelector('.castles')!, String(s.castles));
       text(box.querySelector('.cannons')!, String(s.placed));
-      text(box.querySelector('.left')!, String(s.last));
+      text(box.querySelector('.left')!, s.next ? '' : String(s.last));
+      box.classList.toggle('danger', s.danger);
+      const shape = box.querySelector('.shape')!, path = (s.next ?? []).map(([x, y]) => `M${x + 1.05} ${y + 1.05}h.9v.9h-.9z`).join('');
+      if (shape.getAttribute('d') !== path) shape.setAttribute('d', path);
+      shape.parentElement!.toggleAttribute('hidden', !s.next);
       text(box.querySelector('.name')!, s.lastName);
     });
   }
 
-  timer(seconds: number, label: string, urgent: boolean): void {
+  timer(seconds: number, label: string, round: string, urgent: boolean): void {
+    text($('round'), round);
     text($('time'), String(Math.ceil(seconds)));
     text($('phase'), label);
     $('clock').classList.toggle('urgent', urgent);
