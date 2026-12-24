@@ -157,5 +157,5 @@ describe.each(both)('on the %s board', name => {
       expect(m.board.cells.filter(c => c === Cell.CASTLE).length).toBe(24);
       expect(m.board.cells.filter(c => c === Cell.CANNON).length).toBe(m.board.cannons.length * 4);
     }
-  });
+  }, 30_000); // about 1.5 seconds, but a busy machine once took over the usual 5
 });
