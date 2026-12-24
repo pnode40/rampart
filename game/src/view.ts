@@ -5,6 +5,7 @@ import { canPlace, type Ball, type Match, type Rules } from './game/match';
 import { canBuild, heldCells } from './game/rebuild';
 import { ballHeight, ballSize } from './arc';
 import { Effects } from './effects';
+import { Forest } from './forest';
 import { makeLand, type Land } from './land';
 import type { Models } from './models';
 
@@ -164,10 +165,10 @@ function makeScorch(): THREE.MeshBasicMaterial {
 const scorchShape = new THREE.PlaneGeometry(1.35, 1.35).rotateX(-Math.PI / 2);
 const benched = paint('#8b8f98'); // a cannon that sits out
 
-const ballShape = new THREE.SphereGeometry(0.34, 14, 10);
-const BALLS = 48; // drawn at once: far more than can be in the air
-const TRAIL_SECONDS = 0.05; // between puffs of smoke
-const spotShape = new THREE.CircleGeometry(0.42, 18).rotateX(-Math.PI / 2);
+const ballShape = new THREE.SphereGeometry(0.42, 14, 10);
+const BALLS = 160; // drawn at once: far more than can be in the air
+const TRAIL_SECONDS = 0.1; // between puffs of smoke
+const spotShape = new THREE.CircleGeometry(0.55, 20).rotateX(-Math.PI / 2);
 
 export class View {
   private renderer: THREE.WebGLRenderer;
@@ -190,8 +191,9 @@ export class View {
   private pieces = ([0, 1] as const).map(makePiece);
   private balls = new THREE.InstancedMesh(ballShape, paint('#1d2029', { roughness: 0.4, metalness: 0.3 }), BALLS);
   /** A dark spot straight below each ball. The sun's own shadow falls far to the side of a high ball. */
-  private spots = new THREE.InstancedMesh(spotShape, new THREE.MeshBasicMaterial({ color: '#0c1018', transparent: true, opacity: 0.4, depthTest: false }), BALLS);
+  private spots = new THREE.InstancedMesh(spotShape, new THREE.MeshBasicMaterial({ color: '#0c1018', transparent: true, opacity: 0.6, depthTest: false }), BALLS);
   private puffed = new WeakMap<Ball, number>();
+  private forest: Forest | null = null;
   private effects: Effects;
   private size: [number, number] = [1, 1];
   /** The walls drawn see-through, as a text to spot changes. */
@@ -207,21 +209,20 @@ export class View {
     this.scene.background = new THREE.Color('#3f5a33');
     this.scene.add(new THREE.HemisphereLight('#d6e6ff', '#5b5040', 1.9));
     const sun = new THREE.DirectionalLight('#fff0d4', 2.6);
-    sun.position.set(-10, 26, 12);
+    sun.position.set(-20, 52, 24);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 24, bottom: -24, near: 1, far: 80 });
+    Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 34, bottom: -34, near: 1, far: 120 });
     sun.shadow.normalBias = 0.03;
     this.effects = new Effects(calm);
     this.balls.frustumCulled = this.spots.frustumCulled = false;
     this.scene.add(sun, this.field, this.walls, this.cannons, this.balls, this.spots, this.effects.group, ...this.markers.map(m => m.group), ...this.pieces.map(p => p.group), ...this.aims.flatMap(a => [a.ring, a.square]));
 
-    this.start(rules);
+    this.start();
   }
 
   /** Forgets everything drawn and gets ready for a match on the board now in use. */
-  start(rules: Rules): void {
-    this.rules = rules;
+  start(): void {
     this.drawn = new Uint8Array(0);
     this.effects.clear();
     this.flags = [];
@@ -229,6 +230,8 @@ export class View {
     this.scorch?.dispose();
     this.land?.dispose();
     this.teeth?.dispose();
+    this.forest?.dispose();
+    this.forest = null;
     this.field.clear();
     this.ground = new THREE.InstancedMesh(box, floor, W * H);
     this.ground.receiveShadow = true;
@@ -304,6 +307,8 @@ export class View {
     const { board } = match;
     const fresh = this.drawn.length === 0;
     if (fresh) this.cannons.clear();
+    if (!this.forest) this.field.add((this.forest = new Forest(this.models, board, match.seed)).group);
+    this.forest.clearFor(board);
     this.drawn = now;
     const out = outside(board, this.rules.cornersCountAsClosed);
     const spot = new THREE.Matrix4();

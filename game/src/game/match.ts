@@ -2,7 +2,7 @@
 // rebuild in rebuild.ts. No browser code, so it can be tested.
 import { startBattle, updateBattle } from './battle';
 import { updateRebuild } from './rebuild';
-import { Cell, H, HOME, W, at, isWalledIn, landOf, newBoard, outside, sideOf, type Board, type BoardName, type Side } from './board';
+import { Cell, H, HOME, W, at, isWalledIn, landOf, newBoard, outside, sideOf, type Board, type Side } from './board';
 
 /** One rule step in seconds. The rules always run in equal steps, never by the frame. */
 export const STEP = 1 / 60;
@@ -100,11 +100,6 @@ export interface Match {
   stackedPieces?: number[];
   /** Set by the check after a rebuild. */
   result: Result | null;
-}
-
-/** The rules for a board: the big one has its own corner rule. */
-export function rulesFor<T extends Rules & { bigBoardCornersCountAsClosed: boolean }>(config: T, board: BoardName): T {
-  return board === 'big' ? { ...config, cornersCountAsClosed: config.bigBoardCornersCountAsClosed } : config;
 }
 
 /** Where the cannon marker starts: the top left corner inside the home walls, mirrored on the right. */

@@ -1,8 +1,8 @@
 // The page: which screen is showing, the loop, and the wiring between input, rules, view and sound.
 import * as THREE from 'three';
 import config from '../data/config.json';
-import { isWalledIn, outside, useBoard, type BoardName } from './game/board';
-import { STEP, newMatch, rulesFor, update, type Match } from './game/match';
+import { isWalledIn, outside, useBoard } from './game/board';
+import { STEP, newMatch, update, type Match } from './game/match';
 import { pieceCells } from './game/pieces';
 import { clock, install, manual, params } from './hook';
 import { Hud, NAMES, type Message, type SideInfo } from './hud';
@@ -16,23 +16,15 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const input = new Input(config);
 const sound = new Sound(config.volume);
 const hud = new Hud();
-let boardName: BoardName = params.get('board') === 'small' ? 'small' : 'big';
-let rules = rulesFor(config, boardName);
-useBoard(boardName);
+const rules = config;
+useBoard(params.get('board') === 'small' ? 'small' : 'big');
 const view = new View(document.querySelector<HTMLCanvasElement>('#game')!, await loadModels(), rules, calm);
 
 let scene: 'join' | 'play' | 'pause' = 'join';
 /** Different wall pieces every match, unless a test asks for a seed. */
 const freshMatch = (): Match => newMatch(rules, Number(params.get('seed')) || Math.floor(Math.random() * 1e6) + 1);
 let match: Match = freshMatch();
-function startMatch(): void { match = freshMatch(); view.start(rules); }
-/** The other board, with a match ready on it. */
-function switchBoard(): void {
-  boardName = boardName === 'big' ? 'small' : 'big';
-  rules = rulesFor(config, boardName);
-  useBoard(boardName);
-  startMatch();
-}
+function startMatch(): void { match = freshMatch(); view.start(); }
 let acc = 0; // time not yet used by a rule step
 let hold = 0; // seconds before a press can close the end message, so mashing does not skip it
 
@@ -60,7 +52,6 @@ function step(): void {
   input.poll(pads());
   if (input.pressed('KeyM')) sound.setMuted(!sound.muted);
   if (scene === 'join') {
-    if (input.switchPressed()) switchBoard();
     if (input.join().length) { sound.wake(); sound.join(); }
     if (input.slots.every(Boolean) && !input.lost().length) { startMatch(); scene = 'play'; }
     return;
@@ -76,8 +67,7 @@ function step(): void {
   const intents = input.intents(STEP);
   if (match.phase === 'over') {
     hold -= STEP;
-    if (hold <= 0 && input.switchPressed()) switchBoard();
-    else if (hold <= 0 && intents.some(i => i.fire)) startMatch();
+    if (hold <= 0 && intents.some(i => i.fire)) startMatch();
     return;
   }
   const before = Math.ceil(match.timeLeft);
@@ -135,11 +125,6 @@ function padLine(p: Pad): string {
   return `${name}: ${moved ? 'stick moves, needs A' : 'nothing pressed yet'}`;
 }
 
-const BOARDS: Record<BoardName, string> = {
-  big: 'Big board: more land, and a gap at a corner lets the enemy in.',
-  small: 'Small board: castles are closer, and walls may touch at the corners.',
-};
-
 let frameTime = 1 / 60; // a running average, in seconds
 function slowNote(): string {
   return frameTime > 1 / 25 ? `The picture is slow (${Math.round(1 / frameTime)} a second), so hold the button a little longer.` : '';
@@ -157,7 +142,7 @@ function message(): Message | null {
     };
     return {
       title: 'Rampart Versus', sides: [seat(0), seat(1)],
-      lines: [`${BOARDS[boardName]} Press X on an Xbox controller, or the B key, to change it.`, 'The first controller to press plays Blue, on the left.', 'Bottom button: A on Xbox, X on PlayStation. Start or Esc pauses. M turns sound off.'],
+      lines: ['The first controller to press plays Blue, on the left.', 'Bottom button: A on Xbox, X on PlayStation. Start or Esc pauses. M turns sound off.'],
       pads: input.seen().map(padLine),
       note: padsBlocked ? 'This page is not allowed to use controllers. Open the file from your PC instead.'
         : oddNote || (sound.waiting && input.slots.some(Boolean) ? 'Click the page once to turn the sound on.' : '')
@@ -184,7 +169,7 @@ function message(): Message | null {
     };
     return {
       title: won ? `${won} wins!` : 'It is a draw', sides: [castles(safe[0]), castles(safe[1])],
-      lines: [why[by!], `Press A, Space or Enter to play again. Press X on an Xbox controller, or the B key, for the ${boardName === 'big' ? 'small' : 'big'} board.`],
+      lines: [why[by!], 'Press A, Space or Enter to play again.'],
     };
   }
   return null;
@@ -202,7 +187,7 @@ function banner(): { words: string; loud: boolean } {
     case 'ready': return loud('Get ready to fire');
     case 'battle': return quiet(match.timeLeft > config.battleSeconds - 4 ? 'Fire! Aim at the walls on the other side' : '');
     case 'regroup': return loud('Rebuild your walls');
-    case 'rebuild': return quiet(match.timeLeft > config.rebuildSeconds - 6 ? `Wall in a castle before the time runs out.${rules.cornersCountAsClosed ? '' : ' Fill the corners too.'} The shoulder buttons turn the piece` : '');
+    case 'rebuild': return quiet(match.timeLeft > config.rebuildSeconds - 6 ? 'Wall in a castle before the time runs out. The shoulder buttons turn the piece' : '');
     case 'check': {
       const { safe } = match.result!, lost = ([0, 1] as const).filter(s => safe[s] === 0);
       if (lost.length) return loud(lost.length === 2 ? 'Both sides lost their castles' : `${NAMES[lost[0]]} has no castle left`);

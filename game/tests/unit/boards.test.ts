@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
-import { Cell, H, W, at, isWalledIn, landOf, newBoard, outside, riverAt, sideOf, useBoard, type BoardName } from '../../src/game/board';
-import { STEP, canPlace, newMatch, rulesFor, update, type Intent, type Match } from '../../src/game/match';
+import { Cell, H, W, at, inBoard, isWalledIn, landOf, newBoard, outside, riverAt, sideOf, useBoard, type BoardName } from '../../src/game/board';
+import { STEP, canPlace, newMatch, update, type Intent, type Match } from '../../src/game/match';
+import { plantTrees } from '../../src/forest';
 import { PIECES } from '../../src/game/pieces';
 import { heldCells, startRebuild } from '../../src/game/rebuild';
 import { makeRng } from '../../src/game/rng';
@@ -22,10 +23,10 @@ function ring(b: ReturnType<typeof newBoard>, x: number, y: number, corners: boo
 }
 
 describe('the big board', () => {
-  it('is 44 by 28, the same when turned halfway round, with 28 walls and 3 castles a side', () => {
+  it('is 72 by 48, the same when turned halfway round, with 28 walls and 3 castles a side', () => {
     useBoard('big');
     const b = newBoard();
-    expect([W, H, b.cells.length]).toEqual([44, 28, 1232]);
+    expect([W, H, b.cells.length]).toEqual([72, 48, 3456]);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) expect(b.cells[at(x, y)]).toBe(b.cells[at(W - 1 - x, H - 1 - y)]);
     expect(b.cells.filter(c => c === Cell.WALL).length).toBe(56);
     expect(b.castles.map(c => [c.side, c.home]).sort().join(' ')).toBe('0,false 0,false 0,true 1,false 1,false 1,true');
@@ -55,21 +56,34 @@ describe('the big board', () => {
       return Math.min(...mine.filter(c => !c.home).map(c => Math.hypot(c.x - home.x, c.y - home.y)));
     };
     expect(nearest('small')).toBeLessThan(9);
-    expect(nearest('big')).toBeGreaterThan(11);
+    expect(nearest('big')).toBeGreaterThan(17);
   });
 
-  it('needs the corners too, so a castle takes 12 walls instead of 8', () => {
-    for (const [name, corners, squares, safe] of [['small', false, 8, true], ['big', false, 8, false], ['big', true, 12, true]] as const) {
-      useBoard(name);
-      const b = newBoard(), c = b.castles.find(k => !k.home && k.side === 0)!;
-      expect(ring(b, c.x, c.y, corners)).toBe(squares);
-      expect(isWalledIn(outside(b, rulesFor(config, name).cornersCountAsClosed), c.x, c.y)).toBe(safe);
+  it('takes 8 walls to close a castle, because corners may be left open', () => {
+    useBoard('big');
+    const b = newBoard(), c = b.castles.find(k => !k.home && k.side === 0)!;
+    expect(ring(b, c.x, c.y, false)).toBe(8);
+    expect(isWalledIn(outside(b, config.cornersCountAsClosed), c.x, c.y)).toBe(true);
+  });
+
+  it('grows small forests on both sides, clear of castles, walls and water, and new ones each match', () => {
+    useBoard('big');
+    const b = newBoard();
+    for (let seed = 1; seed <= 40; seed++) {
+      const trees = plantTrees(b, seed);
+      for (const side of [0, 1]) expect(trees.filter(t => sideOf(t.x, t.y) === side).length).toBeGreaterThan(30);
+      expect(new Set(trees.map(t => at(t.x, t.y))).size).toBe(trees.length);
+      for (const t of trees) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (inBoard(t.x + dx, t.y + dy)) expect(b.cells[at(t.x + dx, t.y + dy)]).toBe(Cell.LAND);
+      }
     }
+    expect(plantTrees(b, 5)).toEqual(plantTrees(b, 5));
+    expect(plantTrees(b, 5)).not.toEqual(plantTrees(b, 6));
   });
 });
 
 describe.each(both)('on the %s board', name => {
-  const rules = rulesFor(config, name);
+  const rules = config;
   const until = (m: Match, phase: Match['phase']) => { for (let i = 0; m.phase !== phase; i++) { update(m, [idle, idle], rules, STEP); if (i > 9999) throw new Error(m.phase); } };
 
   it('every start spot is useful and mirrored', () => {

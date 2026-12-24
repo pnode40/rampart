@@ -7,7 +7,7 @@
 //   window.GAME_CLOCK   a clock a check may inject before the game starts
 //   window.GAME_AUDIO   an AudioContext a check may inject
 //   ?seed=<n>           deals the same wall pieces every time
-//   ?board=small     starts on the small board instead of the big one
+//   ?board=small     uses the small test board
 //   ?manual=1           the loop does not run; only step() moves the game
 //
 // Players never see any of it. window.game is set once the game can be driven; a library that

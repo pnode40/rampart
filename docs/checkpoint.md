@@ -10,7 +10,7 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-The owner approves the plan for the board and art upgrade and picks the board size (asked 2026-12-24). Nothing in the game has been edited for it yet.
+The owner tests part 1 (board and cannonballs) in `play/rampart.html`. After that: part 2, terrain. Before part 3, ask whether code from castle-defense (MIT, https://github.com/rupertgermann/castle-defense) may be adapted with credit; until then use it for ideas only.
 
 **Owner's answers after playing (2026-12-24):**
 - Keep the big board with the winding river. The river is fair but adds little yet; making it strategic comes later, and is out of scope now.
@@ -21,6 +21,10 @@ The owner approves the plan for the board and art upgrade and picks the board si
 2. Terrain: hilly land with each castle on a raised hill, visual only.
 3. Castles, walls and cannons: Team 1 warm stone, red roofs, square towers, bronze cannons. Team 2 cool gray stone, blue pointed roofs, round towers, dark iron cannons. Different by shape, not only colour. Original pixel-style art made in code.
 - The brief's 48x30 is the old prototype's size; the current board is 44x28. Mock-ups at 1920x1080: 54x48 makes squares about 39% smaller and leaves wide empty sides; 54x36 fills the screen with squares about 19% smaller. Claude recommends 54x36.
+- **Owner's choice (2026-12-24):** 48 rows as asked, with more columns so the board fills the screen, plus small random forests. That gives 72 x 48.
+- **Part 1 built (2026-12-24):** 72 x 48; ball flight 2.55 s plus 0.03 s a square (was 0.55), a higher arc, bigger balls and darker shadows; corner-touching walls count as closed; the small board is gone from the game and kept only for the tests.
+- Claude's calls in part 1, not confirmed: trees are looks only (building on one or hitting it clears it), forests are new every match, and aiming and piece moving run faster (20 squares a second) because squares are smaller. Battle stays 15 s and reload 2.5 s.
+- Not checked: speed on the owner's PC, and how it plays between two people.
 - The owner mentioned four reference images; only one screenshot of the current game arrived.
 
 **Built 2026-12-23, after the owner's notes from more matches** (design: `docs/superpowers/specs/2026-12-23-two-boards-and-new-look-design.md`):

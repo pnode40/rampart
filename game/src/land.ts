@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { H, W, riverAt } from './game/board';
 
 /** Squares of land painted around the board, enough for a window of any usual shape. */
-const SIDES = 10, ENDS = 10;
-const PIXELS = 40; // to a square
+const SIDES = 16, ENDS = 10;
+const PIXELS = 32; // to a square
 
 const PAINT = /* glsl */ `
 precision highp float;

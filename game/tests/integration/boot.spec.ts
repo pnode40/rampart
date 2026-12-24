@@ -114,7 +114,7 @@ test('one keyboard plays a whole round: place, battle, then round 2', async ({ p
   await key(page, 'Space'); await key(page, 'Space'); await key(page, 'Enter');
   expect((await state(page)).balls.length).toBe(3);
   await expect(page.locator('#side0 .left')).toHaveText('0');
-  await steps(page, 120);
+  await steps(page, 240);
   expect((await state(page)).players.map(p => p.broken)).toEqual([1, 1]);
   await expect(page.locator('#side1 .castles')).toHaveText('0');
 
@@ -145,38 +145,17 @@ test('one keyboard plays a whole round: place, battle, then round 2', async ({ p
   expect([next.round, next.phase, next.players[0].left, next.board.cannons.length]).toEqual([2, 'cannons', 2, 4]);
 });
 
-test('starts on the big board, and X or B changes the board before and after a match', async ({ page }) => {
+test('plays on the 72 by 48 board, where a missing corner keeps the walls closed', async ({ page }) => {
   await open(page, 'manual=1');
-  const size = async () => (await state(page)).board.cells.length;
-  expect(await size()).toBe(44 * 28);
-  await expect(page.getByText('Big board')).toBeVisible();
-  await pad(page, 0, [2]); await pad(page, 0, []);
-  expect([await scene(page), await size()]).toEqual(['join', 38 * 22]);
-  await expect(page.getByText('Small board')).toBeVisible();
-  await key(page, 'KeyB');
-  expect(await size()).toBe(44 * 28);
-
+  expect((await state(page)).board.cells.length).toBe(72 * 48);
   await key(page, 'Space'); await key(page, 'Enter');
-  await key(page, 'KeyB'); // not during a match
-  expect([await scene(page), await size()]).toEqual(['play', 44 * 28]);
-  await until(page, 'battle');
-  await page.evaluate(() => { (window.game!.state as Match).board.cells[13 * 44 + 6] = 0; }); // a hole in Blue's wall
-  await until(page, 'rebuild');
-  await expect(page.getByText('Fill the corners too')).toBeVisible();
-  await until(page, 'over');
-  await steps(page, 60);
-  await expect(page.getByText('for the small board')).toBeVisible();
-  await key(page, 'KeyB');
-  const next = await state(page);
-  expect([next.board.cells.length, next.phase, next.round, next.players[0].left]).toEqual([38 * 22, 'cannons', 1, 2]);
-});
-
-test('on the big board a missing corner opens the walls', async ({ page }) => {
-  await open(page, 'manual=1');
-  await key(page, 'Space'); await key(page, 'Enter');
+  const knock = (x: number, y: number) => page.evaluate(i => { (window.game!.state as Match).board.cells[i] = 0; window.game!.step(); }, y * 72 + x);
+  await knock(14, 20); // the corner
   await expect(page.locator('#side0 .castles')).toHaveText('1');
-  await page.evaluate(() => { (window.game!.state as Match).board.cells[10 * 44 + 6] = 0; window.game!.step(); });
+  await knock(17, 20);
   await expect(page.locator('#side0 .castles')).toHaveText('0');
+  await until(page, 'over');
+  await expect(page.getByRole('heading', { name: 'Red wins!' })).toBeVisible();
 });
 
 test('a side that does not rebuild loses, and a press starts a new match', async ({ page }) => {
