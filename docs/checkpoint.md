@@ -10,7 +10,17 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-The owner plays `play/rampart.html` (pull request 18) and says whether the four starting shapes feel equally good, and whether the trees are the right size. The owner said yes on 2026-12-24 to adapting castle-defense art and sounds with credit (MIT, https://github.com/rupertgermann/castle-defense, commit 24801b3). Its full copyright notice must be in the repo and inside `play/rampart.html`. Another thread is doing the sounds in `game/src/sound.ts`, in its own pull request.
+The owner plays one match alone (join screen: Y or triangle on the controller, or C) and says whether the computer is too easy, too hard or about right. Then the pull request 18 questions in the next paragraph.
+
+**Playing alone (2026-12-24, owner's request, "so I can test it when I don't have someone to play with"):**
+- This changes the approved design, which left out a computer opponent. Two players stay the main mode.
+- Built on top of pull request 18, so that one merges first. Pull request 19 (sounds) will then conflict in `play/rampart.html` only; its thread must bring in main and rebuild the file.
+- Claude read the request as one simple opponent for testing: no difficulty levels, no menus. It makes only moves a player can make, at the same reload and aiming speed.
+- How it plays: aims at one stretch of wall, walls in its easiest castle first, then its cannons and other castles, then more land. Code: `game/src/game/computer.ts` and `repair.ts`.
+- Strength is the four `computer...` numbers in `game/data/config.json`; higher is easier. At the first, faster numbers it held all 3 castles nearly every round. Now it holds 1 at first and often 2 or 3 later. This was set by computer against computer; no person has played it yet.
+- Playing alone tests the controls, look, pace and rebuild panic. It does not tell us whether the match is fair or fun between two people.
+
+**From pull request 18:** The owner plays `play/rampart.html` (pull request 18) and says whether the four starting shapes feel equally good, and whether the trees are the right size. The owner said yes on 2026-12-24 to adapting castle-defense art and sounds with credit (MIT, https://github.com/rupertgermann/castle-defense, commit 24801b3). Its full copyright notice must be in the repo and inside `play/rampart.html`. Another thread is doing the sounds in `game/src/sound.ts`, in its own pull request.
 
 **Owner's answers after playing (2026-12-24):**
 - Keep the big board with the winding river. The river is fair but adds little yet; making it strategic comes later, and is out of scope now.

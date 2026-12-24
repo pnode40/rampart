@@ -208,6 +208,27 @@ test('a side that does not rebuild loses, and a press starts a new match', async
   await expect(page.locator('#side1 .castles')).toHaveText('1');
 });
 
+test('one player with one controller plays the computer, and the next match too', async ({ page }) => {
+  await open(page, 'manual=1&seed=5');
+  await pad(page, 0, []);
+  await expect(page.getByText('Playing alone?')).toBeVisible();
+  await pad(page, 0, [3]); await pad(page, 0, []);
+  expect(await scene(page)).toBe('choose');
+  await expect(page.locator('.seat.s1')).toContainText('Played by the computer');
+  const start = async () => { await pad(page, 0, [0]); await pad(page, 0, []); expect(await scene(page)).toBe('play'); };
+  await start();
+  await until(page, 'battle');
+  expect((await state(page)).board.cannons.map(c => c.side)).toEqual([1, 1]);
+  await until(page, 'regroup');
+  expect((await state(page)).players[1].broken).toBeGreaterThan(0);
+  await until(page, 'over');
+  await expect(page.getByRole('heading', { name: 'Red wins!' })).toBeVisible(); // this player never rebuilt
+  await steps(page, 60);
+  await pad(page, 0, [0]); await pad(page, 0, []);
+  await expect(page.locator('.seat.s1')).toContainText('Played by the computer');
+  await start();
+});
+
 test('losing focus in battle pauses it, and the timer stands still', async ({ page }) => {
   await open(page);
   await joinTwoPads(page);

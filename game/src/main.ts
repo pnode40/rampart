@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import config from '../data/config.json';
 import { isWalledIn, outside, useBoard } from './game/board';
-import { STEP, newMatch, update, type Match } from './game/match';
+import { computerIntent, newComputer, type Computer } from './game/computer';
+import { STEP, newMatch, update, type Intent, type Match } from './game/match';
 import { pieceCells } from './game/pieces';
 import { SHAPES, shapeOf, type ShapeName } from './game/shapes';
 import { clock, install, manual, params } from './hook';
@@ -27,6 +28,8 @@ let scene: 'join' | 'choose' | 'play' | 'pause' = 'join';
 const picks: [ShapeName, ShapeName] = ['square', 'square'];
 /** How the towers end. Looks only. */
 const tops: [Top, Top] = ['pointed', 'plain'];
+/** Set when one side is played by the computer. */
+let computer: Computer | null = null;
 let ready: [boolean, boolean] = [false, false];
 const wait = [0, 0]; // seconds before a held stick changes the shape again
 /** Different wall pieces every match, unless a test asks for a seed. */
@@ -34,7 +37,18 @@ const freshSeed = (): number => Number(params.get('seed')) || Math.floor(Math.ra
 let match: Match = newMatch(rules, freshSeed(), picks);
 /** A new match on the picked walls. The board behind the choosing screen is the one that will be played. */
 function setUp(seed: number): void { match = newMatch(rules, seed, [...picks]); view.start(match.shapes, [...tops]); }
-function startChoosing(): void { ready = [false, false]; setUp(freshSeed()); scene = 'choose'; }
+function startChoosing(): void {
+  const seed = freshSeed(), side = input.slots.findIndex(s => s?.kind === 'computer');
+  ready = [false, false];
+  computer = null;
+  if (side === 0 || side === 1) {
+    computer = newComputer(side, seed);
+    picks[side] = SHAPES[seed % SHAPES.length].name;
+    ready[side] = true;
+  }
+  setUp(seed);
+  scene = 'choose';
+}
 /** Left and right change a side's walls, up and down its towers, and a press says it is ready. */
 function choose(): void {
   input.intents(STEP).forEach(({ dx, dy, fire }, side) => {
@@ -79,7 +93,7 @@ function step(): void {
   input.poll(pads());
   if (input.pressed('KeyM')) sound.setMuted(!sound.muted);
   if (scene === 'join') {
-    if (input.join().length) { sound.wake(); sound.join(); }
+    if (input.join().length || input.playAlone()) { sound.wake(); sound.join(); }
     if (input.slots.every(Boolean) && !input.lost().length) startChoosing();
     return;
   }
@@ -92,7 +106,8 @@ function step(): void {
   if (input.pausePressed()) { scene = scene === 'play' ? 'pause' : 'play'; return; }
   if (scene === 'pause') return;
 
-  const intents = input.intents(STEP);
+  const intents: [Intent, Intent] = input.intents(STEP);
+  if (computer) intents[computer.side] = computerIntent(computer, match, rules, STEP);
   if (match.phase === 'over') {
     hold -= STEP;
     if (hold <= 0 && intents.some(i => i.fire)) startChoosing();
@@ -170,7 +185,7 @@ function message(): Message | null {
     };
     return {
       title: 'Rampart Versus', sides: [seat(0), seat(1)],
-      lines: ['The first controller to press plays Blue, on the left.', 'Bottom button: A on Xbox, X on PlayStation. Start or Esc pauses. M turns sound off.'],
+      lines: ['Playing alone? Press the top button, or C, to play against the computer.', 'The first controller to press plays Blue, on the left.', 'Bottom button: A on Xbox, X on PlayStation. Top button: Y or triangle. Start or Esc pauses. M turns sound off.'],
       pads: input.seen().map(padLine),
       note: padsBlocked ? 'This page is not allowed to use controllers. Open the file from your PC instead.'
         : oddNote || (sound.waiting && input.slots.some(Boolean) ? 'Click the page once to turn the sound on.' : '')
@@ -184,11 +199,11 @@ function message(): Message | null {
     };
   }
   if (scene === 'choose') {
-    const seat = (side: 0 | 1): string => `${shapeOf(picks[side]).title}. ${shapeOf(picks[side]).note}.\n${tops[side] === 'plain' ? 'Plain' : 'Pointed'} towers.\n${ready[side] ? 'Locked in' : 'Still choosing'}`;
+    const seat = (side: 0 | 1): string => `${shapeOf(picks[side]).title}. ${shapeOf(picks[side]).note}.\n${tops[side] === 'plain' ? 'Plain' : 'Pointed'} towers.\n${computer?.side === side ? 'Played by the computer' : ready[side] ? 'Locked in' : 'Still choosing'}`;
     return {
       title: 'Choose your walls', sides: [seat(0), seat(1)], shapes: [shapeOf(picks[0]).rows, shapeOf(picks[1]).rows.map(r => [...r].reverse().join('')).reverse()],
       lines: ['Left and right change the walls. Up and down change the towers. The bottom button, Space or Enter locks it in.'],
-      note: 'Every shape has the same amount of wall and land. Towers are only for looks.',
+      note: `Every shape has the same amount of wall and land. Towers are only for looks.${computer ? ' For two players, press F5 to start over.' : ''}`,
     };
   }
   if (scene === 'pause') return { title: 'Paused', lines: ['Press Start or Esc to carry on.'],

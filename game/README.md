@@ -1,6 +1,6 @@
 # Game project
 
-The first version of the real game: two players place cannons, battle for 15 seconds, rebuild for 25, and repeat until someone has no castle walled in or 8 rounds are over.
+The first version of the real game: two players, or one against the computer, place cannons, battle for 15 seconds, rebuild for 25, and repeat until someone has no castle walled in or 8 rounds are over.
 
 ## Where things go
 
@@ -11,6 +11,8 @@ The first version of the real game: two players place cannons, battle for 15 sec
 | `src/game/match.ts` | Rounds and phases, cannons earned, and who wins |
 | `src/game/battle.ts` | Aiming, firing, breaking walls and starting fires |
 | `src/game/rebuild.ts`, `src/game/pieces.ts` | Moving, turning and placing the 12 wall pieces |
+| `src/game/computer.ts` | The computer opponent for playing alone. It asks for the same moves a player can make |
+| `src/game/repair.ts` | Works out the fewest wall squares still needed to close a wall, for the computer |
 | `src/game/rng.ts` | Repeatable random numbers, for the wall pieces |
 | `src/input.ts` | Controllers and keyboard |
 | `src/view.ts`, `src/models.ts` | Drawing (three.js), and the Castle Kit trees, rocks and flags |
@@ -23,7 +25,7 @@ The first version of the real game: two players place cannons, battle for 15 sec
 | `src/sound.ts` | Sounds, made in code |
 | `src/main.ts` | Joining, pausing and the game loop |
 | `src/hook.ts` | Lets the tests drive the game |
-| `data/config.json` | Every number to tune, such as the timer. `cornersCountAsClosed` decides whether walls touching only at a corner count as closed |
+| `data/config.json` | Every number to tune, such as the timer. Higher `computer...` numbers make the computer easier to beat. `cornersCountAsClosed` decides whether walls touching only at a corner count as closed |
 | `tests/` | `unit/` tests the rules and input; `integration/` plays the built page in a browser |
 
 Nothing in `src/game/` may use the browser, so the rules can be tested on their own.
