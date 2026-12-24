@@ -10,17 +10,18 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-The owner plays one match alone (join screen: Y or triangle on the controller, or C) and says whether the computer is too easy, too hard or about right. Then the pull request 18 questions in the next paragraph.
+The owner plays one match alone (join screen: Y or triangle on the controller, or C) and says whether the computer is too easy, too hard or about right, and whether to keep the new sounds. Then the pull request 18 questions below.
+
+**All merged (2026-12-24):** pull requests 18 (board and art), 19 (sounds) and 20 (playing alone) are in main. Checked on main after the merges: `play/rampart.html` is identical to a fresh build, and 168 rules tests and 13 browser tests pass.
 
 **Playing alone (2026-12-24, owner's request, "so I can test it when I don't have someone to play with"):**
 - This changes the approved design, which left out a computer opponent. Two players stay the main mode.
-- Built on top of pull request 18, so that one merges first. Pull request 19 (sounds) will then conflict in `play/rampart.html` only; its thread must bring in main and rebuild the file.
 - Claude read the request as one simple opponent for testing: no difficulty levels, no menus. It makes only moves a player can make, at the same reload and aiming speed.
 - How it plays: aims at one stretch of wall, walls in its easiest castle first, then its cannons and other castles, then more land. Code: `game/src/game/computer.ts` and `repair.ts`.
 - Strength is the four `computer...` numbers in `game/data/config.json`; higher is easier. At the first, faster numbers it held all 3 castles nearly every round. Now it holds 1 at first and often 2 or 3 later. This was set by computer against computer; no person has played it yet.
 - Playing alone tests the controls, look, pace and rebuild panic. It does not tell us whether the match is fair or fun between two people.
 
-**From pull request 18:** The owner plays `play/rampart.html` (pull request 18) and says whether the four starting shapes feel equally good, and whether the trees are the right size. The owner said yes on 2026-12-24 to adapting castle-defense art and sounds with credit (MIT, https://github.com/rupertgermann/castle-defense, commit 24801b3). Its full copyright notice must be in the repo and inside `play/rampart.html`. Another thread is doing the sounds in `game/src/sound.ts`, in its own pull request.
+**From pull request 18:** The owner plays `play/rampart.html` (pull request 18) and says whether the four starting shapes feel equally good, and whether the trees are the right size. The owner said yes on 2026-12-24 to adapting castle-defense art and sounds with credit (MIT, https://github.com/rupertgermann/castle-defense, commit 24801b3). Its full copyright notice must be in the repo and inside `play/rampart.html`.
 
 **Owner's answers after playing (2026-12-24):**
 - Keep the big board with the winding river. The river is fair but adds little yet; making it strategic comes later, and is out of scope now.
@@ -80,7 +81,8 @@ All the numbers are in `game/data/config.json`. After a change, run `npm run rel
 - **Built, waiting for the owner to listen:** new cannon, wall hit, wall piece, cannon placed, horn, drums and victory sounds. The other sounds are unchanged. No music: it could cover the rebuild countdown.
 - Claude's calls, not confirmed: the last-five-seconds tick is louder and the big sounds dip under it, and only a few of the same sound play at once.
 - Checked by measuring: nothing distorts, even with 40 shots and hits in 4 seconds. Not checked: how it sounds to a person, or on the owner's speakers.
-- **Next action:** the owner listens, then keeps, changes or drops the sounds. Pull requests 18 and 20 are merged and included here.
+- **Next action:** the owner listens, then keeps, changes or drops the sounds. Merged into main as pull request 19; if the owner drops them, take them out in a new change.
+- castle-defense was used for these sounds only. No full review of that repo is written down here.
 
 ## Decisions by the owner
 
@@ -140,7 +142,7 @@ The owner approved `docs/first-version-design.md` on 2026-12-23, including these
 
 ## Repo and tests
 
-- `game/` holds the first version of the real game. On 2026-12-23 its 93 rules tests and 11 browser tests passed. `npm run release` inside `game/` rebuilds `play/rampart.html`.
+- `game/` holds the first version of the real game. Latest test results are under Next action. `npm run release` inside `game/` rebuilds `play/rampart.html`.
 - The owner's local copy is at `$env:USERPROFILE\GitHub\rampart`, managed with GitHub Desktop and kept out of OneDrive.
 - `docs/research-handoff.md` (2026-12-24) briefs an outside assistant on research questions and asset scouting. Its asset order and licence filter are Claude's suggestions, not confirmed by the owner. Screen anything it sends back before adding it.
 - Six game development skills are in `.claude/skills` (three.js setup, lighting, model loading, game feel, controls, playtesting), in this repo only; move them to an account plugin if a second game project starts. Source and changes: `.claude/skills/THIRD-PARTY.md`.
