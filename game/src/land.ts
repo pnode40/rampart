@@ -1,4 +1,4 @@
-// The ground: hilly grass, a raised hill under each castle, the river and its banks, painted once for each match by the graphics card
+// The ground: hilly grass, a round grassy hill under each castle, the river and its banks, painted once for each match by the graphics card
 // onto one picture. Looks only: the hills are shading, and the rules use the squares underneath.
 import * as THREE from 'three';
 import { H, W, newBoard, riverAt } from './game/board';
@@ -7,14 +7,14 @@ import { H, W, newBoard, riverAt } from './game/board';
 const SIDES = 16, ENDS = 10;
 const PIXELS = 32; // to a square
 const HILLS = 6; // one for each castle
-// How far a castle's hill reaches from its middle, and how tall its cliff looks, in squares.
-const HOME_HILL = [5.5, 1.5] as const, OTHER_HILL = [2.9, 1.1] as const;
+// How far the flat top of a castle's hill reaches from its middle, and how wide its slope is, in squares.
+const HOME_HILL = [4.9, 2.7] as const, OTHER_HILL = [2.0, 2.5] as const;
 
 const PAINT = /* glsl */ `
 precision highp float;
 uniform sampler2D wet; // how much water is around each square, 0 to 1
 uniform vec2 board; uniform vec2 rim;
-uniform vec4 hills[HILLS]; // middle x and y, reach, cliff height
+uniform vec4 hills[HILLS]; // middle x and y, reach of the flat top, width of the slope
 varying vec2 vUv;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -27,17 +27,13 @@ float water(vec2 p) { // smooth between the middles of the squares
   return mix(mix(cell(i), cell(i + ivec2(1, 0)), f.x), mix(cell(i + ivec2(0, 1)), cell(i + ivec2(1, 1)), f.x), f.y);
 }
 float hill(vec2 p) { return noise(vec2(p.x * 0.16 + 3.0, p.y * 0.24 + p.x * 0.05)) * 0.7 + noise(vec2(p.x * 0.36 + 9.0, p.y * 0.5)) * 0.3; }
-// A ledge in the open land: 1 on the high side. It stays away from the castles and the river.
+// Rolling hills in the open land.
 float shelf(vec2 p) { return noise(p * vec2(0.085, 0.11) + vec2(41.0, 7.0)) * 0.75 + noise(p * 0.31 + 60.0) * 0.25; }
-float rag(vec2 p) { return (noise(p * 0.9 + 13.0) - 0.5) * 0.9 + (noise(p * 2.7 + 31.0) - 0.5) * 0.3; }
-/** How far outside a castle's hill a spot is. Below 0 is on top. */
-float away(vec2 p, vec4 h) {
-  vec2 q = abs(p - h.xy) - h.z + 1.8;
-  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 1.8 + rag(p);
-}
-vec3 rock(vec2 p, float down) { // down: 0 at the top of the cliff, 1 at its foot
-  float crack = noise(vec2(p.x * 3.4, p.y * 0.9)) - 0.5, layer = noise(vec2(p.x * 0.7, p.y * 5.0)) - 0.5;
-  return vec3(134, 126, 112) / 255.0 * (1.08 - down * 0.42 + crack * 0.5 + layer * 0.22);
+/** How high a spot is on a castle's hill: 1 on the flat top, 0 where the slope ends. No hard edge, so a wall can cross it. */
+float mound(vec2 p, vec4 h) {
+  vec2 q = abs(p - h.xy) - h.z + 2.2;
+  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 2.2 + (noise(p * 0.45 + 13.0) - 0.5) * 0.9;
+  return 1.0 - smoothstep(0.0, h.w, d);
 }
 vec3 linear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 void main() {
@@ -48,32 +44,19 @@ void main() {
   float blade = noise((p + rim) * vec2(18.0, 6.4)) - 0.5, patch_ = noise(p * 1.1 + vec2(20.0, 0.0)) - 0.5;
   vec3 c = vec3(98, 140, 66) / 255.0 * (1.0 + slope * 0.34 + blade * 0.13 + patch_ * 0.07);
   float dry = 1.0 - smoothstep(0.02, 0.2, w);
-  // Low ledges, where the land steps down towards the viewer.
-  float near = 99.0;
-  for (int i = 0; i < HILLS; i++) near = min(near, away(p, hills[i]));
-  float open = dry * smoothstep(2.0, 3.5, near) * (inside ? 1.0 : 0.6);
-  const float LEVEL = 0.54, DROP = 1.0;
-  float here = shelf(p), above = shelf(p - vec2(0.0, DROP));
-  c *= 1.0 + open * 0.16 * smoothstep(LEVEL, LEVEL + 0.01, here) * (1.0 - smoothstep(LEVEL + 0.02, LEVEL + 0.16, here)); // a lit brow, fading back into the hill
-  c *= 1.0 - open * 0.2 * smoothstep(LEVEL - 0.13, LEVEL - 0.01, here) * step(here, LEVEL); // shade below it
-  if (here < LEVEL && above > LEVEL) {
-    float down = clamp((above - LEVEL) / max(above - here, 0.001), 0.0, 1.0);
-    c = mix(c, mix(rock(p, 1.0 - down), c, 0.15), open * smoothstep(0.0, 0.02, above - LEVEL));
-  }
-  // The castles' hills: a bright top, a rocky cliff on the near side, shade to the right, and a path up.
+  vec2 lean = vec2(0.4, 0.45); // the light comes from the top left
+  c *= 1.0 + clamp((shelf(p + lean) - shelf(p - lean)) * 3.0, -0.2, 0.2) * dry;
+  // The castles' hills: light on the near slopes to the light, shade on the far ones, and a path up to the gate.
   for (int i = 0; i < HILLS; i++) {
     vec4 h = hills[i];
-    float d = away(p, h), up = away(p - vec2(0.0, h.w), h), side = p.x - h.x;
-    float bend = sin((p.y - h.y) * 0.75 + float(i)) * 0.35 * smoothstep(h.z - 1.0, h.z + 2.0, p.y - h.y);
-    float foot = h.z + h.w + 2.6;
-    float path = (1.0 - smoothstep(0.55, 0.8, abs(side - bend) + rag(p * 1.6) * 0.18)) * step(0.0, p.y - h.y) * (1.0 - smoothstep(foot - 1.4, foot, p.y - h.y));
-    c *= 1.0 - 0.34 * (1.0 - smoothstep(0.0, 1.5, away(p - vec2(0.9, -0.2), h))) * step(0.0, d); // shade
-    c *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.9, up)) * step(0.0, d); // the foot of the cliff
-    c = mix(c, c * 1.16 + 0.015, 1.0 - smoothstep(-0.1, 0.05, d));
-    if (d > 0.0 && up < 0.0) c = rock(p, clamp(d / (d - up + 0.001), 0.0, 1.0));
-    c = mix(c, vec3(172, 196, 112) / 255.0, 0.55 * smoothstep(-0.32, -0.1, d) * (1.0 - smoothstep(-0.02, 0.04, d))); // lit edge
-    vec3 dirt = vec3(168, 146, 106) / 255.0 * (1.0 + blade * 0.2 + patch_ * 0.25 - 0.14 * step(0.0, d) * step(up, 0.0));
-    c = mix(c, dirt, path * dry * 0.92);
+    float up = mound(p, h), tilt = clamp(mound(p + lean, h) - mound(p - lean, h), -0.3, 0.3), side = p.x - h.x, down = p.y - h.y;
+    float shade = smoothstep(0.0, 0.7, mound(p - vec2(1.3, 1.0), h)) * (1.0 - smoothstep(0.0, 0.5, up)); // on the grass beside it
+    vec3 lawn = vec3(98, 140, 66) / 255.0 * (1.0 + blade * 0.13 + patch_ * 0.07); // the same grass without the rolling hills
+    c = mix(c * (1.0 - 0.3 * shade), lawn * mix(0.86, 1.24, smoothstep(0.35, 0.95, up)) * (1.0 + tilt * (tilt > 0.0 ? 0.7 : 1.2)), smoothstep(0.0, 0.3, up) * dry);
+    float bend = sin(down * 0.75 + float(i)) * 0.35 * smoothstep(h.z, h.z + 3.0, down), foot = h.z + h.w + 1.6;
+    float path = (1.0 - smoothstep(0.5, 0.85, abs(side - bend) + (noise(p * 1.8) - 0.5) * 0.3)) * step(0.0, down) * (1.0 - smoothstep(foot - 1.6, foot, down));
+    vec3 dirt = vec3(168, 146, 106) / 255.0 * (1.0 + blade * 0.2 + patch_ * 0.25 + 0.12 * up + tilt * 0.8);
+    c = mix(c, dirt, path * dry * 0.9);
   }
   // A faint line around each square, to line up the wall pieces.
   vec2 edge = fract(p);

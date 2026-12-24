@@ -9,7 +9,7 @@ const PATH = 11; // squares from a castle to the end of its path, at most
 const GROUPS = 11; // on each side
 const FEWEST = 3, MOST = 8; // trees in a group
 const APART = 6; // squares between the middles of two groups
-const CLEAR = 4; // squares kept free around castles and starting walls, so no tree stands on a cliff
+const CLEAR = 4; // squares kept free around castles and starting walls, so trees leave the castle hills open
 
 /** dx and dy nudge it off the middle of its square, so forests do not stand in rows. */
 export interface Tree { x: number; y: number; big: boolean; size: number; turn: number; dx: number; dy: number }

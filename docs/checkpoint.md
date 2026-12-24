@@ -25,10 +25,10 @@ The owner tests parts 2 and 3 in `play/rampart.html` (pull request 18). All thre
 - **Part 1 built (2026-12-24):** 72 x 48; ball flight 2.55 s plus 0.03 s a square (was 0.55), a higher arc, bigger balls and darker shadows; corner-touching walls count as closed; the small board is gone from the game and kept only for the tests.
 - Claude's calls in part 1, not confirmed: trees are looks only (building on one or hitting it clears it), forests are new every match, and aiming and piece moving run faster (20 squares a second) because squares are smaller. Battle stays 15 s and reload 2.5 s.
 - The owner played part 1 and said "this was perfect" (2026-12-24). Claude reads that as: keep the 15 s battle and trees as decoration.
-- **Part 2 built (2026-12-24):** each castle stands on a raised hill with a cliff and a path to its gate, plus low ledges across the land. All painted in `game/src/land.ts` on flat ground; no rule changed.
+- **Part 2 built (2026-12-24):** each castle stands on a raised hill with a path to its gate. All painted in `game/src/land.ts` on flat ground; no rule changed.
 - **Part 3 built (2026-12-24):** Red (Team 1) has warm stone, square towers, red roofs and short bronze cannons on low carriages. Blue (Team 2) has cool grey stone, round towers, pointed blue roofs and long iron cannons on big wheels. Walls match, and are all in `game/src/teams.ts`.
 - The owner's four reference images arrived 2026-12-24. They were used for inspiration only. No castle-defense code was needed for the art. The Castle Kit now supplies only trees, rocks and flags; this replaces the earlier "Castle Kit look" decision for castles and walls.
-- The owner asked how walls work on cliffs: the cliffs are paint, so walls build on them as on grass. Watch whether level walls over a painted cliff look odd.
+- The owner asked how walls work on cliffs: the cliffs are paint, so walls build on them as on grass. The owner then asked for a clear, visible hill instead of cliffs (2026-12-24), so cliffs and rocky ledges were replaced with smooth grassy hills.
 - Not checked: speed on the owner's PC, and how it plays between two people.
 
 **Built 2026-12-23, after the owner's notes from more matches** (design: `docs/superpowers/specs/2026-12-23-two-boards-and-new-look-design.md`):
