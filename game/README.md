@@ -12,7 +12,8 @@ The first version of the real game: two players place cannons, battle for 15 sec
 | `src/game/rebuild.ts`, `src/game/pieces.ts` | Moving, turning and placing the 12 wall pieces |
 | `src/game/rng.ts` | Repeatable random numbers, for the wall pieces |
 | `src/input.ts` | Controllers and keyboard |
-| `src/view.ts`, `src/models.ts` | Drawing (three.js) and the Castle Kit models |
+| `src/view.ts`, `src/models.ts` | Drawing (three.js), and the Castle Kit trees, rocks and flags |
+| `src/teams.ts` | Each side's castles, walls and cannons, built and painted in code |
 | `src/land.ts` | Painting the hilly grass and the river (looks only) |
 | `src/forest.ts` | Random small groups of trees (looks only) |
 | `src/arc.ts` | How high a cannonball is drawn |

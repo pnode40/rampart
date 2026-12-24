@@ -10,7 +10,7 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-The owner tests part 2 (terrain) in `play/rampart.html`. After that: part 3, castles, walls and cannons. The four reference images are still missing. The owner said yes on 2026-12-24 to adapting castle-defense art and sounds with credit (MIT, https://github.com/rupertgermann/castle-defense, commit 24801b3). Its full copyright notice must be in the repo and inside `play/rampart.html`. Another thread is doing the sounds in `game/src/sound.ts`, in its own pull request.
+The owner tests parts 2 and 3 in `play/rampart.html` (pull request 18). All three parts of the upgrade are then built. The owner said yes on 2026-12-24 to adapting castle-defense art and sounds with credit (MIT, https://github.com/rupertgermann/castle-defense, commit 24801b3). Its full copyright notice must be in the repo and inside `play/rampart.html`. Another thread is doing the sounds in `game/src/sound.ts`, in its own pull request.
 
 **Owner's answers after playing (2026-12-24):**
 - Keep the big board with the winding river. The river is fair but adds little yet; making it strategic comes later, and is out of scope now.
@@ -26,8 +26,10 @@ The owner tests part 2 (terrain) in `play/rampart.html`. After that: part 3, cas
 - Claude's calls in part 1, not confirmed: trees are looks only (building on one or hitting it clears it), forests are new every match, and aiming and piece moving run faster (20 squares a second) because squares are smaller. Battle stays 15 s and reload 2.5 s.
 - The owner played part 1 and said "this was perfect" (2026-12-24). Claude reads that as: keep the 15 s battle and trees as decoration.
 - **Part 2 built (2026-12-24):** each castle stands on a raised hill with a cliff and a path to its gate, plus low ledges across the land. All painted in `game/src/land.ts` on flat ground; no rule changed.
+- **Part 3 built (2026-12-24):** Red (Team 1) has warm stone, square towers, red roofs and short bronze cannons on low carriages. Blue (Team 2) has cool grey stone, round towers, pointed blue roofs and long iron cannons on big wheels. Walls match, and are all in `game/src/teams.ts`.
+- The owner's four reference images arrived 2026-12-24. They were used for inspiration only. No castle-defense code was needed for the art. The Castle Kit now supplies only trees, rocks and flags; this replaces the earlier "Castle Kit look" decision for castles and walls.
+- The owner asked how walls work on cliffs: the cliffs are paint, so walls build on them as on grass. Watch whether level walls over a painted cliff look odd.
 - Not checked: speed on the owner's PC, and how it plays between two people.
-- The owner mentioned four reference images; only one screenshot of the current game arrived.
 
 **Built 2026-12-23, after the owner's notes from more matches** (design: `docs/superpowers/specs/2026-12-23-two-boards-and-new-look-design.md`):
 - The owner's notes: the board feels cramped, the outer castles are close and easy to take, shots should fly high like the original (video sent), and the walls look very short.
