@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import config from '../../data/config.json';
-import { Cell, H, RIVER, W, at, isWalledIn, landOf, newBoard, outside, useBoard, type BoardName } from '../../src/game/board';
+import { Cell, H, W, at, isWalledIn, landOf, newBoard, outside, riverAt, sideOf, useBoard, type BoardName } from '../../src/game/board';
 import { STEP, canPlace, newMatch, rulesFor, update, type Intent, type Match } from '../../src/game/match';
-import { heldCells } from '../../src/game/rebuild';
+import { PIECES } from '../../src/game/pieces';
+import { heldCells, startRebuild } from '../../src/game/rebuild';
 import { makeRng } from '../../src/game/rng';
 
 afterEach(() => useBoard('small'));
@@ -21,13 +22,30 @@ function ring(b: ReturnType<typeof newBoard>, x: number, y: number, corners: boo
 }
 
 describe('the big board', () => {
-  it('is 44 by 28, the same for both sides, with 28 walls and 3 castles a side', () => {
+  it('is 44 by 28, the same when turned halfway round, with 28 walls and 3 castles a side', () => {
     useBoard('big');
     const b = newBoard();
-    expect([W, H, b.cells.length, RIVER]).toEqual([44, 28, 1232, [20, 23]]);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) expect(b.cells[at(x, y)]).toBe(b.cells[at(W - 1 - x, y)]);
+    expect([W, H, b.cells.length]).toEqual([44, 28, 1232]);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) expect(b.cells[at(x, y)]).toBe(b.cells[at(W - 1 - x, H - 1 - y)]);
     expect(b.cells.filter(c => c === Cell.WALL).length).toBe(56);
     expect(b.castles.map(c => [c.side, c.home]).sort().join(' ')).toBe('0,false 0,false 0,true 1,false 1,false 1,true');
+  });
+
+  it('has a river 4 wide that bends without a gap, and equal land on both banks', () => {
+    useBoard('big');
+    const b = newBoard(), land = [0, 0];
+    for (let y = 0; y < H; y++) {
+      const [first, last] = riverAt(y);
+      expect(last - first).toBe(3);
+      if (y > 0) expect(Math.abs(first - riverAt(y - 1)[0])).toBeLessThan(2);
+      for (let x = 0; x < W; x++) {
+        const wet = x >= first && x <= last;
+        expect(b.cells[at(x, y)] === Cell.WATER).toBe(wet);
+        if (!wet) land[sideOf(x, y)]++;
+      }
+    }
+    expect(land[0]).toBe(land[1]);
+    expect(new Set(Array.from({ length: H }, (_, y) => riverAt(y)[0])).size).toBeGreaterThan(4);
   });
 
   it('puts the other castles further from home than the small one does', () => {
@@ -69,14 +87,41 @@ describe.each(both)('on the %s board', name => {
     expect(heldCells(m, 0)).toEqual([[a.x, a.y]]);
   });
 
-  it('aims reach every column of the other side and never the river', () => {
+  it('aims reach both edges of the other bank in every row, and never the river', () => {
     useBoard(name);
     const m = newMatch(rules, 1);
     until(m, 'battle');
-    for (const way of [1, -1]) {
-      for (let i = 0; i < 300; i++) update(m, [{ ...idle, ax: way }, { ...idle, ax: way }], rules, STEP);
-      expect(m.players.map(p => Math.floor(p.aimX))).toEqual([landOf(1)[way === 1 ? 1 : 0], landOf(0)[way === 1 ? 1 : 0]]);
+    for (let y = 0; y < H; y++) for (const end of [0, 1] as const) {
+      m.timeLeft = 5;
+      for (const p of m.players) Object.assign(p, { aimX: end ? W - 1 : 0.5, aimY: y + 0.5 });
+      update(m, [idle, idle], rules, STEP);
+      expect(m.players.map(p => Math.floor(p.aimX))).toEqual([landOf(1, y)[end], landOf(0, y)[end]]);
     }
+  });
+
+  it('the cannon marker and every piece slide along the bank and never cross it', () => {
+    useBoard(name);
+    const m = newMatch(rules, 1);
+    const dry = (side: 0 | 1, cells: (readonly [number, number])[]) => cells.every(([x, y]) => y >= 0 && y < H && x >= landOf(side, y)[0] && x <= landOf(side, y)[1]);
+    /** Leans on the river while going down, then up, the whole way. */
+    const lean = (check: () => void) => {
+      for (const dy of [1, -1]) for (let i = 0; i < H + 25; i++) {
+        update(m, [{ ...idle, dx: 1, dy: i > 24 ? dy : 0 }, { ...idle, dx: -1, dy: i > 24 ? dy : 0 }], rules, STEP);
+        check();
+      }
+    };
+    m.timeLeft = 99;
+    lean(() => { for (const p of m.players) expect(dry(p.side, [[p.x, p.y], [p.x + 1, p.y], [p.x, p.y + 1], [p.x + 1, p.y + 1]])).toBe(true); });
+    PIECES.forEach((_, shape) => {
+      for (let turn = 0; turn < 4; turn++) {
+        m.stackedPieces = [shape];
+        startRebuild(m, rules);
+        m.timeLeft = 99;
+        update(m, [0, 1].map(() => idle) as [Intent, Intent], rules, STEP);
+        for (const p of m.players) p.turn = turn;
+        lean(() => { for (const p of m.players) expect(dry(p.side, heldCells(m, p.side)!)).toBe(true); });
+      }
+    });
   });
 
   it('12 whole matches of random play all end, and never break the board', () => {
@@ -93,7 +138,7 @@ describe.each(both)('on the %s board', name => {
         }) as [Intent, Intent], rules, STEP);
       }
       expect(m.phase).toBe('over');
-      for (let y = 0; y < H; y++) for (let x = RIVER[0]; x <= RIVER[1]; x++) expect(m.board.cells[at(x, y)]).toBe(Cell.WATER);
+      for (let y = 0; y < H; y++) for (let x = riverAt(y)[0]; x <= riverAt(y)[1]; x++) expect(m.board.cells[at(x, y)]).toBe(Cell.WATER);
       expect(m.board.cells.filter(c => c === Cell.CASTLE).length).toBe(24);
       expect(m.board.cells.filter(c => c === Cell.CANNON).length).toBe(m.board.cannons.length * 4);
     }

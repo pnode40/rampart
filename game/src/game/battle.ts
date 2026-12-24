@@ -28,9 +28,10 @@ export function updateBattle(match: Match, intents: readonly [Intent, Intent], r
   for (const c of match.board.cannons) c.reload = c.reload - dt < 1e-6 ? 0 : c.reload - dt;
   for (const p of match.players) {
     const { ax, ay, fire } = intents[p.side];
-    const [min, last] = landOf(p.side === 0 ? 1 : 0), max = last + 1, far = rules.aimSquaresPerSecond * dt;
-    p.aimX = Math.min(max - EDGE, Math.max(min, p.aimX + ax * far));
+    const far = rules.aimSquaresPerSecond * dt;
     p.aimY = Math.min(H - EDGE, Math.max(0, p.aimY + ay * far));
+    const [min, last] = landOf(p.side === 0 ? 1 : 0, Math.floor(p.aimY)); // where the river bends, it pushes the aim along
+    p.aimX = Math.min(last + 1 - EDGE, Math.max(min, p.aimX + ax * far));
     if (fire && open) shoot(match, p, rules);
   }
   const flying: Ball[] = [];

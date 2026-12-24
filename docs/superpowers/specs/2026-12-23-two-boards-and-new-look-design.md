@@ -35,6 +35,15 @@ Timers, reload, cannons earned and everything else stay the same.
 
 The owner compared the game with a picture of the original, said it looks different and further away, then chose "flat board like the original" from a mock-up. The camera now has no perspective: every square is the same size, near or far, and the board fills the screen. The tilt stays 53 degrees. This replaces the perspective camera on both boards.
 
+## Smooth land and a winding river (added 2026-12-24)
+
+The owner asked whether the board must look so blocky, then chose "smooth, winding river" from two mock-ups.
+
+- **Both boards:** the ground is one painted picture (`game/src/land.ts`): soft hills, grass, curved banks and a faint line around each square for lining up pieces. The hills are shading, not real slopes. Scorch marks fade into the grass and get darker with each hit.
+- **Big board only:** the river winds. It is 4 squares wide in every row and moves at most 1 square sideways from one row to the next. The board is the same when turned halfway round, not mirrored, so both sides have equal land. The other castles of the two sides are therefore not opposite each other: Red's top castle is near the river and Blue's is near the outer edge.
+- The aim, the cannon marker and the wall pieces follow the bank and cannot cross it.
+- The small board keeps its straight river, so a match there still shows whether the river is what feels different.
+
 ## Not in this change
 
 New features, power-ups, more castles, other maps.

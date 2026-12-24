@@ -16,7 +16,7 @@ Two people, two gamepads, one PC screen. You shoot holes in the other player's w
 
 ## The board
 
-38 squares wide, 22 deep, the same for both sides, mirrored. **(call)**
+This is the small board: 38 squares wide, 22 deep, the same for both sides, mirrored. **(call)** The big board, with its winding river, is in `docs/superpowers/specs/2026-12-23-two-boards-and-new-look-design.md`.
 
 ```
 .................~~~~.................

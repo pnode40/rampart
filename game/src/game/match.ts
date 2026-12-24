@@ -161,7 +161,7 @@ export function checkRound(match: Match, rules: Rules): void {
   const { board } = match, out = outside(board, rules.cornersCountAsClosed);
   const safe: [number, number] = [0, 0], land: [number, number] = [0, 0];
   for (const c of board.castles) if (isWalledIn(out, c.x, c.y)) safe[c.side]++;
-  board.cells.forEach((cell, i) => { if (!out[i] && cell !== Cell.WALL) land[sideOf(i % W)]++; });
+  board.cells.forEach((cell, i) => { if (!out[i] && cell !== Cell.WALL) land[sideOf(i % W, Math.floor(i / W))]++; });
   const most = ([a, b]: [number, number]): Side => (a > b ? 0 : 1);
   let winner: Result['winner'] = null, by: Result['by'] = null;
   if (safe[0] === 0 || safe[1] === 0) { by = 'lost'; winner = safe[0] === safe[1] ? 'draw' : most(safe); }
@@ -177,7 +177,8 @@ export function checkRound(match: Match, rules: Rules): void {
 }
 
 function fits(board: Board, out: Uint8Array, side: Side, x: number, y: number): boolean {
-  if (x < 0 || y < 0 || x > W - 2 || y > H - 2 || sideOf(x) !== side || sideOf(x + 1) !== side) return false;
+  if (x < 0 || y < 0 || x > W - 2 || y > H - 2) return false;
+  if ([y, y + 1].some(row => sideOf(x, row) !== side || sideOf(x + 1, row) !== side)) return false;
   const empty = [at(x, y), at(x + 1, y), at(x, y + 1), at(x + 1, y + 1)].every(i => board.cells[i] === Cell.LAND && !board.burning[i]);
   return empty && isWalledIn(out, x, y);
 }
@@ -214,9 +215,9 @@ export function update(match: Match, intents: readonly [Intent, Intent], rules: 
 function updateCannons(match: Match, intents: readonly [Intent, Intent], rules: Rules, dt: number): void {
   for (const p of match.players) {
     const { dx, dy, fire } = intents[p.side];
-    const [min, last] = landOf(p.side), max = last - 1; // it is 2 squares wide
-    p.x = Math.min(max, Math.max(min, p.x + dx));
     p.y = Math.min(H - 2, Math.max(0, p.y + dy));
+    const [a, b] = [landOf(p.side, p.y), landOf(p.side, p.y + 1)]; // the marker is 2 x 2 squares
+    p.x = Math.min(a[1] - 1, b[1] - 1, Math.max(a[0], b[0], p.x + dx));
     if (!fire || p.left === 0) continue;
     if (!canPlace(match, p.side, p.x, p.y, rules)) { match.events.push({ kind: 'refused', side: p.side }); continue; }
     for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) match.board.cells[at(p.x + a, p.y + b)] = Cell.CANNON;
