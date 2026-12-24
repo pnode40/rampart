@@ -13,6 +13,7 @@ The first version of the real game: two players place cannons, battle for 15 sec
 | `src/game/rng.ts` | Repeatable random numbers, for the wall pieces |
 | `src/input.ts` | Controllers and keyboard |
 | `src/view.ts`, `src/models.ts` | Drawing (three.js) and the Castle Kit models |
+| `src/land.ts` | Painting the hilly grass and the river (looks only) |
 | `src/arc.ts` | How high a cannonball is drawn |
 | `src/effects.ts` | Rubble, smoke and flames |
 | `src/hud.ts`, `index.html` | The words on screen |

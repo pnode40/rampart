@@ -1,5 +1,5 @@
 // The rebuild: moving, turning and placing wall pieces. No browser code.
-import { Cell, H, HOME, W, at, isWalledIn, landOf, outside, type Board, type Side } from './board';
+import { Cell, H, HOME, W, at, inBoard, isWalledIn, landOf, outside, sideOf, type Board, type Side } from './board';
 import { checkRound, countDown, type Intent, type Match, type Player, type Rules } from './match';
 import { PIECES, deal, pieceCells, type Square } from './pieces';
 
@@ -30,15 +30,13 @@ export function heldCells(match: Match, side: Side): Square[] | null {
 
 /** True when every square is empty land on this side and not burning. */
 export function canBuild(board: Board, side: Side, cells: readonly Square[]): boolean {
-  const [min, max] = landOf(side);
-  return cells.every(([x, y]) => x >= min && x <= max && y >= 0 && y < H && board.cells[at(x, y)] === Cell.LAND && !board.burning[at(x, y)]);
+  return cells.every(([x, y]) => inBoard(x, y) && sideOf(x, y) === side && board.cells[at(x, y)] === Cell.LAND && !board.burning[at(x, y)]);
 }
 
 function fitsSomewhere(board: Board, side: Side, shape: number): boolean {
-  const [min, max] = landOf(side);
   for (let turn = 0; turn < 4; turn++) {
     const cells = pieceCells(shape, turn);
-    for (let y = -2; y < H + 2; y++) for (let x = min - 2; x <= max + 2; x++) {
+    for (let y = -2; y < H + 2; y++) for (let x = -2; x < W + 2; x++) {
       if (canBuild(board, side, cells.map(([a, b]) => [a + x, b + y]))) return true;
     }
   }
@@ -60,9 +58,11 @@ function skipUnfit(match: Match, p: Player): void {
 function keepInside(match: Match, p: Player): void {
   const cells = heldCells(match, p.side);
   if (!cells) return;
-  const xs = cells.map(c => c[0]), ys = cells.map(c => c[1]), [min, max] = landOf(p.side);
-  p.x += Math.max(0, min - Math.min(...xs)) - Math.max(0, Math.max(...xs) - max);
-  p.y += Math.max(0, -Math.min(...ys)) - Math.max(0, Math.max(...ys) - (H - 1));
+  const ys = cells.map(c => c[1]), up = Math.max(0, -Math.min(...ys)) - Math.max(0, Math.max(...ys) - (H - 1));
+  p.y += up;
+  // Each square has its own row, and the river may bend between them.
+  const land = cells.map(([x, y]) => [x, ...landOf(p.side, y + up)] as const);
+  p.x += Math.max(0, ...land.map(([x, min]) => min - x)) - Math.max(0, ...land.map(([x, , max]) => x - max));
 }
 
 const safeCastles = (match: Match, side: Side, rules: Rules): number => {

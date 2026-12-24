@@ -5,12 +5,12 @@ Read this first when resuming work on this repo.
 **How to edit this file:** keep one decision or question per line. When two threads change it, keep the lines from both. On 2026-12-23, merges that kept only one side dropped several decisions; they were restored the same day from the git history.
 
 - **Project:** rampart-versus-remake
-- **Updated:** 2026-12-23 UTC
+- **Updated:** 2026-12-24 UTC
 - **Intent:** design a fresh, modern take on Rampart (three.js, in the browser) that keeps the 2D original's simplicity. The design is approved and the first version is built: a full match from start to winner.
 
 ## Next action
 
-The owner plays both boards in `play/rampart.html` and says which one to keep, and whether patching walls on the big board is now too hard. Press X on an Xbox controller, or the B key, on the join screen or after a match to change board.
+The owner plays both boards in `play/rampart.html` and says which one to keep, and whether patching walls on the big board is now too hard, and whether the winding river feels fair to both sides. Press X on an Xbox controller, or the B key, on the join screen or after a match to change board.
 
 **Built 2026-12-23, after the owner's notes from more matches** (design: `docs/superpowers/specs/2026-12-23-two-boards-and-new-look-design.md`):
 - The owner's notes: the board feels cramped, the outer castles are close and easy to take, shots should fly high like the original (video sent), and the walls look very short.
@@ -18,7 +18,11 @@ The owner plays both boards in `play/rampart.html` and says which one to keep, a
 - Both boards have the new look: lower camera, taller walls with battlements, high arcs, a shadow under each ball, a smoke trail, and see-through walls in front of what you are holding.
 - Big board (44 x 28, shown first): outer castles further away, and walls touching at a corner count as open. Small board: the old size and corner rule.
 - Found: an outer castle takes 8 wall squares wherever it stands, or 12 with the stricter corner rule. Distance alone does not make castles harder to take.
-- Not on main yet unless a pull request brought it in. It was built on the branch `claude/quirky-heisenberg-q1mtte`.
+- Merged into main as pull request 15 on 2026-12-24 (UTC).
+- Added 2026-12-24: a flat view with no perspective on both boards, like the original (owner's choice). Built on the branch `claude/quirky-heisenberg-q1mtte`; on main only once its pull request is merged.
+- Added 2026-12-24: smooth hilly grass and water on both boards, and a winding river on the big board. The owner chose "smooth, winding river" from two mock-ups. Same branch as the flat view.
+- The big board is now the same when turned halfway round instead of mirrored, so both sides have equal land. Watch in play: Red's top castle is near the river and Blue's is near the outer edge.
+- The small board keeps the straight river on purpose, to compare.
 - Not checked: how it plays between two people, real controllers with the X button, and speed on the owner's PC.
 
 **Balance:** asked whether rounds 2 and 3 feel survivable or too harsh, the owner said "Feels about right" (2026-12-23). Keep the current numbers. That was on the small board; the big board's corner rule makes patching harder, so ask again. Claude's worry was arithmetic only: 4 cannons can fire about 24 shots at a starting ring of 28 wall squares. If it comes up later, try a longer reload, a shorter battle or a cap on cannons.

@@ -1,10 +1,11 @@
 // Draws the match with three.js. It reads the board and never changes it or decides a rule.
 import * as THREE from 'three';
-import { Cell, H, RIVER, W, at, isWalledIn, outside, sideOf, type Board, type Side } from './game/board';
+import { Cell, H, W, at, isWalledIn, outside, riverAt, sideOf, type Board, type Side } from './game/board';
 import { canPlace, type Ball, type Match, type Rules } from './game/match';
 import { canBuild, heldCells } from './game/rebuild';
 import { ballHeight, ballSize } from './arc';
 import { Effects } from './effects';
+import { makeLand, type Land } from './land';
 import type { Models } from './models';
 
 export const TEAM = ['#5f78f0', '#e8503f'] as const;
@@ -16,7 +17,9 @@ const TILT = 0.92; // how steeply the camera looks down, in radians. Steeper hid
 const CASTLE_TALL = 1.2;
 const RAISED = -0.28; // a loaded barrel points up
 const LOWERED = 0.16; // and an empty one down
-const RIM = 3; // squares of scenery around the board
+const SIDE_ROOM = 1.3; // squares of land that show left and right of the board
+const STANDING = 0.7; // room on the screen for what stands on the top row, in squares
+const AWAY = 100; // how far off the camera is. It changes nothing you see, as long as it clears everything
 const px = (x: number): number => x - W / 2 + 0.5;
 const pz = (y: number): number => y - H / 2 + 0.5;
 
@@ -143,8 +146,22 @@ function makePiece(side: Side): { group: THREE.Group; squares: { block: THREE.Me
   return { group, squares };
 }
 
-const grass = paint('#fff', { roughness: 1 }); // each square has its own colour
-const rim = paint('#47653f', { roughness: 1 });
+const floor = paint('#fff', { roughness: 1 }); // each square has its own colour
+/** Burnt ground: dark in the middle, fading out, so it blends into the grass. Each hit lays one more on top. */
+function makeScorch(): THREE.MeshBasicMaterial {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const pen = canvas.getContext('2d')!, fade = pen.createRadialGradient(32, 32, 6, 32, 32, 32);
+  fade.addColorStop(0, 'rgba(38, 30, 24, 0.36)');
+  fade.addColorStop(0.6, 'rgba(38, 30, 24, 0.24)');
+  fade.addColorStop(1, 'rgba(38, 30, 24, 0)');
+  pen.fillStyle = fade;
+  pen.fillRect(0, 0, 64, 64);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+}
+const scorchShape = new THREE.PlaneGeometry(1.35, 1.35).rotateX(-Math.PI / 2);
 const benched = paint('#8b8f98'); // a cannon that sits out
 
 const ballShape = new THREE.SphereGeometry(0.34, 14, 10);
@@ -155,10 +172,15 @@ const spotShape = new THREE.CircleGeometry(0.42, 18).rotateX(-Math.PI / 2);
 export class View {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(26, 1, 1, 400);
+  /** A flat view, like the original: every square is the same size, near or far. */
+  private camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 300);
   /** Everything that depends on which board is played: made again for each match. */
   private field = new THREE.Group();
+  private land: Land | null = null;
+  /** Coloured floor on walled-in land. */
   private ground!: THREE.InstancedMesh;
+  private scorch!: THREE.InstancedMesh;
+  private scorched = makeScorch();
   private teeth!: THREE.InstancedMesh;
   private walls = new THREE.Group();
   private cannons = new THREE.Group();
@@ -182,7 +204,7 @@ export class View {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
-    this.scene.background = new THREE.Color('#2b6a80');
+    this.scene.background = new THREE.Color('#3f5a33');
     this.scene.add(new THREE.HemisphereLight('#d6e6ff', '#5b5040', 1.9));
     const sun = new THREE.DirectionalLight('#fff0d4', 2.6);
     sun.position.set(-10, 26, 12);
@@ -194,10 +216,6 @@ export class View {
     this.balls.frustumCulled = this.spots.frustumCulled = false;
     this.scene.add(sun, this.field, this.walls, this.cannons, this.balls, this.spots, this.effects.group, ...this.markers.map(m => m.group), ...this.pieces.map(p => p.group), ...this.aims.flatMap(a => [a.ring, a.square]));
 
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(200, 140).rotateX(-Math.PI / 2), paint('#2b6a80', { roughness: 0.6 }));
-    water.position.y = -0.42;
-    water.receiveShadow = true;
-    this.scene.add(water);
     this.start(rules);
   }
 
@@ -208,59 +226,55 @@ export class View {
     this.effects.clear();
     this.flags = [];
     this.ground?.dispose();
+    this.scorch?.dispose();
+    this.land?.dispose();
     this.teeth?.dispose();
     this.field.clear();
-    this.ground = new THREE.InstancedMesh(box, grass, W * H);
+    this.ground = new THREE.InstancedMesh(box, floor, W * H);
     this.ground.receiveShadow = true;
+    this.ground.frustumCulled = false;
+    this.scorch = new THREE.InstancedMesh(scorchShape, this.scorched, W * H * this.rules.hitsToFire);
+    this.scorch.frustumCulled = false;
+    this.scorch.count = 0;
+    this.land = makeLand(this.renderer);
     this.teeth = new THREE.InstancedMesh(box, merlon, W * H * 8);
     this.teeth.castShadow = this.teeth.receiveShadow = true;
     this.teeth.frustumCulled = false;
     this.teeth.count = 0;
-    this.field.add(this.ground, this.teeth);
+    this.field.add(this.land.mesh, this.ground, this.scorch, this.teeth);
     this.addScenery();
     this.fit(...this.size);
   }
 
-  /** A darker rim of land with trees and rocks. Nothing can be built there. */
+  /** Trees and rocks around the board, where nothing can be built. */
   private addScenery(): void {
-    const half = RIVER[0], middle = W / 2 - half / 2;
-    for (const s of [-1, 1]) {
-      const slab = add(this.field, box, rim, s * (middle + RIM / 2), -0.6, 0);
-      slab.scale.set(half + RIM, 1, H + RIM * 2);
-      slab.castShadow = false;
-    }
     const kinds = ['treeLarge', 'treeSmall', 'treeLarge', 'rocksSmall', 'treeSmall', 'rocksLarge'] as const;
     const spots: [number, number][] = [];
-    for (let x = -2; x < half; x += 3) spots.push([x, -2.2 + (x % 2) * 0.5]);
-    for (let y = 1; y < H + 1; y += 3) spots.push([-2.2 + (y % 2) * 0.6, y]);
+    for (let x = 1; x < riverAt(0)[0] - 1; x += 3) spots.push([x, -4.6]); // only a tall window shows these
+    for (let y = 1; y < H + 1; y += 3) spots.push([-1.25, y]);
     spots.forEach(([x, y], i) => {
       for (const flip of [x, W - 1 - x]) {
         const plant = this.models.make(kinds[i % kinds.length], 'nature');
-        plant.position.set(px(flip), -0.1, pz(y));
+        plant.position.set(px(flip), 0, pz(y));
         plant.rotation.y = i * 1.3;
         this.field.add(plant);
       }
     });
   }
 
-  /** Backs the camera off until the whole board just fits, centred in the space given. */
+  /** Zooms so the whole board just fits, with a narrow rim of scenery around it. */
   fit(width: number, height: number): void {
     this.size = [width, height];
     this.renderer.setSize(width, height, false);
-    this.camera.aspect = width / height;
+    // The tilt squeezes the board's depth; what stands on the top row needs a little more room.
+    const wide = W + SIDE_ROOM * 2, tall = (H + 1) * Math.sin(TILT) + STANDING;
+    const pixels = Math.min(width / wide, height / tall), halfWide = width / pixels / 2, halfTall = height / pixels / 2;
+    Object.assign(this.camera, { left: -halfWide, right: halfWide, top: halfTall, bottom: -halfTall });
     this.camera.updateProjectionMatrix();
-    const corners = [-1, 1].flatMap(sx => [-1, 1].map(sz => new THREE.Vector3(sx * (W / 2 + 0.8), 0, sz * (H / 2 + 0.8))));
-    let look = 0;
-    for (let away = 30; away < 300; away += 0.5) {
-      this.camera.position.set(0, Math.sin(TILT) * away, look + Math.cos(TILT) * away);
-      this.camera.lookAt(0, 0, look);
-      this.camera.updateMatrixWorld();
-      const seen = corners.map(c => c.clone().project(this.camera));
-      const ys = seen.map(p => p.y), low = Math.min(...ys), high = Math.max(...ys);
-      if (seen.every(p => Math.abs(p.x) < 0.99) && low > -0.98 && high < 0.98) break;
-      look -= ((low + high) / 2) * away * 0.2; // nudge until the board is centred
-    }
-    this.home.copy(this.camera.position);
+    const up = STANDING / 2 / Math.cos(TILT);
+    this.home.set(0, up + Math.sin(TILT) * AWAY, Math.cos(TILT) * AWAY);
+    this.camera.position.copy(this.home);
+    this.camera.lookAt(0, up, 0);
   }
 
   /** Shows what happened in one step of the rules. */
@@ -293,18 +307,23 @@ export class View {
     this.drawn = now;
     const out = outside(board, this.rules.cornersCountAsClosed);
     const spot = new THREE.Matrix4();
+    let tiles = 0, burns = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = at(x, y), water = board.cells[i] === Cell.WATER;
-      spot.makeScale(water ? 0.0001 : 1, 1, 1).setPosition(px(x), water ? -9 : -0.5, pz(y));
-      const color = new THREE.Color('#6f8f58');
-      if (!out[i] && board.cells[i] !== Cell.WALL) color.set(SAFE_LAND[sideOf(x)]);
-      // Each hit scorches the ground a little, so a coming fire can be seen.
-      if (board.hits[i]) color.lerp(new THREE.Color('#2f2a26'), Math.min(0.85, 0.17 * board.hits[i]));
-      this.ground.setMatrixAt(i, spot);
-      this.ground.setColorAt(i, color.offsetHSL(0, 0, (x + y) % 2 ? 0.014 : -0.014));
+      const i = at(x, y);
+      if (!out[i] && board.cells[i] !== Cell.WALL && board.cells[i] !== Cell.WATER) {
+        this.ground.setMatrixAt(tiles, spot.makeTranslation(px(x), -0.485, pz(y)));
+        this.ground.setColorAt(tiles++, new THREE.Color(SAFE_LAND[sideOf(x, y)]).offsetHSL(0, 0, (x + y) % 2 ? 0.014 : -0.014));
+      }
+      // Each hit scorches the ground a little more, so a coming fire can be seen.
+      for (let n = 0; n < Math.min(board.hits[i], this.rules.hitsToFire); n++) {
+        this.scorch.setMatrixAt(burns++, spot.makeTranslation(px(x), 0.03 + n * 0.002, pz(y)));
+      }
     }
+    this.ground.count = tiles;
+    this.scorch.count = burns;
+    this.scorch.instanceMatrix.needsUpdate = true;
     this.ground.instanceMatrix.needsUpdate = true;
-    this.ground.instanceColor!.needsUpdate = true;
+    if (this.ground.instanceColor) this.ground.instanceColor.needsUpdate = true;
 
     this.drawWalls(board);
     if (this.flags.length === 0) this.drawCastles(board);
@@ -331,7 +350,7 @@ export class View {
       if (count === 2 && n && s) piece = 'wall';
       else if (count === 2 && e && w) { piece = 'wall'; turn = Math.PI / 2; }
       else if (count === 2) { piece = 'corner'; turn = s && w ? 0 : s && e ? Math.PI / 2 : n && e ? Math.PI : -Math.PI / 2; }
-      const clear = faded.has(String(at(x, y))), part = this.models.make(piece, sideOf(x), clear);
+      const clear = faded.has(String(at(x, y))), part = this.models.make(piece, sideOf(x, y), clear);
       part.position.set(px(x), 0, pz(y));
       part.rotation.y = turn;
       part.scale.y = WALL_HEIGHT;

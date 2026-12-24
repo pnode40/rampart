@@ -96,7 +96,7 @@ describe('building', () => {
   it('never sticks out over the river or the edge, also when turned there', () => {
     const m = rebuild('I4', 'MONO1');
     const inside = () => m.players.every(p => heldCells(m, p.side)!.every(([x, y]) => y >= 0 && y < H && x >= 0 && x < W
-      && sideOf(x) === p.side && (x < 17 || x > 20)));
+      && sideOf(x, y) === p.side && (x < 17 || x > 20)));
     for (const [dx, dy] of [[1, 1], [-1, -1], [1, -1], [-1, 1]]) {
       for (let i = 0; i < 40; i++) { step(m, { ...idle, dx, dy }, { ...idle, dx, dy }); expect(inside()).toBe(true); }
       for (let t = 0; t < 5; t++) { step(m, { ...idle, turn: 1 }, { ...idle, turn: -1 }); expect(inside()).toBe(true); }
