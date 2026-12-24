@@ -1,5 +1,6 @@
 // Rubble, dust and flames. Decoration only: nothing here changes the match.
 import * as THREE from 'three';
+import { STONE } from './teams';
 
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; life: number; full: number; spin: number }
 
@@ -55,7 +56,7 @@ class Cubes {
   }
 }
 
-const STONE = ['#c3c9e6', '#9aa0b8', '#7d8298', '#b2b9d8'].map(c => new THREE.Color(c));
+const RUBBLE = STONE.map(shades => shades.map(c => new THREE.Color(c)));
 const EARTH = ['#6d5b45', '#83705a', '#57683f'].map(c => new THREE.Color(c));
 const SMOKE = ['#e9ecf2', '#c9ced8', '#aab0bc'].map(c => new THREE.Color(c));
 const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
@@ -106,7 +107,7 @@ export class Effects {
 
   muzzle(x: number, y: number, z: number): void { this.puff(x, y, z, 9, SMOKE, 1.6, 0.5); }
   wall(x: number, z: number, way: number): void {
-    this.chunks(x, z, way, 14, STONE, 0.32);
+    this.chunks(x, z, way, 14, RUBBLE[way > 0 ? 1 : 0], 0.32);
     this.puff(x, 0.5, z, 12, SMOKE, 2.4, 0.6);
     if (!this.calm) this.shake = 0.22;
   }

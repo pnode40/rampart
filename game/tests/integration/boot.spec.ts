@@ -52,7 +52,17 @@ const state = (page: Page) => page.evaluate(() => window.game!.state) as Promise
 async function joinTwoPads(page: Page): Promise<void> {
   await pad(page, 0, []); await pad(page, 1, []);
   await pad(page, 0, [0]); await pad(page, 1, [0]);
+  expect(await scene(page)).toBe('choose');
+  await pad(page, 0, []); await pad(page, 1, []);
+  await pad(page, 0, [0]); await pad(page, 1, [0]);
   expect(await scene(page)).toBe('play');
+}
+/** Both sides join on the keyboard and keep the walls they are shown. */
+async function joinTwoKeys(page: Page): Promise<void> {
+  for (const next of ['choose', 'play']) {
+    await key(page, 'Space'); await key(page, 'Enter');
+    expect(await scene(page)).toBe(next);
+  }
 }
 
 test('boots to the join screen with no errors and nothing fetched @boot', async ({ page }) => {
@@ -97,7 +107,7 @@ test('the join screen shows what each controller sends, and fits a narrow window
 
 test('one keyboard plays a whole round: place, battle, then round 2', async ({ page }) => {
   await open(page);
-  await key(page, 'Space'); await key(page, 'Enter');
+  await joinTwoKeys(page);
   for (const [move, fire] of [['KeyD', 'Space'], ['ArrowLeft', 'Enter']]) {
     await key(page, fire);
     await key(page, move); await steps(page, 2); await key(page, move);
@@ -114,7 +124,7 @@ test('one keyboard plays a whole round: place, battle, then round 2', async ({ p
   await key(page, 'Space'); await key(page, 'Space'); await key(page, 'Enter');
   expect((await state(page)).balls.length).toBe(3);
   await expect(page.locator('#side0 .left')).toHaveText('0');
-  await steps(page, 120);
+  await steps(page, 240);
   expect((await state(page)).players.map(p => p.broken)).toEqual([1, 1]);
   await expect(page.locator('#side1 .castles')).toHaveText('0');
 
@@ -145,43 +155,42 @@ test('one keyboard plays a whole round: place, battle, then round 2', async ({ p
   expect([next.round, next.phase, next.players[0].left, next.board.cannons.length]).toEqual([2, 'cannons', 2, 4]);
 });
 
-test('starts on the big board, and X or B changes the board before and after a match', async ({ page }) => {
+test('plays on the 72 by 48 board, where a missing corner keeps the walls closed', async ({ page }) => {
   await open(page, 'manual=1');
-  const size = async () => (await state(page)).board.cells.length;
-  expect(await size()).toBe(44 * 28);
-  await expect(page.getByText('Big board')).toBeVisible();
-  await pad(page, 0, [2]); await pad(page, 0, []);
-  expect([await scene(page), await size()]).toEqual(['join', 38 * 22]);
-  await expect(page.getByText('Small board')).toBeVisible();
-  await key(page, 'KeyB');
-  expect(await size()).toBe(44 * 28);
-
-  await key(page, 'Space'); await key(page, 'Enter');
-  await key(page, 'KeyB'); // not during a match
-  expect([await scene(page), await size()]).toEqual(['play', 44 * 28]);
-  await until(page, 'battle');
-  await page.evaluate(() => { (window.game!.state as Match).board.cells[13 * 44 + 6] = 0; }); // a hole in Blue's wall
-  await until(page, 'rebuild');
-  await expect(page.getByText('Fill the corners too')).toBeVisible();
+  expect((await state(page)).board.cells.length).toBe(72 * 48);
+  await joinTwoKeys(page);
+  const knock = (x: number, y: number) => page.evaluate(i => { (window.game!.state as Match).board.cells[i] = 0; window.game!.step(); }, y * 72 + x);
+  await knock(14, 20); // the corner
+  await expect(page.locator('#side0 .castles')).toHaveText('1');
+  await knock(17, 20);
+  await expect(page.locator('#side0 .castles')).toHaveText('0');
   await until(page, 'over');
-  await steps(page, 60);
-  await expect(page.getByText('for the small board')).toBeVisible();
-  await key(page, 'KeyB');
-  const next = await state(page);
-  expect([next.board.cells.length, next.phase, next.round, next.players[0].left]).toEqual([38 * 22, 'cannons', 1, 2]);
+  await expect(page.getByRole('heading', { name: 'Red wins!' })).toBeVisible();
 });
 
-test('on the big board a missing corner opens the walls', async ({ page }) => {
+test('each side chooses its walls and towers, and they are the ones played', async ({ page }) => {
   await open(page, 'manual=1');
   await key(page, 'Space'); await key(page, 'Enter');
-  await expect(page.locator('#side0 .castles')).toHaveText('1');
-  await page.evaluate(() => { (window.game!.state as Match).board.cells[10 * 44 + 6] = 0; window.game!.step(); });
-  await expect(page.locator('#side0 .castles')).toHaveText('0');
+  await expect(page.getByRole('heading', { name: 'Choose your walls' })).toBeVisible();
+  const tap = async (code: string) => { await key(page, code); await steps(page, 12); };
+  await tap('KeyD'); await tap('ArrowLeft'); await tap('ArrowDown');
+  await expect(page.locator('.seat.s0')).toContainText('Cross. Most towers, tightest inside. Pointed towers. Still choosing');
+  await expect(page.locator('.seat.s1')).toContainText('Tall. Longest front, thin from front to back. Pointed towers.');
+  await key(page, 'Space');
+  await expect(page.locator('.seat.s0')).toContainText('Locked in');
+  await tap('KeyD'); // changing the walls takes the choice back
+  await key(page, 'Enter');
+  expect(await scene(page)).toBe('choose');
+  await tap('KeyA'); await key(page, 'Space');
+  expect(await scene(page)).toBe('play');
+  const m = await state(page);
+  expect([m.shapes, m.round, m.phase]).toEqual([['cross', 'tall'], 1, 'cannons']);
+  for (const side of [0, 1]) await expect(page.locator(`#side${side} .castles`)).toHaveText('1');
 });
 
 test('a side that does not rebuild loses, and a press starts a new match', async ({ page }) => {
   await open(page);
-  await key(page, 'Space'); await key(page, 'Enter');
+  await joinTwoKeys(page);
   await key(page, 'Space'); await until(page, 'battle');
   await key(page, 'Space');
   await until(page, 'check');
@@ -192,6 +201,8 @@ test('a side that does not rebuild loses, and a press starts a new match', async
   expect((await state(page)).phase).toBe('over');
   await steps(page, 60);
   await key(page, 'Enter');
+  expect(await scene(page)).toBe('choose');
+  await key(page, 'Space'); await key(page, 'Enter');
   const again = await state(page);
   expect([again.phase, again.round, again.board.cannons.length, again.result]).toEqual(['cannons', 1, 0, null]);
   await expect(page.locator('#side1 .castles')).toHaveText('1');
@@ -235,6 +246,9 @@ test('losing focus pauses and drops what was held', async ({ page }) => {
 
 test('runs by itself with real key presses', async ({ page }) => {
   await open(page, 'board=small');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => scene(page)).toBe('choose');
   await page.keyboard.press('Space');
   await page.keyboard.press('Enter');
   await expect.poll(() => scene(page)).toBe('play');

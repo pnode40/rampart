@@ -6,14 +6,17 @@ The first version of the real game: two players place cannons, battle for 15 sec
 
 | File or folder | What it is |
 |---|---|
-| `src/game/board.ts` | The two boards (big and small) and the walled-in rule |
+| `src/game/board.ts` | The board and the walled-in rule. A small second board is kept for the tests |
+| `src/game/shapes.ts` | The starting walls players choose from, drawn as text, and where corner towers stand |
 | `src/game/match.ts` | Rounds and phases, cannons earned, and who wins |
 | `src/game/battle.ts` | Aiming, firing, breaking walls and starting fires |
 | `src/game/rebuild.ts`, `src/game/pieces.ts` | Moving, turning and placing the 12 wall pieces |
 | `src/game/rng.ts` | Repeatable random numbers, for the wall pieces |
 | `src/input.ts` | Controllers and keyboard |
-| `src/view.ts`, `src/models.ts` | Drawing (three.js) and the Castle Kit models |
+| `src/view.ts`, `src/models.ts` | Drawing (three.js), and the Castle Kit trees, rocks and flags |
+| `src/teams.ts` | Each side's castles, walls and cannons, built and painted in code |
 | `src/land.ts` | Painting the hilly grass and the river (looks only) |
+| `src/forest.ts` | Random small groups of trees (looks only) |
 | `src/arc.ts` | How high a cannonball is drawn |
 | `src/effects.ts` | Rubble, smoke and flames |
 | `src/hud.ts`, `index.html` | The words on screen |
@@ -21,7 +24,7 @@ The first version of the real game: two players place cannons, battle for 15 sec
 | `src/soundbank.ts` | The big sounds (cannon, walls, horn, drums, victory), adapted from castle-defense |
 | `src/main.ts` | Joining, pausing and the game loop |
 | `src/hook.ts` | Lets the tests drive the game |
-| `data/config.json` | Every number to tune, such as the timer. `cornersCountAsClosed` is the corner switch for the small board, `bigBoardCornersCountAsClosed` for the big one |
+| `data/config.json` | Every number to tune, such as the timer. `cornersCountAsClosed` decides whether walls touching only at a corner count as closed |
 | `tests/` | `unit/` tests the rules and input; `integration/` plays the built page in a browser |
 
 Nothing in `src/game/` may use the browser, so the rules can be tested on their own.
