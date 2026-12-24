@@ -5,7 +5,7 @@ Read this first when resuming work on this repo.
 **How to edit this file:** keep one decision or question per line. When two threads change it, keep the lines from both. On 2026-12-23, merges that kept only one side dropped several decisions; they were restored the same day from the git history.
 
 - **Project:** rampart-versus-remake
-- **Updated:** 2026-12-23 UTC
+- **Updated:** 2026-12-24 UTC
 - **Intent:** design a fresh, modern take on Rampart (three.js, in the browser) that keeps the 2D original's simplicity. The design is approved and the first version is built: a full match from start to winner.
 
 ## Next action
@@ -18,7 +18,9 @@ The owner plays both boards in `play/rampart.html` and says which one to keep, a
 - Both boards have the new look: lower camera, taller walls with battlements, high arcs, a shadow under each ball, a smoke trail, and see-through walls in front of what you are holding.
 - Big board (44 x 28, shown first): outer castles further away, and walls touching at a corner count as open. Small board: the old size and corner rule.
 - Found: an outer castle takes 8 wall squares wherever it stands, or 12 with the stricter corner rule. Distance alone does not make castles harder to take.
-- Not on main yet unless a pull request brought it in. It was built on the branch `claude/quirky-heisenberg-q1mtte`.
+- Merged into main as pull request 15 on 2026-12-24 (UTC).
+- Added 2026-12-24: a flat view with no perspective on both boards, like the original (owner's choice). Built on the branch `claude/quirky-heisenberg-q1mtte`; on main only once its pull request is merged.
+- Open: the owner asked whether now is a good time for a winding river and hilly ground. Claude's advice: hilly grass now, because it is only paint; the river after play-testing the big board, because it changes the land. Claude's mock-up turned one half of the board around to make the other, so both sides get equal land. Waiting for the owner's answer.
 - Not checked: how it plays between two people, real controllers with the X button, and speed on the owner's PC.
 
 **Balance:** asked whether rounds 2 and 3 feel survivable or too harsh, the owner said "Feels about right" (2026-12-23). Keep the current numbers. That was on the small board; the big board's corner rule makes patching harder, so ask again. Claude's worry was arithmetic only: 4 cannons can fire about 24 shots at a starting ring of 28 wall squares. If it comes up later, try a longer reload, a shorter battle or a cap on cannons.

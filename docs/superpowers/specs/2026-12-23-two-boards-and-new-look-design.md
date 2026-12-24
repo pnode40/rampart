@@ -31,6 +31,10 @@ Press X on a controller, or B on the keyboard, to change board. **(call)**
 
 Timers, reload, cannons earned and everything else stay the same.
 
+## Flat view (added 2026-12-24)
+
+The owner compared the game with a picture of the original, said it looks different and further away, then chose "flat board like the original" from a mock-up. The camera now has no perspective: every square is the same size, near or far, and the board fills the screen. The tilt stays 53 degrees. This replaces the perspective camera on both boards.
+
 ## Not in this change
 
 New features, power-ups, more castles, other maps.

@@ -16,7 +16,10 @@ const TILT = 0.92; // how steeply the camera looks down, in radians. Steeper hid
 const CASTLE_TALL = 1.2;
 const RAISED = -0.28; // a loaded barrel points up
 const LOWERED = 0.16; // and an empty one down
-const RIM = 3; // squares of scenery around the board
+const RIM = 12; // squares of land around the board, enough for a window of any shape
+const SIDE_ROOM = 1.3; // squares of it that show left and right
+const STANDING = 0.7; // room on the screen for what stands on the top row, in squares
+const AWAY = 100; // how far off the camera is. It changes nothing you see, as long as it clears everything
 const px = (x: number): number => x - W / 2 + 0.5;
 const pz = (y: number): number => y - H / 2 + 0.5;
 
@@ -155,7 +158,8 @@ const spotShape = new THREE.CircleGeometry(0.42, 18).rotateX(-Math.PI / 2);
 export class View {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(26, 1, 1, 400);
+  /** A flat view, like the original: every square is the same size, near or far. */
+  private camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 300);
   /** Everything that depends on which board is played: made again for each match. */
   private field = new THREE.Group();
   private ground!: THREE.InstancedMesh;
@@ -231,8 +235,8 @@ export class View {
     }
     const kinds = ['treeLarge', 'treeSmall', 'treeLarge', 'rocksSmall', 'treeSmall', 'rocksLarge'] as const;
     const spots: [number, number][] = [];
-    for (let x = -2; x < half; x += 3) spots.push([x, -2.2 + (x % 2) * 0.5]);
-    for (let y = 1; y < H + 1; y += 3) spots.push([-2.2 + (y % 2) * 0.6, y]);
+    for (let x = 1; x < half; x += 3) spots.push([x, -4.6]); // only a tall window shows these
+    for (let y = 1; y < H + 1; y += 3) spots.push([-1.25, y]);
     spots.forEach(([x, y], i) => {
       for (const flip of [x, W - 1 - x]) {
         const plant = this.models.make(kinds[i % kinds.length], 'nature');
@@ -243,24 +247,19 @@ export class View {
     });
   }
 
-  /** Backs the camera off until the whole board just fits, centred in the space given. */
+  /** Zooms so the whole board just fits, with a narrow rim of scenery around it. */
   fit(width: number, height: number): void {
     this.size = [width, height];
     this.renderer.setSize(width, height, false);
-    this.camera.aspect = width / height;
+    // The tilt squeezes the board's depth; what stands on the top row needs a little more room.
+    const wide = W + SIDE_ROOM * 2, tall = (H + 1) * Math.sin(TILT) + STANDING;
+    const pixels = Math.min(width / wide, height / tall), halfWide = width / pixels / 2, halfTall = height / pixels / 2;
+    Object.assign(this.camera, { left: -halfWide, right: halfWide, top: halfTall, bottom: -halfTall });
     this.camera.updateProjectionMatrix();
-    const corners = [-1, 1].flatMap(sx => [-1, 1].map(sz => new THREE.Vector3(sx * (W / 2 + 0.8), 0, sz * (H / 2 + 0.8))));
-    let look = 0;
-    for (let away = 30; away < 300; away += 0.5) {
-      this.camera.position.set(0, Math.sin(TILT) * away, look + Math.cos(TILT) * away);
-      this.camera.lookAt(0, 0, look);
-      this.camera.updateMatrixWorld();
-      const seen = corners.map(c => c.clone().project(this.camera));
-      const ys = seen.map(p => p.y), low = Math.min(...ys), high = Math.max(...ys);
-      if (seen.every(p => Math.abs(p.x) < 0.99) && low > -0.98 && high < 0.98) break;
-      look -= ((low + high) / 2) * away * 0.2; // nudge until the board is centred
-    }
-    this.home.copy(this.camera.position);
+    const up = STANDING / 2 / Math.cos(TILT);
+    this.home.set(0, up + Math.sin(TILT) * AWAY, Math.cos(TILT) * AWAY);
+    this.camera.position.copy(this.home);
+    this.camera.lookAt(0, up, 0);
   }
 
   /** Shows what happened in one step of the rules. */
