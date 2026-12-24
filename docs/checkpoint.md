@@ -10,7 +10,18 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-The owner plays both boards in `play/rampart.html` and says which one to keep, and whether patching walls on the big board is now too hard, and whether the winding river feels fair to both sides. Press X on an Xbox controller, or the B key, on the join screen or after a match to change board.
+The owner approves the plan for the board and art upgrade and picks the board size (asked 2026-12-24). Nothing in the game has been edited for it yet.
+
+**Owner's answers after playing (2026-12-24):**
+- Keep the big board with the winding river. The river is fair but adds little yet; making it strategic comes later, and is out of scope now.
+- Closing the corners fully was harder than expected: go back to the original design. Claude reads that as this game's first rule, where walls touching at a corner count as closed. (The arcade original is stricter.)
+
+**Upgrade the owner asked for, in this order, stopping after each to test:**
+1. Board and cannonballs: 5 more columns on each side and 10 more rows top and bottom, castles spread out, all on one screen; 2 more seconds of flight, a higher arc and a ground shadow.
+2. Terrain: hilly land with each castle on a raised hill, visual only.
+3. Castles, walls and cannons: Team 1 warm stone, red roofs, square towers, bronze cannons. Team 2 cool gray stone, blue pointed roofs, round towers, dark iron cannons. Different by shape, not only colour. Original pixel-style art made in code.
+- The brief's 48x30 is the old prototype's size; the current board is 44x28. Mock-ups at 1920x1080: 54x48 makes squares about 39% smaller and leaves wide empty sides; 54x36 fills the screen with squares about 19% smaller. Claude recommends 54x36.
+- The owner mentioned four reference images; only one screenshot of the current game arrived.
 
 **Built 2026-12-23, after the owner's notes from more matches** (design: `docs/superpowers/specs/2026-12-23-two-boards-and-new-look-design.md`):
 - The owner's notes: the board feels cramped, the outer castles are close and easy to take, shots should fly high like the original (video sent), and the walls look very short.
