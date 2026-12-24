@@ -52,6 +52,33 @@ describe('joining', () => {
   });
 });
 
+describe('playing alone', () => {
+  const alone = (i: Input, pads: (Pad | null)[]) => { i.poll(pads); return i.playAlone(); };
+  it('seats a controller on the left and the computer on the right with one press of the top button', () => {
+    const i = input();
+    expect(alone(i, [pad(0, [3])])).toBe(true);
+    expect(i.slots).toEqual([{ kind: 'pad', index: 0 }, { kind: 'computer' }]);
+    expect(act(i, [pad(0)])[1]).toEqual({ dx: 0, dy: 0, ax: 0, ay: 0, turn: 0, fire: false });
+  });
+  it('also works with C, and after joining, and gives the computer the free side', () => {
+    const i = input();
+    i.keyDown('KeyC');
+    expect(alone(i, [])).toBe(true);
+    expect(i.slots).toEqual([{ kind: 'keys' }, { kind: 'computer' }]);
+    const right = input();
+    right.keyDown('Enter'); joins(right, []); right.keyDown('KeyC');
+    expect(alone(right, [])).toBe(true);
+    expect(right.slots).toEqual([{ kind: 'computer' }, { kind: 'keys' }]);
+  });
+  it('ignores the top button of a controller that has not joined, and a full game', () => {
+    const i = input();
+    joins(i, [pad(0, [0]), pad(1)]);
+    expect(alone(i, [pad(0), pad(1, [3])])).toBe(false);
+    joins(i, [pad(0), pad(1, [0])]);
+    expect(alone(i, [pad(0, [3]), pad(1)])).toBe(false);
+  });
+});
+
 describe('playing', () => {
   const joined = () => { const i = input(); joins(i, [pad(0, [0])]); joins(i, [pad(0, [0]), pad(1, [0])]); return i; };
 
