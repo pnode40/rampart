@@ -16,7 +16,7 @@ export type Slot = { kind: 'pad'; index: number } | { kind: 'keys' } | null;
 
 export interface InputConfig { stickDeadzone: number; holdDelaySeconds: number; holdRepeatSeconds: number }
 
-const FIRE = 0, SWITCH = 2, TURN_LEFT = 4, TURN_RIGHT = 5, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15; // the standard layout
+const FIRE = 0, TURN_LEFT = 4, TURN_RIGHT = 5, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15; // the standard layout
 const KEYS = [
   { left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS', fire: 'Space', turnLeft: 'KeyQ', turnRight: 'KeyE' },
   { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', fire: 'Enter', turnLeft: 'Comma', turnRight: 'Period' },
@@ -176,11 +176,6 @@ export class Input {
   /** True for one step when Start or Esc goes down. */
   pausePressed(): boolean {
     return this.hits.has('Escape') || [...this.padHits.values()].some(h => h.has(START));
-  }
-
-  /** True for one step when X on any controller or B on the keyboard goes down: change the board. */
-  switchPressed(): boolean {
-    return this.hits.has('KeyB') || [...this.padHits.values()].some(h => h.has(SWITCH));
   }
 
   pressed(code: string): boolean { return this.hits.has(code); }

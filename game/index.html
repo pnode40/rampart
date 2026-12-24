@@ -64,6 +64,8 @@ THE SOFTWARE.
 
   #message { position: fixed; left: 50%; top: 54%; transform: translate(-50%, -50%); width: min(620px, 92vw);
     padding: 26px 32px 24px; background: var(--ink); border-radius: 6px; text-align: center; box-shadow: 0 12px 50px #0008; }
+  #message.choose { width: min(620px, max(37vw, 420px)); padding: 18px 20px; }
+  .choose .seat { padding: 10px 8px; white-space: pre-line; }
   #message h1 { margin: 0 0 14px; font-size: 38px; line-height: 1.1; }
   #message p { margin: 10px 0 0; text-wrap: balance; }
   #message .note { color: var(--dim); font-size: 16px; }
@@ -73,6 +75,10 @@ THE SOFTWARE.
   .seat.s1 { border-color: var(--red); }
   .seat b, .seat span { display: block; }
   .seat b { font-size: 22px; }
+  .seat svg { width: 110px; height: 110px; margin-top: 10px; }
+  .seat .wall { fill: #d5daf2; }
+  .s0 .keep { fill: var(--blue); }
+  .s1 .keep { fill: var(--red); }
 
   @media (max-width: 900px) { .stat { font-size: 13px; } .stat b { font-size: 20px; } .side h2 { font-size: 20px; } #bar { grid-template-columns: 1fr 96px 1fr; } }
   @media (max-width: 760px) { .side { gap: 12px; padding: 0 10px; } .stat { flex-direction: column-reverse; align-items: center; gap: 0; } .stat b { line-height: 1.1; } .stat svg { width: 28px; height: 28px; margin: -2px 0; } }
