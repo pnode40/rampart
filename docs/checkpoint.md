@@ -10,7 +10,7 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-The owner tests parts 2 and 3 in `play/rampart.html` (pull request 18). All three parts of the upgrade are then built. The owner said yes on 2026-12-24 to adapting castle-defense art and sounds with credit (MIT, https://github.com/rupertgermann/castle-defense, commit 24801b3). Its full copyright notice must be in the repo and inside `play/rampart.html`. Another thread is doing the sounds in `game/src/sound.ts`, in its own pull request.
+The owner plays `play/rampart.html` (pull request 18) and says whether the four starting shapes feel equally good, and whether the trees are the right size. The owner said yes on 2026-12-24 to adapting castle-defense art and sounds with credit (MIT, https://github.com/rupertgermann/castle-defense, commit 24801b3). Its full copyright notice must be in the repo and inside `play/rampart.html`. Another thread is doing the sounds in `game/src/sound.ts`, in its own pull request.
 
 **Owner's answers after playing (2026-12-24):**
 - Keep the big board with the winding river. The river is fair but adds little yet; making it strategic comes later, and is out of scope now.
@@ -29,6 +29,10 @@ The owner tests parts 2 and 3 in `play/rampart.html` (pull request 18). All thre
 - **Part 3 built (2026-12-24):** Red (Team 1) has warm stone, square towers, red roofs and short bronze cannons on low carriages. Blue (Team 2) has cool grey stone, round towers, pointed blue roofs and long iron cannons on big wheels. Walls match, and are all in `game/src/teams.ts`.
 - The owner's four reference images arrived 2026-12-24. They were used for inspiration only. No castle-defense code was needed for the art. The Castle Kit now supplies only trees, rocks and flags; this replaces the earlier "Castle Kit look" decision for castles and walls.
 - The owner asked how walls work on cliffs: the cliffs are paint, so walls build on them as on grass. The owner then asked for a clear, visible hill instead of cliffs (2026-12-24), so cliffs and rocky ledges were replaced with smooth grassy hills.
+- **Added 2026-12-24, owner's request:** towers on the wall corners, a choice of starting wall shape, different brick sizes for each team, more small castle details, trees in proportion to the walls, and two tower styles (plain with windows and staggered tops, or pointed).
+- **Starting walls** (`game/src/game/shapes.ts`): Square, Cross, Wide, Tall. Each has 28 wall squares and 36 squares of land; a test checks it. Not equal: how many cannons fit inside (8, 6, 7, 7) and how wide a front faces the river. Both sides choose from the same four, on a screen before every match.
+- Claude's calls, not confirmed: each player also picks the tower style (looks only; Blue starts pointed, Red plain), trees are 15% bigger (a large one is about as tall as a castle), and corner towers are kept low enough that a hole two squares behind still shows.
+- The owner's ideas of a turret that can be knocked out and of tower defense elements are thoughts only. The owner said not to build them yet.
 - Not checked: speed on the owner's PC, and how it plays between two people.
 
 **Built 2026-12-23, after the owner's notes from more matches** (design: `docs/superpowers/specs/2026-12-23-two-boards-and-new-look-design.md`):

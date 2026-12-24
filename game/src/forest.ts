@@ -9,6 +9,8 @@ const PATH = 11; // squares from a castle to the end of its path, at most
 const GROUPS = 11; // on each side
 const FEWEST = 3, MOST = 8; // trees in a group
 const APART = 6; // squares between the middles of two groups
+/** Makes a large tree about twice as tall as a wall, which is as tall as a castle and lower than a corner tower. */
+export const GROWN = 1.15;
 const CLEAR = 4; // squares kept free around castles and starting walls, so trees leave the castle hills open
 
 /** dx and dy nudge it off the middle of its square, so forests do not stand in rows. */
@@ -71,7 +73,7 @@ export class Forest {
         mine.forEach((t, i) => {
           stand.position.set(t.x + t.dx - W / 2 + 0.5, 0, t.y + t.dy - H / 2 + 0.5);
           stand.rotation.y = t.turn;
-          stand.scale.setScalar(t.size);
+          stand.scale.setScalar(t.size * GROWN);
           stand.updateMatrix();
           mesh.setMatrixAt(i, stand.matrix.clone().multiply(part.matrixWorld));
         });

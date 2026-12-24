@@ -7,6 +7,7 @@ The first version of the real game: two players place cannons, battle for 15 sec
 | File or folder | What it is |
 |---|---|
 | `src/game/board.ts` | The board and the walled-in rule. A small second board is kept for the tests |
+| `src/game/shapes.ts` | The starting walls players choose from, drawn as text, and where corner towers stand |
 | `src/game/match.ts` | Rounds and phases, cannons earned, and who wins |
 | `src/game/battle.ts` | Aiming, firing, breaking walls and starting fires |
 | `src/game/rebuild.ts`, `src/game/pieces.ts` | Moving, turning and placing the 12 wall pieces |

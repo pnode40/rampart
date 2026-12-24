@@ -8,11 +8,24 @@ export const NAMES = ['Blue', 'Red'] as const;
  * of the next piece and is drawn in its place. Danger: about to lose, with no castle walled in.
  */
 export interface SideInfo { castles: number; placed: number; last: number; lastName: string; next: readonly (readonly [number, number])[] | null; danger: boolean }
-export interface Message { title: string; lines: string[]; sides?: [string, string]; note?: string; pads?: string[] }
+export interface Message { title: string; lines: string[]; sides?: [string, string]; /** A small map of each side's walls. */ shapes?: [readonly string[], readonly string[]]; note?: string; pads?: string[] }
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 /** Changes the page only when the text is new. */
 function text(el: Element, value: string): void { if (el.textContent !== value) el.textContent = value; }
+
+/** Draws walls and the castle inside them, one square for each mark. */
+function plan(rows: readonly string[]): SVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', `${(rows[0].length - 11) / 2} ${(rows.length - 11) / 2} 11 11`);
+  for (const [mark, cls] of [['#', 'wall'], ['H', 'keep']] as const) {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('class', cls);
+    path.setAttribute('d', rows.flatMap((row, y) => [...row].flatMap((m, x) => (m === mark ? [`M${x} ${y}h1v1h-1z`] : []))).join(''));
+    svg.append(path);
+  }
+  return svg;
+}
 
 export class Hud {
   private shown = '';
@@ -51,6 +64,7 @@ export class Hud {
     this.shown = now;
     const box = $('message');
     box.hidden = !m;
+    box.classList.toggle('choose', !!m?.shapes); // narrow, so both home castles stay in view
     if (!m) return;
     const parts: HTMLElement[] = [];
     const make = (tag: string, words: string, cls = ''): HTMLElement => {
@@ -65,6 +79,7 @@ export class Hud {
       m.sides.forEach((words, side) => {
         const seat = make('div', '', `seat s${side as Side}`);
         seat.append(make('b', NAMES[side as Side]), make('span', words));
+        if (m.shapes) seat.append(plan(m.shapes[side]));
         row.append(seat);
       });
       parts.push(row);

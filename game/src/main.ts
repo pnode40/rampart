@@ -4,11 +4,13 @@ import config from '../data/config.json';
 import { isWalledIn, outside, useBoard } from './game/board';
 import { STEP, newMatch, update, type Match } from './game/match';
 import { pieceCells } from './game/pieces';
+import { SHAPES, shapeOf, type ShapeName } from './game/shapes';
 import { clock, install, manual, params } from './hook';
 import { Hud, NAMES, type Message, type SideInfo } from './hud';
 import { Input, type Pad } from './input';
 import { loadModels } from './models';
 import { Sound } from './sound';
+import type { Top } from './teams';
 import { View } from './view';
 
 const TOP_BAR = 76; // the same height as #bar in index.html
@@ -20,11 +22,36 @@ const rules = config;
 useBoard(params.get('board') === 'small' ? 'small' : 'big');
 const view = new View(document.querySelector<HTMLCanvasElement>('#game')!, await loadModels(), rules, calm);
 
-let scene: 'join' | 'play' | 'pause' = 'join';
+let scene: 'join' | 'choose' | 'play' | 'pause' = 'join';
+/** The starting walls each side picked. They stay picked for the next match. */
+const picks: [ShapeName, ShapeName] = ['square', 'square'];
+/** How the towers end. Looks only. */
+const tops: [Top, Top] = ['pointed', 'plain'];
+let ready: [boolean, boolean] = [false, false];
+const wait = [0, 0]; // seconds before a held stick changes the shape again
 /** Different wall pieces every match, unless a test asks for a seed. */
-const freshMatch = (): Match => newMatch(rules, Number(params.get('seed')) || Math.floor(Math.random() * 1e6) + 1);
-let match: Match = freshMatch();
-function startMatch(): void { match = freshMatch(); view.start(); }
+const freshSeed = (): number => Number(params.get('seed')) || Math.floor(Math.random() * 1e6) + 1;
+let match: Match = newMatch(rules, freshSeed(), picks);
+/** A new match on the picked walls. The board behind the choosing screen is the one that will be played. */
+function setUp(seed: number): void { match = newMatch(rules, seed, [...picks]); view.start(match.shapes, [...tops]); }
+function startChoosing(): void { ready = [false, false]; setUp(freshSeed()); scene = 'choose'; }
+/** Left and right change a side's walls, up and down its towers, and a press says it is ready. */
+function choose(): void {
+  input.intents(STEP).forEach(({ dx, dy, fire }, side) => {
+    wait[side] -= STEP;
+    if (dx || dy) {
+      if (wait[side] > 0) return;
+      wait[side] = 0.15;
+      const now = SHAPES.findIndex(s => s.name === picks[side]);
+      if (dy) tops[side] = tops[side] === 'plain' ? 'pointed' : 'plain';
+      else picks[side] = SHAPES[(now + dx + SHAPES.length) % SHAPES.length].name;
+      ready[side] = false;
+      setUp(match.seed);
+      sound.turned();
+    } else if (fire && !ready[side]) { ready[side] = true; sound.placed(); }
+  });
+  if (ready[0] && ready[1]) scene = 'play';
+}
 let acc = 0; // time not yet used by a rule step
 let hold = 0; // seconds before a press can close the end message, so mashing does not skip it
 
@@ -53,21 +80,22 @@ function step(): void {
   if (input.pressed('KeyM')) sound.setMuted(!sound.muted);
   if (scene === 'join') {
     if (input.join().length) { sound.wake(); sound.join(); }
-    if (input.slots.every(Boolean) && !input.lost().length) { startMatch(); scene = 'play'; }
+    if (input.slots.every(Boolean) && !input.lost().length) startChoosing();
     return;
   }
   if (input.lost().length) {
-    scene = 'pause';
+    if (scene === 'play') scene = 'pause';
     if (input.join().length) sound.join();
     return;
   }
+  if (scene === 'choose') { choose(); return; }
   if (input.pausePressed()) { scene = scene === 'play' ? 'pause' : 'play'; return; }
   if (scene === 'pause') return;
 
   const intents = input.intents(STEP);
   if (match.phase === 'over') {
     hold -= STEP;
-    if (hold <= 0 && intents.some(i => i.fire)) startMatch();
+    if (hold <= 0 && intents.some(i => i.fire)) startChoosing();
     return;
   }
   const before = Math.ceil(match.timeLeft);
@@ -155,6 +183,14 @@ function message(): Message | null {
       lines: [`Plug it back in and press its bottom button. To use the keyboard, press ${lost.map(s => (s ? 'Enter' : 'Space')).join(' or ')}.`],
     };
   }
+  if (scene === 'choose') {
+    const seat = (side: 0 | 1): string => `${shapeOf(picks[side]).title}. ${shapeOf(picks[side]).note}.\n${tops[side] === 'plain' ? 'Plain' : 'Pointed'} towers.\n${ready[side] ? 'Locked in' : 'Still choosing'}`;
+    return {
+      title: 'Choose your walls', sides: [seat(0), seat(1)], shapes: [shapeOf(picks[0]).rows, shapeOf(picks[1]).rows.map(r => [...r].reverse().join('')).reverse()],
+      lines: ['Left and right change the walls. Up and down change the towers. The bottom button, Space or Enter locks it in.'],
+      note: 'Every shape has the same amount of wall and land. Towers are only for looks.',
+    };
+  }
   if (scene === 'pause') return { title: 'Paused', lines: ['Press Start or Esc to carry on.'],
     note: 'Keyboard, Blue: W A S D to move, Space to fire or place, Q and E to turn. Red: arrow keys, Enter, comma and period.' };
   if (match.phase === 'over') {
@@ -203,7 +239,7 @@ function draw(dt: number): void {
   hud.timer(match.timeLeft, PHASES[match.phase], `Round ${match.round} of ${config.rounds}`, playing && timed() && match.timeLeft <= 5);
   hud.banner(playing ? words : '', loud);
   hud.message(message());
-  view.draw(match, scene !== 'join', scene === 'pause' ? 0 : dt, scene === 'play' ? acc : 0);
+  view.draw(match, scene === 'play' || scene === 'pause', scene === 'pause' ? 0 : dt, scene === 'play' ? acc : 0);
 }
 
 // ---- Loop: equal steps, however fast the screen is ----------------------------------------

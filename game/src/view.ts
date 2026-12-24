@@ -1,14 +1,15 @@
 // Draws the match with three.js. It reads the board and never changes it or decides a rule.
 import * as THREE from 'three';
-import { Cell, H, W, at, isWalledIn, outside, riverAt, sideOf, type Board, type Side } from './game/board';
+import { Cell, H, W, at, isWalledIn, outside, riverAt, sideOf, type Board, type Shapes, type Side } from './game/board';
 import { canPlace, type Ball, type Match, type Rules } from './game/match';
 import { canBuild, heldCells } from './game/rebuild';
 import { ballHeight, ballSize } from './arc';
 import { Effects } from './effects';
-import { Forest } from './forest';
+import { Forest, GROWN } from './forest';
 import { makeLand, type Land } from './land';
 import type { Models } from './models';
-import { RAISED, STONE, WALL_HEIGHT, Walls, makeCannon, makeCastle, type WallSquare } from './teams';
+import { cornersOf } from './game/shapes';
+import { RAISED, STONE, WALL_HEIGHT, Walls, makeCannon, makeCastle, type Tops, type WallSquare } from './teams';
 
 export const TEAM = ['#5f78f0', '#e8503f'] as const;
 /** Walled-in land. Red's is a cool red, because only fire may look orange. */
@@ -152,6 +153,9 @@ export class View {
   private scorch!: THREE.InstancedMesh;
   private scorched = makeScorch();
   private walls!: Walls;
+  private tops!: Tops;
+  /** The wall squares with a corner tower. */
+  private corners = new Set<number>();
   private cannons = new THREE.Group();
   private flags: THREE.Object3D[] = [];
   private markers = ([0, 1] as const).map(makeMarker);
@@ -190,7 +194,8 @@ export class View {
   }
 
   /** Forgets everything drawn and gets ready for a match on the board now in use. */
-  start(): void {
+  start(shapes: Shapes = ['square', 'square'], tops: Tops = ['pointed', 'plain']): void {
+    this.tops = tops;
     this.drawn = new Uint8Array(0);
     this.effects.clear();
     this.flags = [];
@@ -207,8 +212,8 @@ export class View {
     this.scorch = new THREE.InstancedMesh(scorchShape, this.scorched, W * H * this.rules.hitsToFire);
     this.scorch.frustumCulled = false;
     this.scorch.count = 0;
-    this.land = makeLand(this.renderer);
-    this.walls = new Walls(W * H);
+    this.land = makeLand(this.renderer, shapes);
+    this.walls = new Walls(W * H, tops);
     this.field.add(this.land.mesh, this.ground, this.scorch, this.walls.group);
     this.addScenery();
     this.fit(...this.size);
@@ -225,6 +230,7 @@ export class View {
         const plant = this.models.make(kinds[i % kinds.length], 'nature');
         plant.position.set(px(flip), 0, pz(y));
         plant.rotation.y = i * 1.3;
+        plant.scale.setScalar(GROWN);
         this.field.add(plant);
       }
     });
@@ -312,9 +318,12 @@ export class View {
     const faded = new Set(this.faded.split(' ')), squares: WallSquare[] = [];
     const closed = this.rules.cornersCountAsClosed;
     const wall = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && board.cells[at(x, y)] === Cell.WALL;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (!wall(x, y)) continue;
+    const standing: [number, number][] = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (wall(x, y)) standing.push([x, y]);
+    this.corners = new Set(cornersOf(standing, closed).map(([x, y]) => at(x, y)));
+    for (const [x, y] of standing) {
       squares.push({
+        corner: this.corners.has(at(x, y)),
         x: px(x), z: pz(y), side: sideOf(x, y), seeThrough: faded.has(String(at(x, y))),
         n: wall(x, y - 1), s: wall(x, y + 1), e: wall(x + 1, y), w: wall(x - 1, y),
         se: closed && wall(x + 1, y + 1) && !wall(x + 1, y) && !wall(x, y + 1),
@@ -326,7 +335,8 @@ export class View {
 
   private drawCastles(board: Board): void {
     for (const c of board.castles) {
-      const { group: castle, flagAt } = makeCastle(c.side, c.home), flag = this.models.make('flag', c.side);
+      const upper = c.side === 0 ? c.y < H / 2 : c.y >= H / 2; // the board is the same turned halfway round
+      const { group: castle, flagAt } = makeCastle(c.side, c.home ? 'home' : upper ? 'keep' : 'manor', this.tops[c.side]), flag = this.models.make('flag', c.side);
       flag.position.y = flagAt;
       flag.scale.set(1.2, 0.8, 1.2);
       flag.rotation.y = Math.PI / 2;
@@ -343,7 +353,10 @@ export class View {
     for (const p of match.players) {
       const cells = phase === 'regroup' || phase === 'rebuild' ? heldCells(match, p.side) ?? []
         : phase === 'cannons' && p.left > 0 ? [[p.x, p.y + 1], [p.x + 1, p.y + 1]] : [];
-      for (const [x, y] of cells) if (y + 1 < H && board.cells[at(x, y + 1)] === Cell.WALL) found.add(at(x, y + 1));
+      for (const [x, y] of cells) {
+        if (y + 1 < H && board.cells[at(x, y + 1)] === Cell.WALL) found.add(at(x, y + 1));
+        if (y + 2 < H && this.corners.has(at(x, y + 2))) found.add(at(x, y + 2)); // a corner tower hides two squares
+      }
     }
     return [...found].sort((a, b) => a - b).join(' ');
   }

@@ -1,7 +1,8 @@
 // The ground: hilly grass, a round grassy hill under each castle, the river and its banks, painted once for each match by the graphics card
 // onto one picture. Looks only: the hills are shading, and the rules use the squares underneath.
 import * as THREE from 'three';
-import { H, W, newBoard, riverAt } from './game/board';
+import { H, W, newBoard, riverAt, type Shapes, type Side } from './game/board';
+import { wallsOf } from './game/shapes';
 
 /** Squares of land painted around the board, enough for a window of any usual shape. */
 const SIDES = 16, ENDS = 10;
@@ -14,7 +15,8 @@ const PAINT = /* glsl */ `
 precision highp float;
 uniform sampler2D wet; // how much water is around each square, 0 to 1
 uniform vec2 board; uniform vec2 rim;
-uniform vec4 hills[HILLS]; // middle x and y, reach of the flat top, width of the slope
+uniform vec4 hills[HILLS]; // middle of the castle, reach of the flat top, width of the slope
+uniform vec4 rings[HILLS]; // how far the walls around it are off its middle, and how much further they reach than usual
 varying vec2 vUv;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -30,8 +32,8 @@ float hill(vec2 p) { return noise(vec2(p.x * 0.16 + 3.0, p.y * 0.24 + p.x * 0.05
 // Rolling hills in the open land.
 float shelf(vec2 p) { return noise(p * vec2(0.085, 0.11) + vec2(41.0, 7.0)) * 0.75 + noise(p * 0.31 + 60.0) * 0.25; }
 /** How high a spot is on a castle's hill: 1 on the flat top, 0 where the slope ends. No hard edge, so a wall can cross it. */
-float mound(vec2 p, vec4 h) {
-  vec2 q = abs(p - h.xy) - h.z + 2.2;
+float mound(vec2 p, vec4 h, vec4 r) {
+  vec2 q = abs(p - h.xy - r.xy) - r.zw - h.z + 2.2;
   float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 2.2 + (noise(p * 0.45 + 13.0) - 0.5) * 0.9;
   return 1.0 - smoothstep(0.0, h.w, d);
 }
@@ -48,12 +50,12 @@ void main() {
   c *= 1.0 + clamp((shelf(p + lean) - shelf(p - lean)) * 3.0, -0.2, 0.2) * dry;
   // The castles' hills: light on the near slopes to the light, shade on the far ones, and a path up to the gate.
   for (int i = 0; i < HILLS; i++) {
-    vec4 h = hills[i];
-    float up = mound(p, h), tilt = clamp(mound(p + lean, h) - mound(p - lean, h), -0.3, 0.3), side = p.x - h.x, down = p.y - h.y;
-    float shade = smoothstep(0.0, 0.7, mound(p - vec2(1.3, 1.0), h)) * (1.0 - smoothstep(0.0, 0.5, up)); // on the grass beside it
+    vec4 h = hills[i], r = rings[i];
+    float up = mound(p, h, r), tilt = clamp(mound(p + lean, h, r) - mound(p - lean, h, r), -0.3, 0.3), side = p.x - h.x, down = p.y - h.y;
+    float shade = smoothstep(0.0, 0.7, mound(p - vec2(1.3, 1.0), h, r)) * (1.0 - smoothstep(0.0, 0.5, up)); // on the grass beside it
     vec3 lawn = vec3(98, 140, 66) / 255.0 * (1.0 + blade * 0.13 + patch_ * 0.07); // the same grass without the rolling hills
     c = mix(c * (1.0 - 0.3 * shade), lawn * mix(0.86, 1.24, smoothstep(0.35, 0.95, up)) * (1.0 + tilt * (tilt > 0.0 ? 0.7 : 1.2)), smoothstep(0.0, 0.3, up) * dry);
-    float bend = sin(down * 0.75 + float(i)) * 0.35 * smoothstep(h.z, h.z + 3.0, down), foot = h.z + h.w + 1.6;
+    float bend = sin(down * 0.75 + float(i)) * 0.35 * smoothstep(h.z, h.z + 3.0, down), foot = h.z + h.w + 1.6 + r.y + r.w;
     float path = (1.0 - smoothstep(0.5, 0.85, abs(side - bend) + (noise(p * 1.8) - 0.5) * 0.3)) * step(0.0, down) * (1.0 - smoothstep(foot - 1.6, foot, down));
     vec3 dirt = vec3(168, 146, 106) / 255.0 * (1.0 + blade * 0.2 + patch_ * 0.25 + 0.12 * up + tilt * 0.8);
     c = mix(c, dirt, path * dry * 0.9);
@@ -92,17 +94,29 @@ function wetness(): THREE.DataTexture {
   return texture;
 }
 
+/** Where a side's walls stand around its home castle, so the hill can carry them. The usual walls are 8 squares each way. */
+function ringOf(shapes: Shapes, side: Side): THREE.Vector4 {
+  const walls = wallsOf(shapes[side]), way = side === 0 ? 1 : -1;
+  const span = (n: 0 | 1): [number, number] => {
+    const all = walls.map(w => w[n]), low = Math.min(...all), high = Math.max(...all) + 1;
+    return [(low + high) / 2 - 1, (high - low) / 2 - 4];
+  };
+  const [[x, wide], [y, tall]] = [span(0), span(1)];
+  return new THREE.Vector4(x * way, y * way, wide, tall);
+}
+
 export interface Land { mesh: THREE.Mesh; dispose(): void }
 
 /** Paints the land for the board now in use. */
-export function makeLand(renderer: THREE.WebGLRenderer): Land {
+export function makeLand(renderer: THREE.WebGLRenderer, shapes: Shapes): Land {
   const wide = W + 2 * SIDES, tall = H + 2 * ENDS, wet = wetness();
   const target = new THREE.WebGLRenderTarget(wide * PIXELS, tall * PIXELS, {
     type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter,
   });
   const brush = new THREE.ShaderMaterial({
     uniforms: { wet: { value: wet }, board: { value: new THREE.Vector2(W, H) }, rim: { value: new THREE.Vector2(SIDES, ENDS) },
-      hills: { value: newBoard().castles.map(c => new THREE.Vector4(c.x + 1, c.y + 1, ...(c.home ? HOME_HILL : OTHER_HILL))) } },
+      hills: { value: newBoard().castles.map(c => new THREE.Vector4(c.x + 1, c.y + 1, ...(c.home ? HOME_HILL : OTHER_HILL))) },
+      rings: { value: newBoard().castles.map(c => (c.home ? ringOf(shapes, c.side) : new THREE.Vector4())) } },
     defines: { HILLS },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: PAINT, depthTest: false, depthWrite: false,
