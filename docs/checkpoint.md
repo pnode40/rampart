@@ -10,7 +10,7 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-The owner tests part 1 (board and cannonballs) in `play/rampart.html`. After that: part 2, terrain. Before part 3, ask whether code from castle-defense (MIT, https://github.com/rupertgermann/castle-defense) may be adapted with credit; until then use it for ideas only.
+The owner tests part 2 (terrain) in `play/rampart.html`. After that: part 3, castles, walls and cannons. The four reference images are still missing. Before part 3, ask whether code from castle-defense (MIT, https://github.com/rupertgermann/castle-defense) may be adapted with credit; until then use it for ideas only.
 
 **Owner's answers after playing (2026-12-24):**
 - Keep the big board with the winding river. The river is fair but adds little yet; making it strategic comes later, and is out of scope now.
@@ -24,6 +24,8 @@ The owner tests part 1 (board and cannonballs) in `play/rampart.html`. After tha
 - **Owner's choice (2026-12-24):** 48 rows as asked, with more columns so the board fills the screen, plus small random forests. That gives 72 x 48.
 - **Part 1 built (2026-12-24):** 72 x 48; ball flight 2.55 s plus 0.03 s a square (was 0.55), a higher arc, bigger balls and darker shadows; corner-touching walls count as closed; the small board is gone from the game and kept only for the tests.
 - Claude's calls in part 1, not confirmed: trees are looks only (building on one or hitting it clears it), forests are new every match, and aiming and piece moving run faster (20 squares a second) because squares are smaller. Battle stays 15 s and reload 2.5 s.
+- The owner played part 1 and said "this was perfect" (2026-12-24). Claude reads that as: keep the 15 s battle and trees as decoration.
+- **Part 2 built (2026-12-24):** each castle stands on a raised hill with a cliff and a path to its gate, plus low ledges across the land. All painted in `game/src/land.ts` on flat ground; no rule changed.
 - Not checked: speed on the owner's PC, and how it plays between two people.
 - The owner mentioned four reference images; only one screenshot of the current game arrived.
 

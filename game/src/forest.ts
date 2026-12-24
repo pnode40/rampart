@@ -5,10 +5,11 @@ import { Cell, H, W, at, inBoard, sideOf, type Board, type Side } from './game/b
 import { makeRng } from './game/rng';
 import type { Models } from './models';
 
+const PATH = 11; // squares from a castle to the end of its path, at most
 const GROUPS = 11; // on each side
 const FEWEST = 3, MOST = 8; // trees in a group
 const APART = 6; // squares between the middles of two groups
-const CLEAR = 2; // squares kept free around castles and starting walls
+const CLEAR = 4; // squares kept free around castles and starting walls, so no tree stands on a cliff
 
 /** dx and dy nudge it off the middle of its square, so forests do not stand in rows. */
 export interface Tree { x: number; y: number; big: boolean; size: number; turn: number; dx: number; dy: number }
@@ -24,7 +25,7 @@ export function plantTrees(board: Board, seed: number): Tree[] {
       if (cell === Cell.WALL || cell === Cell.CASTLE) return false;
       if (cell === Cell.WATER && Math.abs(a) < 2 && Math.abs(b) < 2) return false;
     }
-    return true;
+    return !board.castles.some(c => Math.abs(x - c.x - 0.5) < 3 && y > c.y && y < c.y + PATH); // off the path to its gate
   };
   for (const side of [0, 1] as const) {
     const middles: [number, number][] = [];

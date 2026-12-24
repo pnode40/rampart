@@ -76,6 +76,7 @@ describe('the big board', () => {
       for (const t of trees) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
         if (inBoard(t.x + dx, t.y + dy)) expect(b.cells[at(t.x + dx, t.y + dy)]).toBe(Cell.LAND);
       }
+      for (const c of b.castles) expect(trees.some(t => (t.x === c.x || t.x === c.x + 1) && t.y > c.y && t.y < c.y + 8)).toBe(false); // the path to the gate
     }
     expect(plantTrees(b, 5)).toEqual(plantTrees(b, 5));
     expect(plantTrees(b, 5)).not.toEqual(plantTrees(b, 6));
