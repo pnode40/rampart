@@ -10,7 +10,7 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-The owner tests part 2 (terrain) in `play/rampart.html`. After that: part 3, castles, walls and cannons. The four reference images are still missing. Before part 3, ask whether code from castle-defense (MIT, https://github.com/rupertgermann/castle-defense) may be adapted with credit; until then use it for ideas only.
+The owner tests part 2 (terrain) in `play/rampart.html`. After that: part 3, castles, walls and cannons. The four reference images are still missing. The owner said yes on 2026-12-24 to adapting castle-defense art and sounds with credit (MIT, https://github.com/rupertgermann/castle-defense, commit 24801b3). Its full copyright notice must be in the repo and inside `play/rampart.html`. Another thread is doing the sounds in `game/src/sound.ts`, in its own pull request.
 
 **Owner's answers after playing (2026-12-24):**
 - Keep the big board with the winding river. The river is fair but adds little yet; making it strategic comes later, and is out of scope now.
