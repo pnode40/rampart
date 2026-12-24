@@ -1,12 +1,13 @@
 // The battle: aiming, firing, and what a ball does when it lands. No browser code.
-import { Cell, H, HOME, W, at, landOf } from './board';
+import { Cell, H, HOME, W, at, landOf, type Shapes } from './board';
+import { frontOf } from './shapes';
 import { startRebuild } from './rebuild';
 import { countDown, type Ball, type Intent, type Match, type Player, type Rules } from './match';
 
 const EDGE = 1e-6; // keeps the aim inside the last square
 /** The other side's wall nearest the river, so the first shot does something. */
-const aimStart = (side: 0 | 1): { aimX: number; aimY: number } => {
-  const x = HOME.x + 4.5;
+const aimStart = (side: 0 | 1, shapes: Shapes): { aimX: number; aimY: number } => {
+  const x = HOME.x + frontOf(shapes[side === 0 ? 1 : 0]) + 0.5;
   return { aimX: side === 0 ? W - x : x, aimY: HOME.y + 0.5 };
 };
 
@@ -18,7 +19,7 @@ export function startBattle(match: Match, rules: Rules): void {
   match.board.hits.fill(0);
   match.board.burning.fill(0);
   for (const c of match.board.cannons) c.reload = 0;
-  for (const p of match.players) Object.assign(p, { ...aimStart(p.side), broken: 0 });
+  for (const p of match.players) Object.assign(p, { ...aimStart(p.side, match.shapes), broken: 0 });
   match.events.push({ kind: 'ready' });
 }
 

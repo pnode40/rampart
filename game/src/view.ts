@@ -1,21 +1,21 @@
 // Draws the match with three.js. It reads the board and never changes it or decides a rule.
 import * as THREE from 'three';
-import { Cell, H, W, at, isWalledIn, outside, riverAt, sideOf, type Board, type Side } from './game/board';
+import { Cell, H, W, at, isWalledIn, outside, riverAt, sideOf, type Board, type Shapes, type Side } from './game/board';
 import { canPlace, type Ball, type Match, type Rules } from './game/match';
 import { canBuild, heldCells } from './game/rebuild';
 import { ballHeight, ballSize } from './arc';
 import { Effects } from './effects';
+import { Forest, GROWN } from './forest';
 import { makeLand, type Land } from './land';
 import type { Models } from './models';
+import { cornersOf } from './game/shapes';
+import { RAISED, STONE, WALL_HEIGHT, Walls, makeCannon, makeCastle, type Tops, type WallSquare } from './teams';
 
 export const TEAM = ['#5f78f0', '#e8503f'] as const;
 /** Walled-in land. Red's is a cool red, because only fire may look orange. */
 const SAFE_LAND = ['#6d8fc4', '#b5566c'] as const;
-const WALL_HEIGHT = 1.15;
 const TOP = WALL_HEIGHT + 0.05; // just above a wall
 const TILT = 0.92; // how steeply the camera looks down, in radians. Steeper hides how tall things are
-const CASTLE_TALL = 1.2;
-const RAISED = -0.28; // a loaded barrel points up
 const LOWERED = 0.16; // and an empty one down
 const SIDE_ROOM = 1.3; // squares of land that show left and right of the board
 const STANDING = 0.7; // room on the screen for what stands on the top row, in squares
@@ -26,11 +26,6 @@ const pz = (y: number): number => y - H / 2 + 0.5;
 const box = new THREE.BoxGeometry(1, 1, 1);
 const paint = (color: string, more: THREE.MeshStandardMaterialParameters = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...more });
-const iron = paint('#343945', { roughness: 0.45, metalness: 0.35 });
-const darkIron = paint('#23262f', { roughness: 0.5 });
-const wood = paint('#6d4a3a');
-const merlon = paint('#aeb4cb'); // the teeth on top of a wall
-const team = TEAM.map(c => paint(c));
 
 function add(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number): THREE.Mesh {
   const mesh = new THREE.Mesh(geometry, material);
@@ -38,30 +33,6 @@ function add(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: T
   mesh.castShadow = mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
-}
-
-const wheel = new THREE.CylinderGeometry(0.3, 0.3, 0.16, 12).rotateZ(Math.PI / 2);
-const tube = (front: number, back: number, length: number) => new THREE.CylinderGeometry(front, back, length, 12).rotateX(Math.PI / 2);
-const barrelParts = { body: tube(0.24, 0.34, 1.5), lip: tube(0.33, 0.31, 0.2), band: tube(0.365, 0.365, 0.2) };
-
-/** Our own cannon, filling 2 x 2 squares and pointing at the other side. */
-function makeCannon(side: Side): THREE.Group {
-  const cannon = new THREE.Group();
-  for (const s of [-1, 1]) {
-    add(cannon, box, wood, s * 0.38, 0.44, -0.1).scale.set(0.18, 0.46, 1.45);
-    for (const z of [-0.5, 0.36]) add(cannon, wheel, darkIron, s * 0.56, 0.3, z);
-  }
-  add(cannon, box, wood, 0, 0.34, -0.1).scale.set(0.66, 0.18, 1.2);
-  const barrel = new THREE.Group();
-  barrel.position.set(0, 0.74, 0);
-  barrel.rotation.x = RAISED;
-  barrel.name = 'barrel';
-  add(barrel, barrelParts.body, iron, 0, 0, 0.25);
-  add(barrel, barrelParts.lip, darkIron, 0, 0, 1.02);
-  add(barrel, barrelParts.band, team[side], 0, 0, -0.1);
-  cannon.add(barrel);
-  cannon.rotation.y = side === 0 ? Math.PI / 2 : -Math.PI / 2;
-  return cannon;
 }
 
 /** The 2 x 2 marker: a frame in the team colour, with a red cross when a cannon can't go there. */
@@ -117,7 +88,7 @@ function makeAim(side: Side): { ring: THREE.Group; square: THREE.Group } {
 }
 
 const MOST_SQUARES = 5;
-const solid = new THREE.MeshStandardMaterial({ color: '#d5daf2', roughness: 1, transparent: true, opacity: 0.9 });
+const solid = STONE.map(shades => new THREE.MeshStandardMaterial({ color: shades[3], roughness: 1, transparent: true, opacity: 0.9 }));
 const blocked = new THREE.MeshStandardMaterial({ color: '#ff1f3a', emissive: '#a00018', roughness: 1, transparent: true, opacity: 0.8 });
 
 /** The wall piece a side is holding: a block and a team-coloured frame for each square. */
@@ -126,7 +97,7 @@ function makePiece(side: Side): { group: THREE.Group; squares: { block: THREE.Me
   const line = new THREE.MeshBasicMaterial({ color: new THREE.Color(TEAM[side]), depthTest: false, transparent: true });
   const white = new THREE.MeshBasicMaterial({ color: '#fff', depthTest: false, transparent: true });
   const squares = Array.from({ length: MOST_SQUARES }, () => {
-    const block = add(group, box, solid, 0, WALL_HEIGHT / 2, 0);
+    const block = add(group, box, solid[side], 0, WALL_HEIGHT / 2, 0);
     block.scale.set(0.9, WALL_HEIGHT, 0.9);
     const frame = new THREE.Group(), cross = new THREE.Group();
     for (const s of [-1, 1]) {
@@ -164,10 +135,10 @@ function makeScorch(): THREE.MeshBasicMaterial {
 const scorchShape = new THREE.PlaneGeometry(1.35, 1.35).rotateX(-Math.PI / 2);
 const benched = paint('#8b8f98'); // a cannon that sits out
 
-const ballShape = new THREE.SphereGeometry(0.34, 14, 10);
-const BALLS = 48; // drawn at once: far more than can be in the air
-const TRAIL_SECONDS = 0.05; // between puffs of smoke
-const spotShape = new THREE.CircleGeometry(0.42, 18).rotateX(-Math.PI / 2);
+const ballShape = new THREE.SphereGeometry(0.42, 14, 10);
+const BALLS = 160; // drawn at once: far more than can be in the air
+const TRAIL_SECONDS = 0.1; // between puffs of smoke
+const spotShape = new THREE.CircleGeometry(0.55, 20).rotateX(-Math.PI / 2);
 
 export class View {
   private renderer: THREE.WebGLRenderer;
@@ -181,8 +152,10 @@ export class View {
   private ground!: THREE.InstancedMesh;
   private scorch!: THREE.InstancedMesh;
   private scorched = makeScorch();
-  private teeth!: THREE.InstancedMesh;
-  private walls = new THREE.Group();
+  private walls!: Walls;
+  private tops!: Tops;
+  /** The wall squares with a corner tower. */
+  private corners = new Set<number>();
   private cannons = new THREE.Group();
   private flags: THREE.Object3D[] = [];
   private markers = ([0, 1] as const).map(makeMarker);
@@ -190,8 +163,9 @@ export class View {
   private pieces = ([0, 1] as const).map(makePiece);
   private balls = new THREE.InstancedMesh(ballShape, paint('#1d2029', { roughness: 0.4, metalness: 0.3 }), BALLS);
   /** A dark spot straight below each ball. The sun's own shadow falls far to the side of a high ball. */
-  private spots = new THREE.InstancedMesh(spotShape, new THREE.MeshBasicMaterial({ color: '#0c1018', transparent: true, opacity: 0.4, depthTest: false }), BALLS);
+  private spots = new THREE.InstancedMesh(spotShape, new THREE.MeshBasicMaterial({ color: '#0c1018', transparent: true, opacity: 0.6, depthTest: false }), BALLS);
   private puffed = new WeakMap<Ball, number>();
+  private forest: Forest | null = null;
   private effects: Effects;
   private size: [number, number] = [1, 1];
   /** The walls drawn see-through, as a text to spot changes. */
@@ -207,28 +181,30 @@ export class View {
     this.scene.background = new THREE.Color('#3f5a33');
     this.scene.add(new THREE.HemisphereLight('#d6e6ff', '#5b5040', 1.9));
     const sun = new THREE.DirectionalLight('#fff0d4', 2.6);
-    sun.position.set(-10, 26, 12);
+    sun.position.set(-20, 52, 24);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 24, bottom: -24, near: 1, far: 80 });
+    Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 34, bottom: -34, near: 1, far: 120 });
     sun.shadow.normalBias = 0.03;
     this.effects = new Effects(calm);
     this.balls.frustumCulled = this.spots.frustumCulled = false;
-    this.scene.add(sun, this.field, this.walls, this.cannons, this.balls, this.spots, this.effects.group, ...this.markers.map(m => m.group), ...this.pieces.map(p => p.group), ...this.aims.flatMap(a => [a.ring, a.square]));
+    this.scene.add(sun, this.field, this.cannons, this.balls, this.spots, this.effects.group, ...this.markers.map(m => m.group), ...this.pieces.map(p => p.group), ...this.aims.flatMap(a => [a.ring, a.square]));
 
-    this.start(rules);
+    this.start();
   }
 
   /** Forgets everything drawn and gets ready for a match on the board now in use. */
-  start(rules: Rules): void {
-    this.rules = rules;
+  start(shapes: Shapes = ['square', 'square'], tops: Tops = ['pointed', 'plain']): void {
+    this.tops = tops;
     this.drawn = new Uint8Array(0);
     this.effects.clear();
     this.flags = [];
     this.ground?.dispose();
     this.scorch?.dispose();
     this.land?.dispose();
-    this.teeth?.dispose();
+    this.walls?.dispose();
+    this.forest?.dispose();
+    this.forest = null;
     this.field.clear();
     this.ground = new THREE.InstancedMesh(box, floor, W * H);
     this.ground.receiveShadow = true;
@@ -236,12 +212,9 @@ export class View {
     this.scorch = new THREE.InstancedMesh(scorchShape, this.scorched, W * H * this.rules.hitsToFire);
     this.scorch.frustumCulled = false;
     this.scorch.count = 0;
-    this.land = makeLand(this.renderer);
-    this.teeth = new THREE.InstancedMesh(box, merlon, W * H * 8);
-    this.teeth.castShadow = this.teeth.receiveShadow = true;
-    this.teeth.frustumCulled = false;
-    this.teeth.count = 0;
-    this.field.add(this.land.mesh, this.ground, this.scorch, this.teeth);
+    this.land = makeLand(this.renderer, shapes);
+    this.walls = new Walls(W * H, tops);
+    this.field.add(this.land.mesh, this.ground, this.scorch, this.walls.group);
     this.addScenery();
     this.fit(...this.size);
   }
@@ -257,6 +230,7 @@ export class View {
         const plant = this.models.make(kinds[i % kinds.length], 'nature');
         plant.position.set(px(flip), 0, pz(y));
         plant.rotation.y = i * 1.3;
+        plant.scale.setScalar(GROWN);
         this.field.add(plant);
       }
     });
@@ -304,6 +278,8 @@ export class View {
     const { board } = match;
     const fresh = this.drawn.length === 0;
     if (fresh) this.cannons.clear();
+    if (!this.forest) this.field.add((this.forest = new Forest(this.models, board, match.seed)).group);
+    this.forest.clearFor(board);
     this.drawn = now;
     const out = outside(board, this.rules.cornersCountAsClosed);
     const spot = new THREE.Matrix4();
@@ -337,53 +313,35 @@ export class View {
     }
   }
 
-  /** The walls with teeth along their open sides. Faded ones are see-through and have none. */
+  /** Every wall square, with the ones in the way see-through. */
   private drawWalls(board: Board): void {
-    const faded = new Set(this.faded.split(' ')), tooth = new THREE.Matrix4();
-    let teeth = 0;
-    this.walls.clear();
+    const faded = new Set(this.faded.split(' ')), squares: WallSquare[] = [];
+    const closed = this.rules.cornersCountAsClosed;
     const wall = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && board.cells[at(x, y)] === Cell.WALL;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (!wall(x, y)) continue;
-      const n = wall(x, y - 1), s = wall(x, y + 1), e = wall(x + 1, y), w = wall(x - 1, y), count = +n + +s + +e + +w;
-      let piece: 'wall' | 'corner' | 'post' = 'post', turn = 0;
-      if (count === 2 && n && s) piece = 'wall';
-      else if (count === 2 && e && w) { piece = 'wall'; turn = Math.PI / 2; }
-      else if (count === 2) { piece = 'corner'; turn = s && w ? 0 : s && e ? Math.PI / 2 : n && e ? Math.PI : -Math.PI / 2; }
-      const clear = faded.has(String(at(x, y))), part = this.models.make(piece, sideOf(x, y), clear);
-      part.position.set(px(x), 0, pz(y));
-      part.rotation.y = turn;
-      part.scale.y = WALL_HEIGHT;
-      this.walls.add(part);
-      if (clear) continue;
-      for (const [dx, dy, open] of [[0, -1, !n], [0, 1, !s], [1, 0, !e], [-1, 0, !w]] as const) if (open) for (const along of [-0.25, 0.25]) {
-        tooth.makeScale(dx ? 0.2 : 0.28, 0.3, dy ? 0.2 : 0.28)
-          .setPosition(px(x) + (dx ? dx * 0.4 : along), WALL_HEIGHT + 0.12, pz(y) + (dy ? dy * 0.4 : along));
-        this.teeth.setMatrixAt(teeth++, tooth);
-      }
+    const standing: [number, number][] = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (wall(x, y)) standing.push([x, y]);
+    this.corners = new Set(cornersOf(standing, closed).map(([x, y]) => at(x, y)));
+    for (const [x, y] of standing) {
+      squares.push({
+        corner: this.corners.has(at(x, y)),
+        x: px(x), z: pz(y), side: sideOf(x, y), seeThrough: faded.has(String(at(x, y))),
+        n: wall(x, y - 1), s: wall(x, y + 1), e: wall(x + 1, y), w: wall(x - 1, y),
+        se: closed && wall(x + 1, y + 1) && !wall(x + 1, y) && !wall(x, y + 1),
+        sw: closed && wall(x - 1, y + 1) && !wall(x - 1, y) && !wall(x, y + 1),
+      });
     }
-    this.teeth.count = teeth;
-    this.teeth.instanceMatrix.needsUpdate = true;
+    this.walls.draw(squares);
   }
 
   private drawCastles(board: Board): void {
     for (const c of board.castles) {
-      const castle = new THREE.Group();
-      const stack = (piece: 'base' | 'mid' | 'roof' | 'flag', y: number, wide: number, tall: number): THREE.Object3D => {
-        const part = this.models.make(piece, c.side);
-        part.position.y = y;
-        part.scale.set(wide, tall, wide);
-        castle.add(part);
-        return part;
-      };
-      stack('base', 0, 1.9, 0.7);
-      if (c.home) stack('mid', 0.7, 1.4, 0.5);
-      const top = c.home ? 1.2 : 0.7;
-      stack('roof', top, 1.4, 0.7);
-      const flag = stack('flag', top + 0.85, 1.4, 0.9);
+      const upper = c.side === 0 ? c.y < H / 2 : c.y >= H / 2; // the board is the same turned halfway round
+      const { group: castle, flagAt } = makeCastle(c.side, c.home ? 'home' : upper ? 'keep' : 'manor', this.tops[c.side]), flag = this.models.make('flag', c.side);
+      flag.position.y = flagAt;
+      flag.scale.set(1.2, 0.8, 1.2);
       flag.rotation.y = Math.PI / 2;
+      castle.add(flag);
       castle.position.set(px(c.x) + 0.5, 0, pz(c.y) + 0.5);
-      castle.scale.y = CASTLE_TALL;
       this.field.add(castle);
       this.flags.push(flag);
     }
@@ -395,7 +353,10 @@ export class View {
     for (const p of match.players) {
       const cells = phase === 'regroup' || phase === 'rebuild' ? heldCells(match, p.side) ?? []
         : phase === 'cannons' && p.left > 0 ? [[p.x, p.y + 1], [p.x + 1, p.y + 1]] : [];
-      for (const [x, y] of cells) if (y + 1 < H && board.cells[at(x, y + 1)] === Cell.WALL) found.add(at(x, y + 1));
+      for (const [x, y] of cells) {
+        if (y + 1 < H && board.cells[at(x, y + 1)] === Cell.WALL) found.add(at(x, y + 1));
+        if (y + 2 < H && this.corners.has(at(x, y + 2))) found.add(at(x, y + 2)); // a corner tower hides two squares
+      }
     }
     return [...found].sort((a, b) => a - b).join(' ');
   }
@@ -469,7 +430,7 @@ export class View {
         block.visible = frame.visible = !!cell;
         cross.visible = !!cell && !canBuild(board, p.side, [cell]);
         if (!cell) return;
-        block.material = ok ? solid : blocked;
+        block.material = ok ? solid[side] : blocked;
         for (const part of [block, frame, cross]) { part.position.x = cell[0] - p.x; part.position.z = cell[1] - p.y; }
       });
       const x = px(p.x), z = pz(p.y), far = Math.hypot(group.position.x - x, group.position.z - z) > 6;

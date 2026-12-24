@@ -90,9 +90,9 @@ describe('firing', () => {
     const near = battle(), far = battle();
     aim(near, 21, 9); aim(far, 37, 21);
     step(near, fire); step(far, fire);
-    expect(near.balls[0].flight).toBeGreaterThan(0.7);
+    expect(near.balls[0].flight).toBeGreaterThan(2.7);
     expect(far.balls[0].flight).toBeGreaterThan(near.balls[0].flight);
-    expect(far.balls[0].flight).toBeLessThan(1.7);
+    expect(far.balls[0].flight).toBeLessThan(3.7);
   });
 
   it('leaves out a cannon that is not walled in when the round starts, until it is again', () => {
@@ -123,7 +123,7 @@ describe('landing', () => {
     const m = battle();
     aim(m, 25, 10);
     step(m, fire);
-    run(m, 2);
+    run(m, 5);
     expect(m.board.cells[at(25, 10)]).toBe(Cell.LAND);
     expect(m.players.map(p => p.broken)).toEqual([1, 0]);
     expect(m.board.hits[at(25, 10)]).toBe(0);
@@ -169,7 +169,7 @@ describe('the end of the battle', () => {
     aim(m, 25, 10);
     step(m, fire); step(m); step(m, fire);
     expect([m.phase, m.timeLeft, m.balls.length]).toEqual(['battle', 0, 1]);
-    run(m, 2);
+    run(m, 4);
     expect([m.phase, m.board.cells[at(25, 10)]]).toEqual(['regroup', Cell.LAND]);
   });
 });

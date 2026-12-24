@@ -10,7 +10,30 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-The owner plays both boards in `play/rampart.html` and says which one to keep, and whether patching walls on the big board is now too hard, and whether the winding river feels fair to both sides. Press X on an Xbox controller, or the B key, on the join screen or after a match to change board.
+The owner plays `play/rampart.html` (pull request 18) and says whether the four starting shapes feel equally good, and whether the trees are the right size. The owner said yes on 2026-12-24 to adapting castle-defense art and sounds with credit (MIT, https://github.com/rupertgermann/castle-defense, commit 24801b3). Its full copyright notice must be in the repo and inside `play/rampart.html`. Another thread is doing the sounds in `game/src/sound.ts`, in its own pull request.
+
+**Owner's answers after playing (2026-12-24):**
+- Keep the big board with the winding river. The river is fair but adds little yet; making it strategic comes later, and is out of scope now.
+- Closing the corners fully was harder than expected: go back to the original design. Claude reads that as this game's first rule, where walls touching at a corner count as closed. (The arcade original is stricter.)
+
+**Upgrade the owner asked for, in this order, stopping after each to test:**
+1. Board and cannonballs: 5 more columns on each side and 10 more rows top and bottom, castles spread out, all on one screen; 2 more seconds of flight, a higher arc and a ground shadow.
+2. Terrain: hilly land with each castle on a raised hill, visual only.
+3. Castles, walls and cannons: Team 1 warm stone, red roofs, square towers, bronze cannons. Team 2 cool gray stone, blue pointed roofs, round towers, dark iron cannons. Different by shape, not only colour. Original pixel-style art made in code.
+- The brief's 48x30 is the old prototype's size; the current board is 44x28. Mock-ups at 1920x1080: 54x48 makes squares about 39% smaller and leaves wide empty sides; 54x36 fills the screen with squares about 19% smaller. Claude recommends 54x36.
+- **Owner's choice (2026-12-24):** 48 rows as asked, with more columns so the board fills the screen, plus small random forests. That gives 72 x 48.
+- **Part 1 built (2026-12-24):** 72 x 48; ball flight 2.55 s plus 0.03 s a square (was 0.55), a higher arc, bigger balls and darker shadows; corner-touching walls count as closed; the small board is gone from the game and kept only for the tests.
+- Claude's calls in part 1, not confirmed: trees are looks only (building on one or hitting it clears it), forests are new every match, and aiming and piece moving run faster (20 squares a second) because squares are smaller. Battle stays 15 s and reload 2.5 s.
+- The owner played part 1 and said "this was perfect" (2026-12-24). Claude reads that as: keep the 15 s battle and trees as decoration.
+- **Part 2 built (2026-12-24):** each castle stands on a raised hill with a path to its gate. All painted in `game/src/land.ts` on flat ground; no rule changed.
+- **Part 3 built (2026-12-24):** Red (Team 1) has warm stone, square towers, red roofs and short bronze cannons on low carriages. Blue (Team 2) has cool grey stone, round towers, pointed blue roofs and long iron cannons on big wheels. Walls match, and are all in `game/src/teams.ts`.
+- The owner's four reference images arrived 2026-12-24. They were used for inspiration only. No castle-defense code was needed for the art. The Castle Kit now supplies only trees, rocks and flags; this replaces the earlier "Castle Kit look" decision for castles and walls.
+- The owner asked how walls work on cliffs: the cliffs are paint, so walls build on them as on grass. The owner then asked for a clear, visible hill instead of cliffs (2026-12-24), so cliffs and rocky ledges were replaced with smooth grassy hills.
+- **Added 2026-12-24, owner's request:** towers on the wall corners, a choice of starting wall shape, different brick sizes for each team, more small castle details, trees in proportion to the walls, and two tower styles (plain with windows and staggered tops, or pointed).
+- **Starting walls** (`game/src/game/shapes.ts`): Square, Cross, Wide, Tall. Each has 28 wall squares and 36 squares of land; a test checks it. Not equal: how many cannons fit inside (8, 6, 7, 7) and how wide a front faces the river. Both sides choose from the same four, on a screen before every match.
+- Claude's calls, not confirmed: each player also picks the tower style (looks only; Blue starts pointed, Red plain), trees are 15% bigger (a large one is about as tall as a castle), and corner towers are kept low enough that a hole two squares behind still shows.
+- The owner's ideas of a turret that can be knocked out and of tower defense elements are thoughts only. The owner said not to build them yet.
+- Not checked: speed on the owner's PC, and how it plays between two people.
 
 **Built 2026-12-23, after the owner's notes from more matches** (design: `docs/superpowers/specs/2026-12-23-two-boards-and-new-look-design.md`):
 - The owner's notes: the board feels cramped, the outer castles are close and easy to take, shots should fly high like the original (video sent), and the walls look very short.
@@ -19,8 +42,9 @@ The owner plays both boards in `play/rampart.html` and says which one to keep, a
 - Big board (44 x 28, shown first): outer castles further away, and walls touching at a corner count as open. Small board: the old size and corner rule.
 - Found: an outer castle takes 8 wall squares wherever it stands, or 12 with the stricter corner rule. Distance alone does not make castles harder to take.
 - Merged into main as pull request 15 on 2026-12-24 (UTC).
-- Added 2026-12-24: a flat view with no perspective on both boards, like the original (owner's choice). Built on the branch `claude/quirky-heisenberg-q1mtte`; on main only once its pull request is merged.
-- Added 2026-12-24: smooth hilly grass and water on both boards, and a winding river on the big board. The owner chose "smooth, winding river" from two mock-ups. Same branch as the flat view.
+- Added 2026-12-24: a flat view with no perspective on both boards, like the original (owner's choice). Merged into main as pull request 16 on 2026-12-24.
+- Added 2026-12-24: smooth hilly grass and water on both boards, and a winding river on the big board. The owner chose "smooth, winding river" from two mock-ups. Merged in the same pull request.
+- Checked on main 2026-12-24: `play/rampart.html` is identical to a fresh build, and 96 rules tests and 11 browser tests pass. Nothing is left over on the old branches from this work.
 - The big board is now the same when turned halfway round instead of mirrored, so both sides have equal land. Watch in play: Red's top castle is near the river and Blue's is near the outer edge.
 - The small board keeps the straight river on purpose, to compare.
 - Not checked: how it plays between two people, real controllers with the X button, and speed on the owner's PC.

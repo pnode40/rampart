@@ -1,7 +1,7 @@
 // How high a cannonball is drawn. Looks only: the rules decide where and when it lands.
 
-const RISE = 0.45; // the top of the arc, as a part of the distance flown. The original looks about the same
-const HIGHEST = 13; // squares, so the longest shots do not vanish for long above the top of the screen
+const RISE = 0.7; // the top of the arc, as a part of the distance flown
+const HIGHEST = 20; // squares, so the longest shots do not vanish for long above the top of the screen
 const MUZZLE = 1; // where the ball starts, and where it ends: on top of a wall, or in the ground
 const LANDING = 0.5;
 

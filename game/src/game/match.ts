@@ -2,7 +2,7 @@
 // rebuild in rebuild.ts. No browser code, so it can be tested.
 import { startBattle, updateBattle } from './battle';
 import { updateRebuild } from './rebuild';
-import { Cell, H, HOME, W, at, isWalledIn, landOf, newBoard, outside, sideOf, type Board, type BoardName, type Side } from './board';
+import { Cell, H, HOME, W, at, isWalledIn, landOf, newBoard, outside, sideOf, type Board, type Shapes, type Side } from './board';
 
 /** One rule step in seconds. The rules always run in equal steps, never by the frame. */
 export const STEP = 1 / 60;
@@ -84,6 +84,8 @@ export interface Result {
 
 export interface Match {
   board: Board;
+  /** The starting walls of each side. */
+  shapes: Shapes;
   /** Ready comes before the battle and regroup before the rebuild: a moment to look, with no shooting or building. */
   phase: 'cannons' | 'ready' | 'battle' | 'regroup' | 'rebuild' | 'check' | 'over';
   round: number;
@@ -102,17 +104,12 @@ export interface Match {
   result: Result | null;
 }
 
-/** The rules for a board: the big one has its own corner rule. */
-export function rulesFor<T extends Rules & { bigBoardCornersCountAsClosed: boolean }>(config: T, board: BoardName): T {
-  return board === 'big' ? { ...config, cornersCountAsClosed: config.bigBoardCornersCountAsClosed } : config;
-}
-
 /** Where the cannon marker starts: the top left corner inside the home walls, mirrored on the right. */
 const start = (side: Side): { x: number; y: number } => ({ x: side === 0 ? HOME.x - 2 : W - HOME.x, y: HOME.y - 2 });
 
-export function newMatch(rules: Rules, seed: number): Match {
+export function newMatch(rules: Rules, seed: number, shapes: Shapes = ['square', 'square']): Match {
   const match: Match = {
-    board: newBoard(), phase: 'cannons', round: 0, timeLeft: 0, events: [], balls: [], seed, pieces: [], result: null,
+    board: newBoard(shapes), shapes, phase: 'cannons', round: 0, timeLeft: 0, events: [], balls: [], seed, pieces: [], result: null,
     players: [
       { side: 0, ...start(0), left: 0, aimX: 0, aimY: 0, broken: 0, piece: 0, turn: 0 },
       { side: 1, ...start(1), left: 0, aimX: 0, aimY: 0, broken: 0, piece: 0, turn: 0 },

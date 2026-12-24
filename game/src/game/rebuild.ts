@@ -1,10 +1,14 @@
 // The rebuild: moving, turning and placing wall pieces. No browser code.
-import { Cell, H, HOME, W, at, inBoard, isWalledIn, landOf, outside, sideOf, type Board, type Side } from './board';
+import { Cell, H, HOME, W, at, inBoard, isWalledIn, landOf, outside, sideOf, type Board, type Shapes, type Side } from './board';
+import { frontOf } from './shapes';
 import { checkRound, countDown, type Intent, type Match, type Player, type Rules } from './match';
 import { PIECES, deal, pieceCells, type Square } from './pieces';
 
 /** Where a piece first appears: by the wall nearest the river, where most shots land. */
-const start = (side: Side): { x: number; y: number } => ({ x: side === 0 ? HOME.x + 5 : W - 6 - HOME.x, y: HOME.y });
+const start = (side: Side, shapes: Shapes): { x: number; y: number } => {
+  const x = HOME.x + frontOf(shapes[side]) + 1;
+  return { x: side === 0 ? x : W - 1 - x, y: HOME.y };
+};
 
 /** Ends the battle and hands out the first piece. */
 export function startRebuild(match: Match, rules: Rules): void {
@@ -13,7 +17,7 @@ export function startRebuild(match: Match, rules: Rules): void {
   match.balls = [];
   match.pieces = match.stackedPieces ?? deal(match.seed, match.round);
   for (const p of match.players) {
-    Object.assign(p, start(p.side));
+    Object.assign(p, start(p.side, match.shapes));
     p.piece = 0;
     p.turn = 0;
     skipUnfit(match, p);
