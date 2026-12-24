@@ -18,6 +18,7 @@ The first version of the real game: two players place cannons, battle for 15 sec
 | `src/effects.ts` | Rubble, smoke and flames |
 | `src/hud.ts`, `index.html` | The words on screen |
 | `src/sound.ts` | Sounds, made in code |
+| `src/soundbank.ts` | The big sounds (cannon, walls, horn, drums, victory), adapted from castle-defense |
 | `src/main.ts` | Joining, pausing and the game loop |
 | `src/hook.ts` | Lets the tests drive the game |
 | `data/config.json` | Every number to tune, such as the timer. `cornersCountAsClosed` is the corner switch for the small board, `bigBoardCornersCountAsClosed` for the big one |
@@ -42,3 +43,5 @@ Do not run the dev server with `--host`; it opens it to the network.
 Claude Code Game Studios 1.3.0, commit `abc0de79d6ceb0b5d7aa693945849b3937afbe6a`, MIT license (`LICENSE-claude-code-game-studios.txt`): https://github.com/Donchitos/Claude-Code-Game-Studios. It is the web scaffold plus the three.js starter.
 
 Changes: Vite 8.3.4 to 8.3.8 (fixes GHSA-p4f5-76q4-ffq7), three.js 0.186.1 to 0.187.0 with matching types, the title, the package name, and `playwright.config.ts` no longer looks for a helper script we did not copy.
+
+`src/soundbank.ts` is adapted from castle-defense, commit `24801b386a81c0bfc5a7ad38c99cf7615e4127f8`, MIT license (`LICENSE-castle-defense.txt`): https://github.com/rupertgermann/castle-defense. The license must stay in the played file too, so it is at the top of `index.html`; do not remove it.

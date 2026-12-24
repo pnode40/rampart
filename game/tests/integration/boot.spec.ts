@@ -242,3 +242,28 @@ test('runs by itself with real key presses', async ({ page }) => {
   await expect.poll(async () => (await state(page)).players[0].x).toBe(7);
   await expect.poll(async () => (await state(page)).timeLeft).toBeLessThan(9.5);
 });
+
+test('the new sounds are made, play in a match and carry their notice', async ({ page }) => {
+  await page.addInitScript(() => {
+    const played: { seconds: number; peak: number }[] = [];
+    Object.assign(window, { played });
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a: [number?, number?, number?]) {
+      if (this.context instanceof AudioContext && this.buffer) {
+        const peak = this.buffer.getChannelData(0).reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+        played.push({ seconds: this.buffer.duration, peak });
+      }
+      start.apply(this, a);
+    };
+  });
+  await open(page);
+  expect(await page.content()).toContain('Copyright (c) 2026 Rupert Germann');
+  await page.keyboard.press('KeyN'); // any real key lets the browser play sound
+  await page.waitForTimeout(3000); // the sounds are made in the background
+  await joinTwoPads(page);
+  await until(page, 'battle');
+  const played = await page.evaluate(() => (window as unknown as { played: { seconds: number; peak: number }[] }).played);
+  const horn = played.find(p => Math.abs(p.seconds - 2) < 0.01), drums = played.find(p => Math.abs(p.seconds - 1.8) < 0.01);
+  expect(horn?.peak).toBeCloseTo(0.6, 1);
+  expect(drums?.peak).toBeCloseTo(0.65, 1);
+});

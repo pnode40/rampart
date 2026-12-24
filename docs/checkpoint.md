@@ -40,6 +40,14 @@ All the numbers are in `game/data/config.json`. After a change, run `npm run rel
 - Steps 3 and 4, rebuild and full match: built together because the owner asked for the full match. Tested here, including 24 whole matches of random play. The owner tried it and called the balance about right.
 - Plans: `docs/superpowers/plans/`.
 
+## Sound test (2026-12-24)
+
+- **Owner's decision (2026-12-24):** castle-defense (MIT, https://github.com/rupertgermann/castle-defense, commit 24801b3) may be adapted for castle art and sounds, with credit. Castle art belongs to part 3 of the board and art upgrade.
+- **Built, waiting for the owner to listen:** new cannon, wall hit, wall piece, cannon placed, horn, drums and victory sounds. The other sounds are unchanged. No music: it could cover the rebuild countdown.
+- Claude's calls, not confirmed: the last-five-seconds tick is louder and the big sounds dip under it, and only a few of the same sound play at once.
+- Checked by measuring: nothing distorts, even with 40 shots and hits in 4 seconds. Not checked: how it sounds to a person, or on the owner's speakers.
+- **Next action:** the owner listens, then keeps, changes or drops the sounds. Merge the bigger board (pull request 18) first; both change `play/rampart.html`, so rebuild it here after that.
+
 ## Decisions by the owner
 
 **The game**
