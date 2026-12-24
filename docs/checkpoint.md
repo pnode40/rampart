@@ -19,8 +19,9 @@ The owner plays both boards in `play/rampart.html` and says which one to keep, a
 - Big board (44 x 28, shown first): outer castles further away, and walls touching at a corner count as open. Small board: the old size and corner rule.
 - Found: an outer castle takes 8 wall squares wherever it stands, or 12 with the stricter corner rule. Distance alone does not make castles harder to take.
 - Merged into main as pull request 15 on 2026-12-24 (UTC).
-- Added 2026-12-24: a flat view with no perspective on both boards, like the original (owner's choice). Built on the branch `claude/quirky-heisenberg-q1mtte`; on main only once its pull request is merged.
-- Added 2026-12-24: smooth hilly grass and water on both boards, and a winding river on the big board. The owner chose "smooth, winding river" from two mock-ups. Same branch as the flat view.
+- Added 2026-12-24: a flat view with no perspective on both boards, like the original (owner's choice). Merged into main as pull request 16 on 2026-12-24.
+- Added 2026-12-24: smooth hilly grass and water on both boards, and a winding river on the big board. The owner chose "smooth, winding river" from two mock-ups. Merged in the same pull request.
+- Checked on main 2026-12-24: `play/rampart.html` is identical to a fresh build, and 96 rules tests and 11 browser tests pass. Nothing is left over on the old branches from this work.
 - The big board is now the same when turned halfway round instead of mirrored, so both sides have equal land. Watch in play: Red's top castle is near the river and Blue's is near the outer edge.
 - The small board keeps the straight river on purpose, to compare.
 - Not checked: how it plays between two people, real controllers with the X button, and speed on the owner's PC.
