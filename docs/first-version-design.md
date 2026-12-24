@@ -126,7 +126,7 @@ The times above were in the approved outline. They live in the settings file, so
 
 ## Not in this version
 
-Power-ups, reinforced walls, a computer opponent, online play, more maps, menus beyond start, pause and rematch, button remapping, three players.
+Power-ups, reinforced walls, a computer opponent (added 2026-12-24 at the owner's request), online play, more maps, menus beyond start, pause and rematch, button remapping, three players.
 
 ## How it gets built
 

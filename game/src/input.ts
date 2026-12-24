@@ -12,11 +12,11 @@ export interface Pad {
   readonly buttons: readonly { readonly pressed: boolean }[];
 }
 
-export type Slot = { kind: 'pad'; index: number } | { kind: 'keys' } | null;
+export type Slot = { kind: 'pad'; index: number } | { kind: 'keys' } | { kind: 'computer' } | null;
 
 export interface InputConfig { stickDeadzone: number; holdDelaySeconds: number; holdRepeatSeconds: number }
 
-const FIRE = 0, TURN_LEFT = 4, TURN_RIGHT = 5, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15; // the standard layout
+const FIRE = 0, ALONE = 3, TURN_LEFT = 4, TURN_RIGHT = 5, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15; // the standard layout
 const KEYS = [
   { left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS', fire: 'Space', turnLeft: 'KeyQ', turnRight: 'KeyE' },
   { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', fire: 'Enter', turnLeft: 'Comma', turnRight: 'Period' },
@@ -149,7 +149,21 @@ export class Input {
     return joined;
   }
 
-  /** What each side asks for in this step. */
+  /**
+   * Gives the free side to the computer when a player asks for it with the top button or C. When nobody
+   * has joined yet, whoever asks plays the left side. Returns true when the computer joined.
+   */
+  playAlone(): boolean {
+    if (this.slots.every(Boolean)) return false;
+    const empty = !this.slots.some(Boolean);
+    const pad = [...this.padHits].find(([index, hits]) => hits.has(ALONE) && (empty || this.slots.some(s => s?.kind === 'pad' && s.index === index)));
+    if (!pad && !this.hits.has('KeyC')) return false;
+    if (empty) this.slots[0] = pad ? { kind: 'pad', index: pad[0] } : { kind: 'keys' };
+    this.slots[this.slots[0] ? 1 : 0] = { kind: 'computer' };
+    return true;
+  }
+
+  /** What each side asks for in this step. The computer's moves come from game/computer.ts. */
   intents(dt: number): [Intent, Intent] {
     const one = (side: Side): Intent => {
       const slot = this.slots[side], keys = KEYS[side];
@@ -160,7 +174,7 @@ export class Input {
         const hits = this.padHits.get(slot.index);
         fire = hits?.has(FIRE) ?? false;
         turn = +(hits?.has(TURN_RIGHT) ?? false) - +(hits?.has(TURN_LEFT) ?? false);
-      } else if (slot) {
+      } else if (slot?.kind === 'keys') {
         const on = (code: string): number => +(this.down.has(code) || this.hits.has(code));
         dir = [on(keys.right) - on(keys.left), on(keys.down) - on(keys.up)];
         aim = unit(dir);
