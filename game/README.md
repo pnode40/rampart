@@ -6,19 +6,20 @@ The first version of the real game: two players place cannons, battle for 15 sec
 
 | File or folder | What it is |
 |---|---|
-| `src/game/board.ts` | The board and the walled-in rule |
+| `src/game/board.ts` | The two boards (big and small) and the walled-in rule |
 | `src/game/match.ts` | Rounds and phases, cannons earned, and who wins |
 | `src/game/battle.ts` | Aiming, firing, breaking walls and starting fires |
 | `src/game/rebuild.ts`, `src/game/pieces.ts` | Moving, turning and placing the 12 wall pieces |
 | `src/game/rng.ts` | Repeatable random numbers, for the wall pieces |
 | `src/input.ts` | Controllers and keyboard |
 | `src/view.ts`, `src/models.ts` | Drawing (three.js) and the Castle Kit models |
+| `src/arc.ts` | How high a cannonball is drawn |
 | `src/effects.ts` | Rubble, smoke and flames |
 | `src/hud.ts`, `index.html` | The words on screen |
 | `src/sound.ts` | Sounds, made in code |
 | `src/main.ts` | Joining, pausing and the game loop |
 | `src/hook.ts` | Lets the tests drive the game |
-| `data/config.json` | Every number to tune, such as the timer. `cornersCountAsClosed` is the corner switch |
+| `data/config.json` | Every number to tune, such as the timer. `cornersCountAsClosed` is the corner switch for the small board, `bigBoardCornersCountAsClosed` for the big one |
 | `tests/` | `unit/` tests the rules and input; `integration/` plays the built page in a browser |
 
 Nothing in `src/game/` may use the browser, so the rules can be tested on their own.

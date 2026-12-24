@@ -1,13 +1,14 @@
 // The battle: aiming, firing, and what a ball does when it lands. No browser code.
-import { Cell, H, W, at } from './board';
+import { Cell, H, HOME, W, at, landOf } from './board';
 import { startRebuild } from './rebuild';
 import { countDown, type Ball, type Intent, type Match, type Player, type Rules } from './match';
 
-/** The columns each side can aim at: the other side's land, never the river (17 to 20). */
-const TARGETS = [[21, W], [0, 17]] as const;
 const EDGE = 1e-6; // keeps the aim inside the last square
-/** The wall nearest the river, so the first shot does something. */
-const AIM_START = [{ x: 25.5, y: 10.5 }, { x: 12.5, y: 10.5 }] as const;
+/** The other side's wall nearest the river, so the first shot does something. */
+const aimStart = (side: 0 | 1): { aimX: number; aimY: number } => {
+  const x = HOME.x + 4.5;
+  return { aimX: side === 0 ? W - x : x, aimY: HOME.y + 0.5 };
+};
 
 /** Ends the cannon phase. Fires and hits from the last battle clear now, and every cannon is loaded. */
 export function startBattle(match: Match, rules: Rules): void {
@@ -17,7 +18,7 @@ export function startBattle(match: Match, rules: Rules): void {
   match.board.hits.fill(0);
   match.board.burning.fill(0);
   for (const c of match.board.cannons) c.reload = 0;
-  for (const p of match.players) Object.assign(p, { aimX: AIM_START[p.side].x, aimY: AIM_START[p.side].y, broken: 0 });
+  for (const p of match.players) Object.assign(p, { ...aimStart(p.side), broken: 0 });
   match.events.push({ kind: 'ready' });
 }
 
@@ -27,7 +28,7 @@ export function updateBattle(match: Match, intents: readonly [Intent, Intent], r
   for (const c of match.board.cannons) c.reload = c.reload - dt < 1e-6 ? 0 : c.reload - dt;
   for (const p of match.players) {
     const { ax, ay, fire } = intents[p.side];
-    const [min, max] = TARGETS[p.side], far = rules.aimSquaresPerSecond * dt;
+    const [min, last] = landOf(p.side === 0 ? 1 : 0), max = last + 1, far = rules.aimSquaresPerSecond * dt;
     p.aimX = Math.min(max - EDGE, Math.max(min, p.aimX + ax * far));
     p.aimY = Math.min(H - EDGE, Math.max(0, p.aimY + ay * far));
     if (fire && open) shoot(match, p, rules);

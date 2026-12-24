@@ -20,7 +20,7 @@ const FILES = { wall, corner, post, base, mid, roof, flag, treeLarge, treeSmall,
 export type Piece = keyof typeof FILES;
 export type Paint = 0 | 1 | 'nature';
 
-export interface Models { make(piece: Piece, paint: Paint): THREE.Object3D }
+export interface Models { make(piece: Piece, paint: Paint, seeThrough?: boolean): THREE.Object3D }
 
 export async function loadModels(): Promise<Models> {
   const manager = new THREE.LoadingManager();
@@ -39,11 +39,13 @@ export async function loadModels(): Promise<Models> {
     return new THREE.MeshStandardMaterial({ map, roughness: 1, side: THREE.DoubleSide });
   };
   const paints: Record<Paint, THREE.Material> = { 0: await paint(greyBlue), 1: await paint(greyRed), nature: await paint(colormap) };
+  const clear = (m: THREE.Material): THREE.Material => Object.assign(m.clone(), { transparent: true, opacity: 0.3, depthWrite: false });
+  const clearPaints: Record<Paint, THREE.Material> = { 0: clear(paints[0]), 1: clear(paints[1]), nature: clear(paints.nature) };
   return {
-    make(piece, which) {
+    make(piece, which, seeThrough = false) {
       const copy = pieces[piece].clone();
       copy.traverse(o => {
-        if (o instanceof THREE.Mesh) { o.material = paints[which]; o.castShadow = o.receiveShadow = true; }
+        if (o instanceof THREE.Mesh) { o.material = (seeThrough ? clearPaints : paints)[which]; o.castShadow = !seeThrough; o.receiveShadow = true; }
       });
       return copy;
     },

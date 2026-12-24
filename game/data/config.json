@@ -1,5 +1,6 @@
 {
   "cornersCountAsClosed": true,
+  "bigBoardCornersCountAsClosed": false,
   "cannonSeconds": 10,
   "cannonsForHomeCastle": 2,
   "cannonsForOtherCastle": 1,

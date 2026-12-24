@@ -10,7 +10,7 @@ test.beforeEach(() => { problems.length = 0; });
 test.afterEach(() => { expect(problems).toEqual([]); });
 
 /** Opens the build with no controllers. Page errors and anything fetched from a network fail the test. */
-async function open(page: Page, query = 'manual=1'): Promise<void> {
+async function open(page: Page, query = 'manual=1&board=small'): Promise<void> {
   page.on('pageerror', e => problems.push(e.message));
   page.on('console', m => { if (m.type() === 'error') problems.push(m.text()); });
   page.on('request', r => { if (!/^(file|data|blob):/.test(r.url())) problems.push(`fetched ${r.url()}`); });
@@ -145,6 +145,40 @@ test('one keyboard plays a whole round: place, battle, then round 2', async ({ p
   expect([next.round, next.phase, next.players[0].left, next.board.cannons.length]).toEqual([2, 'cannons', 2, 4]);
 });
 
+test('starts on the big board, and X or B changes the board before and after a match', async ({ page }) => {
+  await open(page, 'manual=1');
+  const size = async () => (await state(page)).board.cells.length;
+  expect(await size()).toBe(44 * 28);
+  await expect(page.getByText('Big board')).toBeVisible();
+  await pad(page, 0, [2]); await pad(page, 0, []);
+  expect([await scene(page), await size()]).toEqual(['join', 38 * 22]);
+  await expect(page.getByText('Small board')).toBeVisible();
+  await key(page, 'KeyB');
+  expect(await size()).toBe(44 * 28);
+
+  await key(page, 'Space'); await key(page, 'Enter');
+  await key(page, 'KeyB'); // not during a match
+  expect([await scene(page), await size()]).toEqual(['play', 44 * 28]);
+  await until(page, 'battle');
+  await page.evaluate(() => { (window.game!.state as Match).board.cells[13 * 44 + 6] = 0; }); // a hole in Blue's wall
+  await until(page, 'rebuild');
+  await expect(page.getByText('Fill the corners too')).toBeVisible();
+  await until(page, 'over');
+  await steps(page, 60);
+  await expect(page.getByText('for the small board')).toBeVisible();
+  await key(page, 'KeyB');
+  const next = await state(page);
+  expect([next.board.cells.length, next.phase, next.round, next.players[0].left]).toEqual([38 * 22, 'cannons', 1, 2]);
+});
+
+test('on the big board a missing corner opens the walls', async ({ page }) => {
+  await open(page, 'manual=1');
+  await key(page, 'Space'); await key(page, 'Enter');
+  await expect(page.locator('#side0 .castles')).toHaveText('1');
+  await page.evaluate(() => { (window.game!.state as Match).board.cells[10 * 44 + 6] = 0; window.game!.step(); });
+  await expect(page.locator('#side0 .castles')).toHaveText('0');
+});
+
 test('a side that does not rebuild loses, and a press starts a new match', async ({ page }) => {
   await open(page);
   await key(page, 'Space'); await key(page, 'Enter');
@@ -200,7 +234,7 @@ test('losing focus pauses and drops what was held', async ({ page }) => {
 });
 
 test('runs by itself with real key presses', async ({ page }) => {
-  await open(page, '');
+  await open(page, 'board=small');
   await page.keyboard.press('Space');
   await page.keyboard.press('Enter');
   await expect.poll(() => scene(page)).toBe('play');

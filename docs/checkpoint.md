@@ -10,11 +10,18 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-Two people play a few more matches in `play/rampart.html`, then the owner picks what comes next from the open questions. Claude suggests holding off on new features until the basic loop has proved fun.
+The owner plays both boards in `play/rampart.html` and says which one to keep, and whether patching walls on the big board is now too hard. Press X on an Xbox controller, or the B key, on the join screen or after a match to change board.
 
-If you are reading this on main, the pull request that brought the game in (asked for by the owner on 2026-12-23) has been merged.
+**Built 2026-12-23, after the owner's notes from more matches** (design: `docs/superpowers/specs/2026-12-23-two-boards-and-new-look-design.md`):
+- The owner's notes: the board feels cramped, the outer castles are close and easy to take, shots should fly high like the original (video sent), and the walls look very short.
+- The owner asked for "option 1 and option 2". Claude read that as both, to compare, so the game has two boards.
+- Both boards have the new look: lower camera, taller walls with battlements, high arcs, a shadow under each ball, a smoke trail, and see-through walls in front of what you are holding.
+- Big board (44 x 28, shown first): outer castles further away, and walls touching at a corner count as open. Small board: the old size and corner rule.
+- Found: an outer castle takes 8 wall squares wherever it stands, or 12 with the stricter corner rule. Distance alone does not make castles harder to take.
+- Not on main yet unless a pull request brought it in. It was built on the branch `claude/quirky-heisenberg-q1mtte`.
+- Not checked: how it plays between two people, real controllers with the X button, and speed on the owner's PC.
 
-**Balance:** asked whether rounds 2 and 3 feel survivable or too harsh, the owner said "Feels about right" (2026-12-23). Keep the current numbers. Claude's worry was arithmetic only: 4 cannons can fire about 24 shots at a starting ring of 28 wall squares. If it comes up later, try a longer reload, a shorter battle or a cap on cannons.
+**Balance:** asked whether rounds 2 and 3 feel survivable or too harsh, the owner said "Feels about right" (2026-12-23). Keep the current numbers. That was on the small board; the big board's corner rule makes patching harder, so ask again. Claude's worry was arithmetic only: 4 cannons can fire about 24 shots at a starting ring of 28 wall squares. If it comes up later, try a longer reload, a shorter battle or a cap on cannons.
 
 Still to learn from more matches between two people (the owner did not say who played):
 - Is the shoot, then patch in a panic, loop fun? The first version exists to answer this.
@@ -47,7 +54,7 @@ All the numbers are in `game/data/config.json`. After a change, run `npm run rel
 - Cannons are earned per castle walled in (2026-12-23): each cannon phase gives 2 for the home castle and 1 for each other castle, only if there is room. Land size does not earn cannons.
 - A cannon outside a closed wall sits out the next battle (2026-12-23). It stays on the board and works again once walled in.
 - The game checks that once, when the rebuild timer ends (2026-12-23), so a walled-in cannon fires for the whole next battle even if its wall breaks during it.
-- Walls that touch only at corners count as closed (2026-12-23). This is the default setting of the switch in build rule 1. The original is stricter, so watch how it feels.
+- Walls that touch only at corners count as closed (2026-12-23). Since the same day this holds on the small board only; the big board uses the stricter rule. This is the default setting of the switch in build rule 1. The original is stricter, so watch how it feels.
 - Reinforced walls are parked, maybe later (2026-12-23). Every reward is a cannon for now.
 
 **Build rules** (from the OpenGame review, confirmed 2026-12-23)
@@ -87,7 +94,7 @@ The owner approved `docs/first-version-design.md` on 2026-12-23, including these
 
 ## Repo and tests
 
-- `game/` holds the first version of the real game. On 2026-12-23 its 82 rules tests and 9 browser tests passed. `npm run release` inside `game/` rebuilds `play/rampart.html`.
+- `game/` holds the first version of the real game. On 2026-12-23 its 93 rules tests and 11 browser tests passed. `npm run release` inside `game/` rebuilds `play/rampart.html`.
 - The owner's local copy is at `$env:USERPROFILE\GitHub\rampart`, managed with GitHub Desktop and kept out of OneDrive.
 - Six game development skills are in `.claude/skills` (three.js setup, lighting, model loading, game feel, controls, playtesting), in this repo only; move them to an account plugin if a second game project starts. Source and changes: `.claude/skills/THIRD-PARTY.md`.
 - `demos/block-siege-test.html` (link: https://claude.ai/artifact/JVHv6PY4cftLs3XEGaqoJJ) and `demos/upgrade-test.html` are throwaway tests. Their code does not carry over.

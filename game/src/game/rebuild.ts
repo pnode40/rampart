@@ -1,12 +1,10 @@
 // The rebuild: moving, turning and placing wall pieces. No browser code.
-import { Cell, H, W, at, isWalledIn, outside, type Board, type Side } from './board';
+import { Cell, H, HOME, W, at, isWalledIn, landOf, outside, type Board, type Side } from './board';
 import { checkRound, countDown, type Intent, type Match, type Player, type Rules } from './match';
 import { PIECES, deal, pieceCells, type Square } from './pieces';
 
-/** First and last column of each side's land. */
-const LAND = [[0, 16], [21, W - 1]] as const;
 /** Where a piece first appears: by the wall nearest the river, where most shots land. */
-const START = [{ x: 13, y: 10 }, { x: 24, y: 10 }] as const;
+const start = (side: Side): { x: number; y: number } => ({ x: side === 0 ? HOME.x + 5 : W - 6 - HOME.x, y: HOME.y });
 
 /** Ends the battle and hands out the first piece. */
 export function startRebuild(match: Match, rules: Rules): void {
@@ -15,7 +13,7 @@ export function startRebuild(match: Match, rules: Rules): void {
   match.balls = [];
   match.pieces = match.stackedPieces ?? deal(match.seed, match.round);
   for (const p of match.players) {
-    Object.assign(p, START[p.side]);
+    Object.assign(p, start(p.side));
     p.piece = 0;
     p.turn = 0;
     skipUnfit(match, p);
@@ -32,12 +30,12 @@ export function heldCells(match: Match, side: Side): Square[] | null {
 
 /** True when every square is empty land on this side and not burning. */
 export function canBuild(board: Board, side: Side, cells: readonly Square[]): boolean {
-  const [min, max] = LAND[side];
+  const [min, max] = landOf(side);
   return cells.every(([x, y]) => x >= min && x <= max && y >= 0 && y < H && board.cells[at(x, y)] === Cell.LAND && !board.burning[at(x, y)]);
 }
 
 function fitsSomewhere(board: Board, side: Side, shape: number): boolean {
-  const [min, max] = LAND[side];
+  const [min, max] = landOf(side);
   for (let turn = 0; turn < 4; turn++) {
     const cells = pieceCells(shape, turn);
     for (let y = -2; y < H + 2; y++) for (let x = min - 2; x <= max + 2; x++) {
@@ -62,7 +60,7 @@ function skipUnfit(match: Match, p: Player): void {
 function keepInside(match: Match, p: Player): void {
   const cells = heldCells(match, p.side);
   if (!cells) return;
-  const xs = cells.map(c => c[0]), ys = cells.map(c => c[1]), [min, max] = LAND[p.side];
+  const xs = cells.map(c => c[0]), ys = cells.map(c => c[1]), [min, max] = landOf(p.side);
   p.x += Math.max(0, min - Math.min(...xs)) - Math.max(0, Math.max(...xs) - max);
   p.y += Math.max(0, -Math.min(...ys)) - Math.max(0, Math.max(...ys) - (H - 1));
 }

@@ -66,7 +66,7 @@ const MOST_FIRES = 60; // drawn at once; the rules have no limit
 export class Effects {
   readonly group = new THREE.Group();
   private rubble = new Cubes(500, new THREE.MeshStandardMaterial({ roughness: 1 }), 16, true);
-  private dust = new Cubes(400, new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, opacity: 0.75, depthWrite: false }), 0, false);
+  private dust = new Cubes(900, new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, opacity: 0.75, depthWrite: false }), 0, false);
   private flames = new THREE.InstancedMesh(new THREE.ConeGeometry(0.5, 1, 5), new THREE.MeshBasicMaterial(), FLAMES * MOST_FIRES);
   private clock = 0;
   private shake = 0;
@@ -97,6 +97,11 @@ export class Effects {
         vx: way * rand(-0.5, 4), vy: rand(2.5, 6.5), vz: rand(-2.5, 2.5), size: rand(0.6, 1) * size, life: 999,
       }, pick(colors));
     }
+  }
+
+  /** One faint puff behind a flying ball. */
+  trail(x: number, y: number, z: number): void {
+    this.dust.add({ x, y, z, vx: rand(-0.2, 0.2), vy: rand(-0.1, 0.3), vz: rand(-0.2, 0.2), size: rand(0.16, 0.26), life: rand(0.3, 0.5) }, pick(SMOKE));
   }
 
   muzzle(x: number, y: number, z: number): void { this.puff(x, y, z, 9, SMOKE, 1.6, 0.5); }

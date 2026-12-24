@@ -2,6 +2,8 @@
 
 Status: **approved by the owner on 2026-12-23.** All 4 steps are built. Updated 2026-12-23 to cover the four build rules and the gaps found in a review.
 
+**Changed since:** there are now two boards and a new camera, wall and shot look. See `docs/superpowers/specs/2026-12-23-two-boards-and-new-look-design.md`. The board below is the small one.
+
 Lines marked **(call)** are Claude's choices, made so the build has an answer. Any of them can change.
 
 ## What it is
