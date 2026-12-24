@@ -96,6 +96,7 @@ The owner approved `docs/first-version-design.md` on 2026-12-23, including these
 
 - `game/` holds the first version of the real game. On 2026-12-23 its 93 rules tests and 11 browser tests passed. `npm run release` inside `game/` rebuilds `play/rampart.html`.
 - The owner's local copy is at `$env:USERPROFILE\GitHub\rampart`, managed with GitHub Desktop and kept out of OneDrive.
+- `docs/research-handoff.md` (2026-12-24) briefs an outside assistant on research questions and asset scouting. Its asset order and licence filter are Claude's suggestions, not confirmed by the owner. Screen anything it sends back before adding it.
 - Six game development skills are in `.claude/skills` (three.js setup, lighting, model loading, game feel, controls, playtesting), in this repo only; move them to an account plugin if a second game project starts. Source and changes: `.claude/skills/THIRD-PARTY.md`.
 - `demos/block-siege-test.html` (link: https://claude.ai/artifact/JVHv6PY4cftLs3XEGaqoJJ) and `demos/upgrade-test.html` are throwaway tests. Their code does not carry over.
 
