@@ -70,6 +70,25 @@ describe('playing alone', () => {
     expect(alone(right, [])).toBe(true);
     expect(right.slots).toEqual([{ kind: 'computer' }, { kind: 'keys' }]);
   });
+  it('lets the only player use any controller and either half of the keyboard, however they joined', () => {
+    for (const byKey of [true, false]) {
+      const i = input();
+      if (byKey) i.keyDown('KeyC');
+      expect(alone(i, [pad(0, byKey ? [] : [3]), pad(1)])).toBe(true);
+      const none = [pad(0), pad(1)];
+      const tap = (code: string) => { i.keyDown(code); const now = act(i, none); i.keyUp(code); act(i, none); return now; };
+      for (const code of ['KeyD', 'ArrowRight']) expect(tap(code).map(a => a.dx)).toEqual([1, 0]);
+      for (const code of ['Space', 'Enter']) expect(tap(code).map(a => a.fire)).toEqual([true, false]);
+      for (const code of ['KeyE', 'Period']) expect(tap(code).map(a => a.turn)).toEqual([1, 0]);
+      for (const n of [0, 1]) {
+        const with_ = (held: number[], stick?: [number, number]) => { const now = act(i, none.map((p, k) => (k === n ? pad(n, held, stick) : p))); act(i, none); return now; };
+        expect(with_([], [1, 0]).map(a => [a.dx, a.ax])).toEqual([[1, 1], [0, 0]]);
+        expect(with_([15]).map(a => a.dx)).toEqual([1, 0]);
+        expect(with_([0]).map(a => a.fire)).toEqual([true, false]);
+        expect(with_([5]).map(a => a.turn)).toEqual([1, 0]);
+      }
+    }
+  });
   it('ignores the top button of a controller that has not joined, and a full game', () => {
     const i = input();
     joins(i, [pad(0, [0]), pad(1)]);

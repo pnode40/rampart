@@ -165,21 +165,28 @@ export class Input {
 
   /** What each side asks for in this step. The computer's moves come from game/computer.ts. */
   intents(dt: number): [Intent, Intent] {
+    const alone = this.slots.some(s => s?.kind === 'computer');
     const one = (side: Side): Intent => {
-      const slot = this.slots[side], keys = KEYS[side];
+      const slot = this.slots[side];
+      // The only player may use any controller and either half of the keyboard, however they joined.
+      const human = slot && slot.kind !== 'computer';
+      const pads = human && alone ? [...this.pads.keys()] : slot?.kind === 'pad' ? [slot.index] : [];
+      const halves = human && alone ? KEYS : slot?.kind === 'keys' ? [KEYS[side]] : [];
       let dir: [number, number] = [0, 0], aim = dir, fire = false, turn = 0;
-      if (slot?.kind === 'pad') {
-        dir = this.pads.get(slot.index)?.dir ?? dir;
-        aim = this.pads.get(slot.index)?.aim ?? aim;
-        const hits = this.padHits.get(slot.index);
-        fire = hits?.has(FIRE) ?? false;
-        turn = +(hits?.has(TURN_RIGHT) ?? false) - +(hits?.has(TURN_LEFT) ?? false);
-      } else if (slot?.kind === 'keys') {
+      /** The first device that points somewhere decides the direction. */
+      const add = (toDir: [number, number], toAim: [number, number], fires: boolean, turns: number): void => {
+        if (!dir[0] && !dir[1]) [dir, aim] = [toDir, toAim];
+        fire ||= fires;
+        turn ||= turns;
+      };
+      for (const index of pads) {
+        const now = this.pads.get(index), hits = this.padHits.get(index);
+        if (now) add(now.dir, now.aim, hits?.has(FIRE) ?? false, +(hits?.has(TURN_RIGHT) ?? false) - +(hits?.has(TURN_LEFT) ?? false));
+      }
+      for (const keys of halves) {
         const on = (code: string): number => +(this.down.has(code) || this.hits.has(code));
-        dir = [on(keys.right) - on(keys.left), on(keys.down) - on(keys.up)];
-        aim = unit(dir);
-        fire = this.hits.has(keys.fire);
-        turn = +this.hits.has(keys.turnRight) - +this.hits.has(keys.turnLeft);
+        const to: [number, number] = [on(keys.right) - on(keys.left), on(keys.down) - on(keys.up)];
+        add(to, unit(to), this.hits.has(keys.fire), +this.hits.has(keys.turnRight) - +this.hits.has(keys.turnLeft));
       }
       const [dx, dy] = this.repeats[side].step(dir, dt);
       return { dx, dy, ax: aim[0], ay: aim[1], turn: turn as Intent['turn'], fire };

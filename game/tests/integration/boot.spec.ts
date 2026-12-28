@@ -229,6 +229,21 @@ test('one player with one controller plays the computer, and the next match too'
   await start();
 });
 
+test('a player who picks the computer with C can choose walls and play with the controller or the arrow keys', async ({ page }) => {
+  await open(page, 'manual=1&seed=5');
+  await pad(page, 0, []);
+  await key(page, 'KeyC');
+  expect(await scene(page)).toBe('choose');
+  await pad(page, 0, [], [1, 0]); await pad(page, 0, [], [0, 0], 15);
+  await expect(page.locator('.seat.s0')).toContainText('Cross');
+  await key(page, 'ArrowRight'); await steps(page, 15);
+  await expect(page.locator('.seat.s0')).toContainText('Wide');
+  await pad(page, 0, [0]); await pad(page, 0, []);
+  expect(await scene(page)).toBe('play');
+  await pad(page, 0, [0]); await pad(page, 0, []);
+  expect((await state(page)).board.cannons.filter(c => c.side === 0).length).toBe(1);
+});
+
 test('losing focus in battle pauses it, and the timer stands still', async ({ page }) => {
   await open(page);
   await joinTwoPads(page);
