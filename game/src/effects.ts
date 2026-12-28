@@ -102,7 +102,7 @@ export class Effects {
 
   /** One faint puff behind a flying ball. */
   trail(x: number, y: number, z: number): void {
-    this.dust.add({ x, y, z, vx: rand(-0.2, 0.2), vy: rand(-0.1, 0.3), vz: rand(-0.2, 0.2), size: rand(0.16, 0.26), life: rand(0.3, 0.5) }, pick(SMOKE));
+    this.dust.add({ x, y, z, vx: rand(-0.2, 0.2), vy: rand(-0.1, 0.3), vz: rand(-0.2, 0.2), size: rand(0.3, 0.45), life: rand(0.45, 0.7) }, pick(SMOKE));
   }
 
   muzzle(x: number, y: number, z: number): void { this.puff(x, y, z, 9, SMOKE, 1.6, 0.5); }

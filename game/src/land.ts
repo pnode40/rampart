@@ -28,7 +28,10 @@ float water(vec2 p) { // smooth between the middles of the squares
   vec2 q = p + rim - 0.5, f = fract(q); ivec2 i = ivec2(floor(q));
   return mix(mix(cell(i), cell(i + ivec2(1, 0)), f.x), mix(cell(i + ivec2(0, 1)), cell(i + ivec2(1, 1)), f.x), f.y);
 }
-float hill(vec2 p) { return noise(vec2(p.x * 0.16 + 3.0, p.y * 0.24 + p.x * 0.05)) * 0.7 + noise(vec2(p.x * 0.36 + 9.0, p.y * 0.5)) * 0.3; }
+float hill(vec2 p) { // bent out of line first, so the hills do not fall into rows
+  p += (vec2(noise(p * 0.13 + 5.0), noise(p * 0.13 + 31.0)) - 0.5) * 7.0;
+  return noise(p * 0.17 + 3.0) * 0.7 + noise(mat2(0.8, 0.6, -0.6, 0.8) * p * 0.37 + 9.0) * 0.3;
+}
 // Rolling hills in the open land.
 float shelf(vec2 p) { return noise(p * vec2(0.085, 0.11) + vec2(41.0, 7.0)) * 0.75 + noise(p * 0.31 + 60.0) * 0.25; }
 /** How high a spot is on a castle's hill: 1 on the flat top, 0 where the slope ends. No hard edge, so a wall can cross it. */
@@ -42,12 +45,12 @@ void main() {
   vec2 p = vec2(vUv.x, 1.0 - vUv.y) * (board + 2.0 * rim) - rim; // in squares, from the top left of the board
   bool inside = p.x >= 0.0 && p.y >= 0.0 && p.x < board.x && p.y < board.y;
   float w = water(p) + (noise(p * 2.2) - 0.5) * 0.07;
-  float slope = (hill(p - vec2(0.35, 0.5)) - hill(p + vec2(0.35, 0.5))) * 3.2;
+  float slope = (hill(p - vec2(0.35, 0.5)) - hill(p + vec2(0.35, 0.5))) * 2.6;
   float blade = noise((p + rim) * vec2(18.0, 6.4)) - 0.5, patch_ = noise(p * 1.1 + vec2(20.0, 0.0)) - 0.5;
-  vec3 c = vec3(98, 140, 66) / 255.0 * (1.0 + slope * 0.34 + blade * 0.13 + patch_ * 0.07);
+  vec3 c = vec3(98, 140, 66) / 255.0 * (1.0 + slope * 0.14 + (hill(p) - 0.5) * 0.42 + blade * 0.13 + patch_ * 0.07);
   float dry = 1.0 - smoothstep(0.02, 0.2, w);
   vec2 lean = vec2(0.4, 0.45); // the light comes from the top left
-  c *= 1.0 + clamp((shelf(p + lean) - shelf(p - lean)) * 3.0, -0.2, 0.2) * dry;
+  c *= 1.0 + clamp((shelf(p + lean) - shelf(p - lean)) * 1.2 + (shelf(p) - 0.5) * 0.22, -0.16, 0.16) * dry;
   // The castles' hills: light on the near slopes to the light, shade on the far ones, and a path up to the gate.
   for (int i = 0; i < HILLS; i++) {
     vec4 h = hills[i], r = rings[i];

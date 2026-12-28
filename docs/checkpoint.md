@@ -78,6 +78,15 @@ All the numbers are in `game/data/config.json`. After a change, run `npm run rel
 - Steps 3 and 4, rebuild and full match: built together because the owner asked for the full match. Tested here, including 24 whole matches of random play. The owner tried it and called the balance about right.
 - Plans: `docs/superpowers/plans/`.
 
+## Visual pass (2026-12-28)
+
+- The owner asked for it. Looks only, no rule changed: open ground no longer falls into diagonal stripes (it is flatter, and the castle hills stand out more), cannonballs are shaded round iron with a pale edge, and their smoke trail is bigger and denser.
+- Checked: 169 rules tests and 14 browser tests pass. Screenshots used software drawing; not seen on the owner's PC or in motion by a person.
+- Left from the critique: tree clumps look copied, and water has little depth.
+- Screenshot note: stepping the game with the test hook wipes smoke before the picture, so take effect screenshots during live play.
+- Skill pack majidmanzarpour/threejs-game-skills: Claude advised not adding it. It was read in part, not fully safety checked.
+- On branch `claude/compassionate-feynman-5hatu5`; on main once its pull request is merged.
+
 ## Sound test (2026-12-24)
 
 - **Owner's decision (2026-12-24):** castle-defense (MIT, https://github.com/rupertgermann/castle-defense, commit 24801b3) may be adapted for castle art and sounds, with credit. Castle art belongs to part 3 of the board and art upgrade.
