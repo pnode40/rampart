@@ -135,9 +135,27 @@ function makeScorch(): THREE.MeshBasicMaterial {
 const scorchShape = new THREE.PlaneGeometry(1.35, 1.35).rotateX(-Math.PI / 2);
 const benched = paint('#8b8f98'); // a cannon that sits out
 
-const ballShape = new THREE.SphereGeometry(0.42, 14, 10);
+const ballShape = new THREE.SphereGeometry(0.42, 20, 14);
+/** Iron that reads as round from straight above: a bright spot towards the light, a dark middle and a pale edge. Painted, so no lamp is needed. */
+function makeIron(): THREE.MeshMatcapMaterial {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const pen = canvas.getContext('2d')!;
+  const round = (x: number, y: number, from: number, to: number, stops: [number, string][]): void => {
+    const shade = pen.createRadialGradient(x, y, from, x, y, to);
+    for (const [at, color] of stops) shade.addColorStop(at, color);
+    pen.fillStyle = shade;
+    pen.fillRect(0, 0, 128, 128);
+  };
+  round(48, 44, 0, 84, [[0, '#8d97ab'], [0.45, '#353b4a'], [1, '#14161e']]);
+  round(64, 64, 46, 64, [[0, 'rgba(214,224,240,0)'], [1, 'rgba(214,224,240,0.9)']]);
+  round(44, 40, 0, 18, [[0, '#ffffff'], [1, 'rgba(255,255,255,0)']]);
+  const matcap = new THREE.CanvasTexture(canvas);
+  matcap.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshMatcapMaterial({ matcap });
+}
 const BALLS = 160; // drawn at once: far more than can be in the air
-const TRAIL_SECONDS = 0.1; // between puffs of smoke
+const TRAIL_SECONDS = 0.05; // between puffs of smoke
 const spotShape = new THREE.CircleGeometry(0.55, 20).rotateX(-Math.PI / 2);
 
 export class View {
@@ -161,7 +179,7 @@ export class View {
   private markers = ([0, 1] as const).map(makeMarker);
   private aims = ([0, 1] as const).map(makeAim);
   private pieces = ([0, 1] as const).map(makePiece);
-  private balls = new THREE.InstancedMesh(ballShape, paint('#1d2029', { roughness: 0.4, metalness: 0.3 }), BALLS);
+  private balls = new THREE.InstancedMesh(ballShape, makeIron(), BALLS);
   /** A dark spot straight below each ball. The sun's own shadow falls far to the side of a high ball. */
   private spots = new THREE.InstancedMesh(spotShape, new THREE.MeshBasicMaterial({ color: '#0c1018', transparent: true, opacity: 0.6, depthTest: false }), BALLS);
   private puffed = new WeakMap<Ball, number>();
