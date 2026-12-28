@@ -439,3 +439,38 @@ test('the new sounds are made, play in a match and carry their notice', async ({
   expect(horn?.peak).toBeCloseTo(0.6, 1);
   expect(drums?.peak).toBeCloseTo(0.65, 1);
 });
+
+test('a whistle follows its ball up and down, then stops, and a pause silences it', async ({ page }) => {
+  await page.addInitScript(() => {
+    const made: OscillatorNode[] = [], ended: OscillatorNode[] = [], create = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function () { const o = create.call(this); made.push(o); o.addEventListener('ended', () => ended.push(o)); return o; };
+    Object.assign(window, { made, ended });
+  });
+  await open(page, 'manual=1&seed=3');
+  await page.keyboard.press('KeyN');
+  await joinTwoKeys(page);
+  await key(page, 'Space'); await key(page, 'Enter');
+  await until(page, 'battle');
+  const heard = await page.evaluate(async () => {
+    const g = window.game!, m = g.state as Match, { made, ended } = window as unknown as { made: OscillatorNode[]; ended: OscillatorNode[] };
+    const rest = (ms: number) => new Promise(done => setTimeout(done, ms));
+    await rest(300);
+    const before = made.length;
+    g.press('Space'); g.step(1);
+    const mine = made.slice(before), pitches: number[] = [], fired = m.balls.length;
+    while (m.balls.length) { g.step(12); await rest(60); if (m.balls.length) pitches.push(mine.find(o => o.type === 'triangle' && o.frequency.value > 300)!.frequency.value); }
+    g.step(1); await rest(400);
+    const over = mine.every(o => ended.includes(o));
+    m.board.cannons.forEach(c => { c.reload = 0; });
+    const again = made.length;
+    g.press('Space'); g.step(30); await rest(100); g.press('Escape'); g.step(1); await rest(400);
+    const paused = made.slice(again);
+    return { fired, pitches, over, silenced: paused.length > 0 && paused.every(o => ended.includes(o)) };
+  });
+  expect(heard.fired).toBe(1);
+  const top = heard.pitches.indexOf(Math.max(...heard.pitches));
+  expect(Math.abs(top - (heard.pitches.length - 1) / 2)).toBeLessThanOrEqual(2);
+  expect(heard.pitches[top]).toBeGreaterThan(heard.pitches[0] * 1.3);
+  expect(heard.pitches[top]).toBeGreaterThan(heard.pitches.at(-1)! * 1.3);
+  expect(heard).toMatchObject({ over: true, silenced: true });
+});

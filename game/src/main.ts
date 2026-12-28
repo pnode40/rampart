@@ -11,13 +11,14 @@ import { Hud, NAMES, type Message, type SideInfo } from './hud';
 import { Input, type Pad } from './input';
 import { loadModels } from './models';
 import { Sound } from './sound';
+import { Whistles } from './whistle';
 import type { Top } from './teams';
 import { View } from './view';
 
 const TOP_BAR = 76; // the same height as #bar in index.html
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const input = new Input(config);
-const sound = new Sound(config.volume);
+const sound = new Sound(config.volume), whistles = new Whistles(config.reloadSeconds);
 const hud = new Hud();
 const rules = config;
 useBoard(params.get('board') === 'small' ? 'small' : 'big');
@@ -81,6 +82,7 @@ addEventListener('gamepadconnected', () => sound.wake());
 addEventListener('blur', () => {
   input.letGo();
   if (scene === 'play' && match.phase !== 'over') scene = 'pause'; // nobody can play, so the timer must not run
+  sound.whistle([]); // a hidden page draws nothing more, so nothing else would end them
 });
 
 let padsBlocked = false;
@@ -117,6 +119,7 @@ function step(): void {
   update(match, intents, rules, STEP);
   if (timed() && before !== Math.ceil(match.timeLeft) && match.timeLeft > 0 && match.timeLeft <= 5) sound.tick();
   for (const e of match.events) sound[e.kind]();
+  whistles.step(match.balls, STEP);
   view.react(match);
   hold = config.messageHoldSeconds;
 }
@@ -256,6 +259,7 @@ function draw(dt: number): void {
   hud.banner(playing ? words : '', loud);
   hud.message(message());
   view.draw(match, scene === 'play' || scene === 'pause', scene === 'pause' ? 0 : dt, scene === 'play' ? acc : 0);
+  sound.whistle(playing ? whistles.now(match.balls, acc) : []);
 }
 
 // ---- Loop: equal steps, however fast the screen is ----------------------------------------
