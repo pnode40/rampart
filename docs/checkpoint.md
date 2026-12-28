@@ -14,7 +14,7 @@ The owner plays one match alone (join screen: Y or triangle on the controller, o
 
 **Playing alone (2026-12-24, owner's request, "so I can test it when I don't have someone to play with"):**
 - This changes the approved design, which left out a computer opponent. Two players stay the main mode.
-- Built on top of pull request 18, so that one merges first. Pull request 19 (sounds) will then conflict in `play/rampart.html` only; its thread must bring in main and rebuild the file.
+- Pull requests 16 to 20 are all merged (2026-12-24), and none are open. Checked on main together: `play/rampart.html` is identical to a fresh build, and 168 rules tests and 13 browser tests pass. One long rules test failed once on a busy test machine and passed every time after; it now has a longer time limit.
 - Claude read the request as one simple opponent for testing: no difficulty levels, no menus. It makes only moves a player can make, at the same reload and aiming speed.
 - How it plays: aims at one stretch of wall, walls in its easiest castle first, then its cannons and other castles, then more land. Code: `game/src/game/computer.ts` and `repair.ts`.
 - Strength is the four `computer...` numbers in `game/data/config.json`; higher is easier. At the first, faster numbers it held all 3 castles nearly every round. Now it holds 1 at first and often 2 or 3 later. This was set by computer against computer; no person has played it yet.
