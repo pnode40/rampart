@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!--
+Some sounds are adapted from castle-defense, https://github.com/rupertgermann/castle-defense
+
+MIT License
+
+Copyright (c) 2026 Rupert Germann
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rampart cannon sounds</title>
+<link rel="icon" href="data:,">
+<style>*{box-sizing:border-box}body{color:#eef1fb;background:#171c2d;min-height:100vh;margin:0;padding:clamp(20px,5vw,56px);font:18px/1.45 Bahnschrift,DIN Alternate,Trebuchet MS,sans-serif}main{max-width:760px;margin:0 auto}h1{margin:0 0 6px;font-size:34px;line-height:1.15}p{color:#aeb7d4;margin:0 0 24px}ul{margin:0;padding:0;list-style:none}li{border-top:1px solid #343d5c;grid-template-columns:1fr auto auto;align-items:center;gap:8px 12px;padding:18px 0;display:grid}h2{margin:0;font-size:24px}li p{margin:0;font-size:16px}button{color:#0b0d16;min-height:48px;font:inherit;cursor:pointer;background:#19f3ff;border:0;border-radius:6px;padding:0 20px;font-weight:700}button.many{color:#eef1fb;background:#343d5c}button:hover{filter:brightness(1.12)}button:active{transform:translateY(1px)}button:focus-visible{outline-offset:2px;outline:3px solid #fff27a}button:disabled{opacity:.5;cursor:wait}@media (width<=560px){li{grid-template-columns:1fr 1fr}li div{grid-column:1/-1}}</style>
+  <script type="module" crossorigin>(function(){let e=document.createElement(`link`).relList;if(e&&e.supports&&e.supports(`modulepreload`))return;for(let e of document.querySelectorAll(`link[rel="modulepreload"]`))n(e);new MutationObserver(e=>{for(let t of e)if(t.type===`childList`)for(let e of t.addedNodes)e.tagName===`LINK`&&e.rel===`modulepreload`&&n(e)}).observe(document,{childList:!0,subtree:!0});function t(e){let t={};return e.integrity&&(t.integrity=e.integrity),e.referrerPolicy&&(t.referrerPolicy=e.referrerPolicy),t.credentials=e.crossOrigin===`use-credentials`?`include`:e.crossOrigin===`anonymous`?`omit`:`same-origin`,t}function n(e){if(e.ep)return;e.ep=!0;let n=t(e);fetch(e.href,n)}})();var e={cornersCountAsClosed:!0,cannonSeconds:10,cannonsForHomeCastle:2,cannonsForOtherCastle:1,readySeconds:1.5,battleSeconds:15,reloadSeconds:2.5,ballSeconds:2.55,ballSecondsPerSquare:.03,hitsToFire:5,aimSquaresPerSecond:20,rebuildSeconds:25,checkSeconds:3,rounds:8,computerMoveSeconds:.16,computerThinkSeconds:3.5,computerShotSeconds:.6,computerMissChance:.35,messageHoldSeconds:.7,stickDeadzone:.3,holdDelaySeconds:.25,holdRepeatSeconds:.05,volume:.5},t=48e3,n=(e,t)=>e+Math.random()*(t-e),r=new Map;function i(e){let n=r.get(e);if(n)return n;let i=t*3,a=new AudioBuffer({length:i,sampleRate:t,numberOfChannels:1}),o=a.getChannelData(0),s=0,c=0,l=0,u=0;for(let t=0;t<i;t++){let n=Math.random()*2-1;e===`pink`?(s=.99765*s+n*.099046,c=.963*c+n*.2965164,l=.57*l+n*1.0526913,o[t]=(s+c+l+n*.1848)*.2):e===`brown`?(u=(u+.02*n)/1.02,o[t]=u*3.5):o[t]=n}return r.set(e,a),a}var a=(...e)=>{for(let t=0;t<e.length-1;t++)e[t].connect(e[t+1])};function o(e,t,n,r,i){let a=e.createOscillator();return a.type=t,a.frequency.setValueAtTime(n,r),a.start(r),a.stop(r+i),a}function s(e,t,n,r=.7){let i=e.createBiquadFilter();return i.type=t,i.frequency.value=n,i.Q.value=r,i}function c(e,t=0){let n=e.createGain();return n.gain.value=t,n}function l(e,t,n,r=`white`){let a=e.createBufferSource();return a.buffer=i(r),a.loop=!0,a.start(t,Math.random()*2.5),a.stop(t+n),a}function u(e,t,n,r,i){e.setValueAtTime(0,t),e.linearRampToValueAtTime(n,t+r),e.setTargetAtTime(0,t+r,i/4.6)}function d(e,t,n,r,i,s,l,d=.08){let f=o(e,`sine`,r,n,l+.1),p=c(e);f.frequency.exponentialRampToValueAtTime(i,n+d),u(p.gain,n,s,.002,l),a(f,p,t)}function f(e,t,n,r,i,o,d,f,p=.001,m=`white`){let h=c(e);u(h.gain,n,d,p,f),a(l(e,n,p+f+.05,m),s(e,r,i,o),h,t)}function p(e,t,n,r,i,o,d){let f=s(e,`lowpass`,n,.8),p=c(e);f.frequency.setValueAtTime(n,0),f.frequency.exponentialRampToValueAtTime(r,i),u(p.gain,0,o,.002,d),a(l(e,0,d+.15),f,p,t)}function m(e,t){let n=e.createWaveShaper(),r=new Float32Array(1025);for(let e=0;e<r.length;e++)r[e]=Math.tanh((e/512-1)*t);return n.curve=r,n.oversample=`2x`,n}function h(e,t,n,r,i,l,d,f,p){let h=c(e),g=c(e,1);u(h.gain,0,f,.004,p);for(let[t,s,l]of[[`sine`,1,.7],[`triangle`,1.51,.4]]){let u=o(e,t,n*s,0,p*1.8);u.frequency.exponentialRampToValueAtTime(r*s,i),a(u,c(e,l),g)}a(g,m(e,l),s(e,`lowpass`,d),h,t)}function g(e,t,r,i,o){let u=c(e),d=s(e,`lowpass`,r*3);u.gain.setValueAtTime(0,0);for(let e=.05;e<o;e+=n(.07,.16))u.gain.linearRampToValueAtTime(i*n(.45,1)*(1-e/o)**1.3,e);u.gain.linearRampToValueAtTime(0,o),d.frequency.setValueAtTime(r*3,0),d.frequency.exponentialRampToValueAtTime(r,o),a(l(e,0,o+.02,`pink`),s(e,`highpass`,90),d,u,t)}var _={A:{seconds:2,loud:.85,variants:3,most:6,gap:.05,make(e,t){f(e,t,0,`highpass`,1400,.7,.7,.07),p(e,t,3200,260,.35,.9,.7),d(e,t,0,n(74,84),34,.9,.7,.3),h(e,t,n(125,140),52,.5,5,700,.55,1.3),g(e,t,260,1.5,1.95)}},B:{seconds:1.95,loud:.85,variants:3,most:6,gap:.05,make(e,t){f(e,t,0,`highpass`,900,.7,.9,.05),p(e,t,2400,320,.2,1,.45),d(e,t,0,190,70,.8,.25,.06),h(e,t,n(98,108),44,.35,9,520,.85,1.5),f(e,t,.03,`lowpass`,480,.7,1.1,2.7,.05,`pink`)}},C:{seconds:2.1,loud:.85,variants:3,most:6,gap:.05,make(e,t){let r=c(e,1);r.connect(t),f(e,r,0,`highpass`,1200,.7,.8,.07),p(e,r,3600,240,.4,.95,.6),d(e,r,0,n(66,74),32,.9,.6,.3),h(e,r,n(115,128),50,.4,6,620,.6,.8);for(let[i,o,l]of[[.31,.5,1100],[.68,.34,750],[1.12,.22,520]]){let u=e.createDelay(2);u.delayTime.value=i*n(.94,1.06),a(r,u,s(e,`lowpass`,l),c(e,o),t)}g(e,t,200,.6,2)}},before:{seconds:1.4,loud:.8,variants:3,most:4,gap:.05,make(e,t){f(e,t,0,`highpass`,1200,.7,1,.09),p(e,t,4200,170,.5,.95,.7),d(e,t,0,n(62,72),30,1.1,.6,.35),d(e,t,0,150,60,.55,.16),f(e,t,.02,`lowpass`,240,.7,.5,1.2,.06,`brown`)}}};_.A;async function v(e){let n=new OfflineAudioContext(1,Math.ceil(e.seconds*t),t),r=c(n,1);r.connect(n.destination),e.make(n,r);let i=await n.startRendering(),a=i.getChannelData(0),o=t*.05,s=1e-9;for(let e of a)s=Math.max(s,Math.abs(e));for(let t=0;t<a.length;t++)a[t]*=e.loud/s*Math.min(1,(a.length-t)/o);return i}function y(e,t){let n=e.createGain(),r=e.createDynamicsCompressor();return r.threshold.value=-8,r.ratio.value=12,r.attack.value=.002,r.release.value=.15,n.connect(r).connect(t),n}var b=new Map,x=null,S=[];function C(t,n){if(!x){let t=new AudioContext,n=t.createGain();n.gain.value=e.volume,n.connect(t.destination),x={ac:t,big:y(t,n)}}let{ac:r,big:i}=x;r.resume();for(let e of S)e.stop();S=Array.from({length:n},(e,a)=>{let o=r.createBufferSource(),s=r.createGain(),c=b.get(t);return o.buffer=c[a%c.length],o.playbackRate.value=1+(Math.random()*2-1)*.05,s.gain.value=n>1?.7:1,o.connect(s).connect(i),o.start(r.currentTime+.02+a*.22),o})}var w=[...document.querySelectorAll(`button`)];for(let e of w)e.disabled=!0,e.addEventListener(`click`,()=>C(e.dataset.play??e.dataset.volley,e.dataset.volley?6:1));for(let e of Object.keys(_))b.set(e,await Promise.all(Array.from({length:_[e].variants},()=>v(_[e]))));for(let e of w)e.disabled=!1;document.getElementById(`status`).textContent=`Listen on the laptop you play on, at your usual volume. Then tell Claude A, B or C.`;</script>
+</head>
+<body>
+<main>
+  <h1>Pick the cannon</h1>
+  <p id="status" role="status">Making the sounds…</p>
+  <ul>
+    <li><div><h2>A. Rolling thunder</h2><p>A crack, a deep growl, then a long uneven rumble. In the game now.</p></div><button data-play="A">Play A</button><button class="many" data-volley="A">Six shots</button></li>
+    <li><div><h2>B. Siege gun</h2><p>The hardest punch. Tight and heavy, with a steady tail.</p></div><button data-play="B">Play B</button><button class="many" data-volley="B">Six shots</button></li>
+    <li><div><h2>C. Across the valley</h2><p>One boom that comes back off the hills three times.</p></div><button data-play="C">Play C</button><button class="many" data-volley="C">Six shots</button></li>
+    <li><div><h2>The old one</h2><p>The cannon you had before, to compare.</p></div><button data-play="before">Play old</button><button class="many" data-volley="before">Six shots</button></li>
+  </ul>
+</main>
+</body>
+</html>
