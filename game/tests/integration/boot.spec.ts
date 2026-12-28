@@ -208,6 +208,27 @@ test('a side that does not rebuild loses, and a press starts a new match', async
   await expect(page.locator('#side1 .castles')).toHaveText('1');
 });
 
+test('says so while rebuilding when a side has a castle but no room for a cannon', async ({ page }) => {
+  await open(page, 'manual=1');
+  await joinTwoKeys(page);
+  const blue = page.locator('#side0 .warn'), red = page.locator('#side1 .warn');
+  await expect(blue).toBeHidden();
+  await until(page, 'rebuild');
+  await expect(blue).toBeHidden(); // the starting walls have room
+  // Every free square inside the starting walls becomes wall.
+  await page.evaluate(() => {
+    const { board } = window.game!.state as Match, home = board.castles.find(c => c.side === 0 && c.home)!;
+    for (let y = -2; y <= 3; y++) for (let x = -2; x <= 3; x++) { const i = (home.y + y) * 72 + home.x + x; if (board.cells[i] === 0) board.cells[i] = 2; }
+    window.game!.step();
+  });
+  await expect(page.locator('#side0 .castles')).toHaveText('1');
+  await expect(blue).toHaveText('No room for a cannon');
+  await expect(blue).toBeVisible();
+  await expect(red).toBeHidden();
+  await until(page, 'check');
+  await expect(blue).toBeHidden();
+});
+
 test('one player with one controller plays the computer, and the next match too', async ({ page }) => {
   await open(page, 'manual=1&seed=5');
   await pad(page, 0, []);

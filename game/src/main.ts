@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import config from '../data/config.json';
 import { isWalledIn, outside, useBoard } from './game/board';
 import { computerIntent, newComputer, type Computer } from './game/computer';
-import { STEP, newMatch, update, type Intent, type Match } from './game/match';
+import { STEP, hasRoom, newMatch, update, type Intent, type Match } from './game/match';
 import { pieceCells } from './game/pieces';
 import { SHAPES, shapeOf, type ShapeName } from './game/shapes';
 import { clock, install, manual, params } from './hook';
@@ -136,6 +136,7 @@ function sideInfo(): [SideInfo, SideInfo] {
       castles,
       next: rebuilding() && next !== undefined ? middle(pieceCells(next, 0)) : null,
       danger: castles === 0 && rebuilding(),
+      noRoom: castles > 0 && rebuilding() && !hasRoom(match, side, rules),
       placed: cannons.filter(c => c.side === side).length,
       last: placing ? match.players[side].left : cannons.filter(c => c.side === side && c.active && c.reload === 0).length,
       lastName: placing ? 'To place' : rebuilding() ? 'Next' : 'Ready',

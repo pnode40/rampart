@@ -17,6 +17,13 @@ function neighbours(): Int32Array {
   return table;
 }
 
+let owners = new Int8Array(0);
+/** Whose land every square is on. Worked out once for each board size. */
+function owner(): Int8Array {
+  if (owners.length !== W * H) owners = Int8Array.from({ length: W * H }, (_, i) => sideOf(i % W, Math.floor(i / W)) ?? -1);
+  return owners;
+}
+
 /**
  * The missing wall squares around `inside`, as places in board.cells: none when it is closed already, and
  * null when it cannot be closed with `most` squares. When several sets are equally small, this is the
@@ -28,9 +35,9 @@ function neighbours(): Int32Array {
 export function gapsAround(board: Board, side: Side, inside: readonly number[], cornersClosed: boolean, most = 30): number[] | null {
   const ways = cornersClosed ? STRAIGHT : ALL, size = W * H;
   const back = (d: number): number => d ^ 1; // each direction sits next to its opposite
-  const near = neighbours();
+  const near = neighbours(), whose = owner();
   const next = (i: number, d: number): number => near[i * 8 + d];
-  const own = (i: number): boolean => board.cells[i] !== Cell.WATER && sideOf(i % W, Math.floor(i / W)) === side;
+  const own = (i: number): boolean => board.cells[i] !== Cell.WATER && whose[i] === side;
   const wall = (i: number): boolean => board.cells[i] === Cell.WALL;
   const kept = new Set(inside);
   const buildable = (i: number): boolean => board.cells[i] === Cell.LAND && !board.burning[i] && !kept.has(i);

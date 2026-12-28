@@ -28,13 +28,16 @@ export function pieceCells(shape: number, turn: number): Square[] {
 
 const DEALT = 200; // more than anyone can place in one rebuild
 
+const total = PIECES.reduce((sum, p) => sum + p.odds, 0);
+/** A piece at random, by the odds. */
+export function randomPiece(random: () => number): number {
+  let left = random() * total;
+  const found = PIECES.findIndex(p => (left -= p.odds) < 0);
+  return found < 0 ? PIECES.length - 1 : found;
+}
+
 /** One round's pieces, in order. The same match seed and round always give the same list. */
 export function deal(seed: number, round: number): number[] {
   const random = makeRng(seed * 1009 + round);
-  const total = PIECES.reduce((sum, p) => sum + p.odds, 0);
-  return Array.from({ length: DEALT }, () => {
-    let left = random() * total;
-    const found = PIECES.findIndex(p => (left -= p.odds) < 0);
-    return found < 0 ? PIECES.length - 1 : found;
-  });
+  return Array.from({ length: DEALT }, () => randomPiece(random));
 }

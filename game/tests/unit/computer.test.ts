@@ -75,6 +75,19 @@ describe('the computer', () => {
     play(m, [1], x => x.phase === 'check');
     expect(m.result!.safe[1]).toBeGreaterThan(0);
   });
+  it('usually keeps its cannons as well as its castle, though the pieces can be unlucky', () => {
+    let kept = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const m = newMatch(rules, seed);
+      play(m, [1], x => x.phase === 'rebuild');
+      for (const i of m.board.cells.keys()) if (m.board.cells[i] === Cell.WALL && i % W > W / 2 && i % 2) m.board.cells[i] = Cell.LAND; // every other wall is gone
+      play(m, [1], x => x.phase === 'check', seed);
+      const out = outside(m.board, true);
+      expect(m.result!.safe[1]).toBeGreaterThan(0);
+      kept += +m.board.cannons.some(c => c.side === 1 && isWalledIn(out, c.x, c.y));
+    }
+    expect(kept).toBeGreaterThanOrEqual(5);
+  }, 60000);
   it('plays whole matches with every starting wall, and they end', () => {
     SHAPES.forEach(({ name }, i) => {
       const m = newMatch(rules, 10 + i, [name, SHAPES[(i + 1) % 4].name]);
