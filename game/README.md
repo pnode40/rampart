@@ -23,7 +23,9 @@ The first version of the real game: two players, or one against the computer, pl
 | `src/effects.ts` | Rubble, smoke and flames |
 | `src/hud.ts`, `index.html` | The words on screen |
 | `src/sound.ts` | Sounds, made in code |
-| `src/soundbank.ts` | The big sounds (cannon, walls, horn, drums, victory), adapted from castle-defense |
+| `src/whistle.ts` | Which cannonballs whistle, and how high |
+| `src/soundbank.ts` | The big sounds (cannon, walls, horn, drums, victory), adapted from castle-defense. `CANNON` picks which cannon the game uses |
+| `cannon-sounds.html`, `src/cannon-sounds.ts` | The page for choosing a cannon. `npm run release:sounds` builds `play/cannon-sounds.html` |
 | `src/main.ts` | Joining, pausing and the game loop |
 | `src/hook.ts` | Lets the tests drive the game |
 | `data/config.json` | Every number to tune, such as the timer. Higher `computer...` numbers make the computer easier to beat. `cornersCountAsClosed` decides whether walls touching only at a corner count as closed |

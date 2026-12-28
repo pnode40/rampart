@@ -14,7 +14,7 @@ Run everything from `game/`. Once per session: `npm ci --ignore-scripts`.
 | You changed | Run |
 |---|---|
 | Rules, `data/config.json`, the computer opponent | Full matches with `--compare`, then all tests, then the page |
-| Looks, crosshair, effects | A picture of the affected round and phase, before and after, then all tests |
+| Looks, crosshair, effects | A test or count of what can be seen, not only where a thing is, then a picture of the affected round and phase, before and after, then all tests |
 | Sound | All tests. No tool here hears it: the owner must listen |
 | Looks or sound only | Also `--compare`, which must say SAME |
 
@@ -48,9 +48,9 @@ npm run verify:page -- --round 5 --phase battle --live 3 --shot /tmp/round5.png
 npm run verify:matches -- --compare ../docs/verify/2026-12-28-before.json
 ```
 
-About 20 seconds. Plays 24 fixed matches against an accurate shooter (never misses, fires fast) and 24 of the computer against itself. Prints then → now, whether every match was the SAME, and which settings changed.
+About 2 minutes. Plays 24 fixed matches against an accurate shooter (never misses, fires fast) and 24 of the computer against itself. Prints then → now, whether every match was the SAME, and which settings changed.
 
-- Main number: **battles with no working cannon, round 3 on**. Before: 84% against the accurate shooter, 23% against itself.
+- Main number: **battles with no working cannon, round 3 on**. Before: 84% against the accurate shooter, 23% against itself. After the sprint of 2026-12-28 (`2026-12-28-after-sprint.json`): 15% and 0%. Compare new work with that file.
 - Read "castles held" and "wins" beside it: fewer empty battles is no gain if the computer now loses its castles.
 - 24 matches is a small sample. Treat a few points either way as noise and repeat both versions with `--matches 100` before claiming a small gain. A 100-match run needs its own saved "before".
 - Save a new result under a new name: `--save ../docs/verify/YYYY-MM-DD-name`. Keep `2026-12-28-before` as it is.
@@ -58,7 +58,7 @@ About 20 seconds. Plays 24 fixed matches against an accurate shooter (never miss
 
 ## All tests
 
-Run the two together; about 40 seconds:
+Run the two together; about 2 minutes:
 
 ```bash
 npm run test:unit &
@@ -66,7 +66,7 @@ npm run build:single && PAGE_SHOT_BROWSER=/opt/pw-browsers/chromium npx playwrig
 wait
 ```
 
-Before: 169 rules tests and 14 browser tests pass. If a long rules test times out, run `npm run test:unit` alone before calling it broken.
+Now: 201 rules tests and 21 browser tests pass (169 and 14 before that sprint). If a long rules test times out, run `npm run test:unit` alone before calling it broken.
 
 ## Report
 

@@ -10,7 +10,9 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-The owner plays one match with another person on the 72 x 48 board and answers the pull request 18 questions below: do the four starting shapes feel equally good, and are the trees the right size?
+The owner plays the sprint build alone, listens to `play/cannon-sounds.html`, and picks A, B or C. Then merge if they are happy.
+
+After that, still open: the owner plays one match with another person on the 72 x 48 board and answers the pull request 18 questions below: do the four starting shapes feel equally good, and are the trees the right size?
 
 **Owner's answers after playing alone (2026-12-28):** the computer "feels about right" and the new sounds stay. Keep the `computer...` numbers and the sounds as they are.
 
@@ -78,20 +80,24 @@ All the numbers are in `game/data/config.json`. After a change, run `npm run rel
 - Steps 3 and 4, rebuild and full match: built together because the owner asked for the full match. Tested here, including 24 whole matches of random play. The owner tried it and called the balance about right.
 - Plans: `docs/superpowers/plans/`.
 
-## Next sprint, not started (2026-12-28)
+## Sprint: computer, crosshair, paths, whistle, cannon (2026-12-28)
 
-The owner's feedback after playing, and answers to Claude's questions. The owner wants it broken into small pieces first. The game has not been changed for any of this yet.
+Built on branch `claude/compassionate-feynman-5hatu5`. **Owner's rule: do not merge to main until they have played it.** Each point is one commit and undoes alone. Choices and trade-offs: `implementation-notes.md`.
 
-1. Computer opponent: it closes walls so tightly that it has no working cannon. Claude's proposed fix is to wall in the castle plus cannons or room for two. The owner's answer was "we can try the no room warning", so a "No room for a cannon" warning is agreed; whether the computer fix is too is Claude's reading, so confirm it.
-2. Crosshair: pure skill, no pull towards walls. Easier to see colour. Balls fly for 4 seconds. Found: aiming at the grass behind a wall looks almost the same as aiming at the wall, and the ring trails the real aim.
-3. Delete the dirt paths; keep the grass hills.
-4. Whistle that follows the ball's height, on the first few balls of a volley only.
-5. Deeper cannon boom that works on laptop speakers; three versions to choose from.
-6. Castle shapes become playing styles.
-7. Choose the starting castle, in random places. Owner's idea: rock paper scissors (X rock, A paper, B scissors), and the winner picks or defers.
-8. Cannon type comes from the castle (near, middle, far).
+- Computer against the accurate shooter, round 3 on: a working cannon in 85% of battles (16% before). Against itself: 100% (77% before). Numbers: `docs/verify/2026-12-28-after-sprint.md`.
+- Cost: on 160 other matches the computer lost its last castle early in 59% (15% before).
+- Crosshair: the wall you will hit lights up, grass gets a cross, one square per tap, landing marks.
+- Dirt paths gone, hills kept. Cannonballs whistle.
+- Three cannons to choose from: `play/cannon-sounds.html`. A is in the game until the owner picks.
+- **Open question:** which cannon, A, B or C?
+- **Open question:** is the computer more fun now that it fires back but falls sooner?
 
-**Verify skill (2026-12-28):** `.claude/skills/verify` with tools in `game/tools/verify/`. "Before" numbers: `docs/verify/2026-12-28-before.md`. From round 3 on, the computer had no working cannon in 84% of battles against the accurate shooter and 23% against itself.
+**Later, agreed as ideas and not started:**
+- Castle shapes become playing styles.
+- Choose the starting castle, in random places. Owner's idea: rock paper scissors (X rock, A paper, B scissors), and the winner picks or defers.
+- Cannon type comes from the castle (near, middle, far).
+
+**Verify skill (2026-12-28):** `.claude/skills/verify` with tools in `game/tools/verify/`. "Before" numbers: `docs/verify/2026-12-28-before.md`.
 
 ## Visual pass (2026-12-28)
 
