@@ -3,7 +3,9 @@
 import config from '../../data/config.json';
 import { isWalledIn, outside, useBoard, type Side } from '../../src/game/board';
 import { computerIntent, newComputer } from '../../src/game/computer';
-import { STEP, hasRoom, newMatch, update, type Match } from '../../src/game/match';
+import { STEP, hasRoom, newMatch, update, type Intent, type Match } from '../../src/game/match';
+import { Input } from '../../src/input';
+import { buttonsFor } from './pad';
 import { SHAPES, type ShapeName } from '../../src/game/shapes';
 
 /** How the left side (Blue) plays. The right side (Red) is always the game's own computer, unchanged. */
@@ -35,13 +37,18 @@ const MOST_STEPS = 60 * 60 * 12; // 12 minutes of play, far longer than 8 rounds
 export const fingerprint = (cells: ArrayLike<number>): number => Array.from(cells).reduce((sum, c, i) => (sum * 31 + c * (i + 1)) % 1000003, 7);
 const NAMES = ['blue', 'red'];
 
-export function playMatch(foe: Foe, seed: number, shapes: [ShapeName, ShapeName], minds: [number, number]): MatchStat {
+export function playMatch(foe: Foe, seed: number, shapes: [ShapeName, ShapeName], minds: [number, number], pads = false): MatchStat {
   useBoard('big');
   const match = newMatch(config, seed, shapes), left = newComputer(0, minds[0]), right = newComputer(1, minds[1]);
   const leftRules = { ...config, ...FOES[foe] }, stat: MatchStat = { seed, shape: shapes[1], rounds: [], winner: 'none', by: 'unfinished', longestFlight: 0, finalBoard: 0 };
+  // As in the page: Blue's moves go through the game's own controller code.
+  const input = new Input(config);
+  input.slots = [{ kind: 'pad', index: 0 }, { kind: 'computer' }];
+  const asPad = (intent: Intent): Intent => { input.poll([buttonsFor(intent)]); return input.intents(STEP)[0]; };
   let last = '', room = false, now: RoundStat | undefined;
   for (let i = 0; i < MOST_STEPS && match.phase !== 'over'; i++) {
-    update(match, [computerIntent(left, match, leftRules, STEP), computerIntent(right, match, config, STEP)], config, STEP);
+    const blue = computerIntent(left, match, leftRules, STEP);
+    update(match, [pads ? asPad(blue) : blue, computerIntent(right, match, config, STEP)], config, STEP);
     for (const e of match.events) {
       if (e.kind === 'fired') { now!.shots[e.side]++; stat.longestFlight = Math.max(stat.longestFlight, match.balls.at(-1)!.flight); }
       if (e.kind === 'wallHit') now!.broken[e.side]++;
@@ -70,5 +77,5 @@ export function playNumber(foe: Foe, seed: number): MatchStat {
 }
 
 /** The match the page plays for this seed when the autopilot is Blue, to check that the page and this file agree. */
-export const playLikePage = (foe: Foe, seed: number): MatchStat => playMatch(foe, seed, ['square', SHAPES[seed % SHAPES.length].name], [seed, seed]);
+export const playLikePage = (foe: Foe, seed: number): MatchStat => playMatch(foe, seed, ['square', SHAPES[seed % SHAPES.length].name], [seed, seed], true);
 export const settings = config;

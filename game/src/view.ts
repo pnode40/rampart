@@ -23,6 +23,8 @@ const AWAY = 100; // how far off the camera is. It changes nothing you see, as l
 const px = (x: number): number => x - W / 2 + 0.5;
 const pz = (y: number): number => y - H / 2 + 0.5;
 
+const BALLS = 160; // drawn at once: far more than can be in the air
+
 const box = new THREE.BoxGeometry(1, 1, 1);
 const paint = (color: string, more: THREE.MeshStandardMaterialParameters = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...more });
@@ -62,29 +64,62 @@ function makeMarker(side: Side): { group: THREE.Group; ghost: THREE.Object3D; cr
   return { group, ghost, cross };
 }
 
-/** Where a side aims: a ring that glides, and a frame on the exact square the ball will hit. */
-function makeAim(side: Side): { ring: THREE.Group; square: THREE.Group } {
+/** Crosshairs and landing marks. Neither colour is on the board anywhere else. */
+export const AIM = ['#19f3ff', '#ff3df0'] as const;
+/** How wide and how tall the light round a wall square is. It has to be bigger than what stands there, or it is hidden inside. */
+const LIT = { straight: [1.1, 1.47], tower: [1.36, 1.9], corner: [1.5, 2.6] } as const;
+const litShape = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+const flatShape = <T extends THREE.BufferGeometry>(g: T): T => g.rotateX(-Math.PI / 2) as T;
+
+/**
+ * Where a side aims. The ring sits exactly on the aim. The square the ball will hit is marked too: a wall
+ * lights up, and anything else, which cannot break, gets a cross.
+ */
+function makeAim(side: Side): { ring: THREE.Group; lit: THREE.Group; miss: THREE.Group } {
   const over = { depthTest: false, transparent: true };
-  const color = new THREE.MeshBasicMaterial({ color: new THREE.Color(TEAM[side]).lerp(new THREE.Color('#fff'), 0.3), ...over });
-  const dark = new THREE.MeshBasicMaterial({ color: '#10131f', ...over });
-  const ring = new THREE.Group(), square = new THREE.Group();
-  const flat = (parent: THREE.Group, geometry: THREE.BufferGeometry, material: THREE.Material, order: number): THREE.Mesh => {
-    const mesh = new THREE.Mesh(geometry.rotateX(-Math.PI / 2), material);
+  const color = new THREE.MeshBasicMaterial({ color: AIM[side], ...over }), dark = new THREE.MeshBasicMaterial({ color: '#0b0d16', ...over });
+  const ring = new THREE.Group(), lit = new THREE.Group(), miss = new THREE.Group();
+  const flat = (parent: THREE.Group, geometry: THREE.BufferGeometry, material: THREE.Material, order: number, turn = 0): THREE.Mesh => {
+    const mesh = new THREE.Mesh(flatShape(geometry), material);
+    mesh.rotation.y = turn;
     mesh.renderOrder = order;
     parent.add(mesh);
     return mesh;
   };
-  flat(ring, new THREE.RingGeometry(0.72, 1.12, 32), dark, 3);
-  flat(ring, new THREE.RingGeometry(0.8, 1.04, 32), color, 4);
-  for (const [x, z] of [[0, 1.2], [0, -1.2], [1.2, 0], [-1.2, 0]]) {
-    flat(ring, new THREE.PlaneGeometry(x ? 0.6 : 0.24, x ? 0.24 : 0.6), dark, 3).position.set(x, 0, z);
-    flat(ring, new THREE.PlaneGeometry(x ? 0.5 : 0.14, x ? 0.14 : 0.5), color, 4).position.set(x, 0, z);
+  flat(ring, new THREE.RingGeometry(0.86, 1.4, 40), dark, 6);
+  flat(ring, new THREE.RingGeometry(0.98, 1.28, 40), color, 7);
+  for (const [x, z] of [[0, 1.5], [0, -1.5], [1.5, 0], [-1.5, 0]]) {
+    flat(ring, new THREE.PlaneGeometry(x ? 0.74 : 0.42, x ? 0.42 : 0.74), dark, 6).position.set(x, 0, z);
+    flat(ring, new THREE.PlaneGeometry(x ? 0.62 : 0.22, x ? 0.22 : 0.62), color, 7).position.set(x, 0, z);
   }
+  // Its sides are hidden by a wall in front, as the wall's own are, so it never seems to light two. Its top always shows, even behind a tower.
+  flat(lit, new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: AIM[side], ...over, opacity: 0.55 }), 4).position.y = 1;
+  lit.add(new THREE.Mesh(litShape, new THREE.MeshBasicMaterial({ color: AIM[side], transparent: true, opacity: 0.72, depthWrite: false })));
   for (const s of [-1, 1]) {
-    flat(square, new THREE.PlaneGeometry(1, 0.1), color, 4).position.set(0, 0, s * 0.45);
-    flat(square, new THREE.PlaneGeometry(0.1, 1), color, 4).position.set(s * 0.45, 0, 0);
+    flat(lit, new THREE.PlaneGeometry(1, 0.11), dark, 5).position.set(0, 1, s * 0.45);
+    flat(lit, new THREE.PlaneGeometry(0.11, 1), dark, 5).position.set(s * 0.45, 1, 0);
+    flat(miss, new THREE.PlaneGeometry(1.1, 0.34), dark, 4, s * Math.PI / 4);
+    flat(miss, new THREE.PlaneGeometry(0.98, 0.18), color, 5, s * Math.PI / 4);
   }
-  return { ring, square };
+  return { ring, lit, miss };
+}
+
+/** Marks where every ball in the air will land, in the colour of the side that fired it: a tint on a wall, a dot on anything else. */
+function makeLanding(side: Side): { walls: THREE.InstancedMesh; tops: THREE.InstancedMesh; dots: THREE.InstancedMesh; rims: THREE.InstancedMesh } {
+  const many = (shape: THREE.BufferGeometry, material: THREE.Material, order: number): THREE.InstancedMesh => {
+    const mesh = new THREE.InstancedMesh(shape, material, BALLS);
+    mesh.frustumCulled = false;
+    mesh.count = 0;
+    mesh.renderOrder = order;
+    return mesh;
+  };
+  const over = { depthTest: false, transparent: true };
+  return {
+    walls: many(litShape, new THREE.MeshBasicMaterial({ color: AIM[side], transparent: true, opacity: 0.38, depthWrite: false }), 1),
+    tops: many(flatShape(new THREE.PlaneGeometry(1, 1)).translate(0, 1, 0), new THREE.MeshBasicMaterial({ color: AIM[side], ...over, opacity: 0.35 }), 1),
+    rims: many(flatShape(new THREE.CircleGeometry(0.36, 20)), new THREE.MeshBasicMaterial({ color: '#0b0d16', ...over }), 2),
+    dots: many(flatShape(new THREE.CircleGeometry(0.25, 20)), new THREE.MeshBasicMaterial({ color: AIM[side], ...over }), 3),
+  };
 }
 
 const MOST_SQUARES = 5;
@@ -154,7 +189,6 @@ function makeIron(): THREE.MeshMatcapMaterial {
   matcap.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshMatcapMaterial({ matcap });
 }
-const BALLS = 160; // drawn at once: far more than can be in the air
 const TRAIL_SECONDS = 0.05; // between puffs of smoke
 const spotShape = new THREE.CircleGeometry(0.55, 20).rotateX(-Math.PI / 2);
 
@@ -178,6 +212,7 @@ export class View {
   private flags: THREE.Object3D[] = [];
   private markers = ([0, 1] as const).map(makeMarker);
   private aims = ([0, 1] as const).map(makeAim);
+  private landings = ([0, 1] as const).map(makeLanding);
   private pieces = ([0, 1] as const).map(makePiece);
   private balls = new THREE.InstancedMesh(ballShape, makeIron(), BALLS);
   /** A dark spot straight below each ball. The sun's own shadow falls far to the side of a high ball. */
@@ -206,7 +241,7 @@ export class View {
     sun.shadow.normalBias = 0.03;
     this.effects = new Effects(calm);
     this.balls.frustumCulled = this.spots.frustumCulled = false;
-    this.scene.add(sun, this.field, this.cannons, this.balls, this.spots, this.effects.group, ...this.markers.map(m => m.group), ...this.pieces.map(p => p.group), ...this.aims.flatMap(a => [a.ring, a.square]));
+    this.scene.add(sun, this.field, this.cannons, this.balls, this.spots, this.effects.group, ...this.markers.map(m => m.group), ...this.pieces.map(p => p.group), ...this.aims.flatMap(a => [a.ring, a.lit, a.miss]), ...this.landings.flatMap(l => [l.walls, l.tops, l.rims, l.dots]));
 
     this.start();
   }
@@ -379,6 +414,24 @@ export class View {
     return [...found].sort((a, b) => a - b).join(' ');
   }
 
+  /** The size of the light round a wall: a straight piece is slimmer and lower than a tower. */
+  private litSize(board: Board, x: number, y: number): readonly [number, number] {
+    const wall = (a: number, b: number): boolean => a >= 0 && b >= 0 && a < W && b < H && board.cells[at(a, b)] === Cell.WALL;
+    if (this.corners.has(at(x, y))) return LIT.corner;
+    const [n, s, e, w] = [wall(x, y - 1), wall(x, y + 1), wall(x + 1, y), wall(x - 1, y)];
+    return n === s && e === w && n !== e ? LIT.straight : LIT.tower;
+  }
+
+  /** For the checks: what is on screen now, read back from the drawn marks. */
+  marks(): { aims: { shown: boolean; ring: [number, number]; lit: [number, number] | null; miss: [number, number] | null }[]; landings: { side: number; x: number; y: number }[] } {
+    const cell = (o: THREE.Object3D): [number, number] => [o.position.x + W / 2 - 0.5, o.position.z + H / 2 - 0.5];
+    const m = new THREE.Matrix4(), v = new THREE.Vector3();
+    return {
+      aims: this.aims.map(({ ring, lit, miss }) => ({ shown: ring.visible, ring: [ring.position.x + W / 2, ring.position.z + H / 2], lit: lit.visible ? cell(lit) : null, miss: miss.visible ? cell(miss) : null })),
+      landings: this.landings.flatMap(({ dots }, side) => Array.from({ length: dots.count }, (_, i) => { dots.getMatrixAt(i, m); v.setFromMatrixPosition(m); return { side, x: v.x + W / 2 - 0.5, y: v.z + H / 2 - 0.5 }; })),
+    };
+  }
+
   /** `ahead` is the time since the last rule step, so balls move evenly on any screen. */
   draw(match: Match, playing: boolean, dt: number, ahead: number): void {
     const { board } = match;
@@ -411,6 +464,8 @@ export class View {
     });
     this.balls.count = this.spots.count = Math.min(BALLS, match.balls.length);
     const at3 = new THREE.Matrix4();
+    /** How high a mark lies on a square that is not a wall. */
+    const height = (x: number, y: number): number => ({ [Cell.CASTLE]: 1.2, [Cell.CANNON]: 0.8 } as Record<number, number>)[board.cells[at(x, y)]] ?? 0.05;
     match.balls.slice(0, BALLS).forEach((b, i) => {
       const distance = Math.hypot(b.x + 0.5 - b.fromX, b.y + 0.5 - b.fromY);
       const where = (time: number): [number, number, number] => {
@@ -455,14 +510,33 @@ export class View {
       group.position.x = far ? x : THREE.MathUtils.lerp(group.position.x, x, ease);
       group.position.z = far ? z : THREE.MathUtils.lerp(group.position.z, z, ease);
     });
-    this.aims.forEach(({ ring, square }, side) => {
-      const p = match.players[side];
-      ring.visible = square.visible = fighting;
-      const x = p.aimX - W / 2, z = p.aimY - H / 2, far = Math.hypot(ring.position.x - x, ring.position.z - z) > 5;
-      // The marks lie on top of what they point at, or the low camera would show them on the wrong square.
-      const cell = board.cells[at(Math.floor(p.aimX), Math.floor(p.aimY))], y = cell === Cell.WALL || cell === Cell.CASTLE ? TOP : cell === Cell.CANNON ? 0.8 : 0.05;
-      ring.position.set(far ? x : THREE.MathUtils.lerp(ring.position.x, x, ease), far ? y : THREE.MathUtils.lerp(ring.position.y, y, ease), far ? z : THREE.MathUtils.lerp(ring.position.z, z, ease));
-      square.position.set(px(Math.floor(p.aimX)), y, pz(Math.floor(p.aimY)));
+    this.aims.forEach(({ ring, lit, miss }, side) => {
+      const p = match.players[side], x = Math.floor(p.aimX), y = Math.floor(p.aimY), wall = board.cells[at(x, y)] === Cell.WALL;
+      ring.visible = fighting;
+      lit.visible = fighting && wall;
+      miss.visible = fighting && !wall;
+      // No easing: the ring is always exactly where the ball would go.
+      // It lies at one height on every kind of wall, and just above grass, so it does not hop as it crosses them.
+      const [wide, tall] = this.litSize(board, x, y);
+      ring.position.set(p.aimX - W / 2, wall ? 0.9 : height(x, y) + 0.3, p.aimY - H / 2);
+      lit.position.set(px(x), 0, pz(y));
+      lit.scale.set(wide, tall, wide);
+      miss.position.set(px(x), height(x, y), pz(y));
+    });
+    this.landings.forEach(({ walls, tops, rims, dots }, side) => {
+      walls.count = tops.count = rims.count = dots.count = 0;
+      for (const b of match.balls.slice(0, BALLS)) {
+        if (b.side !== side) continue;
+        const wall = board.cells[at(b.x, b.y)] === Cell.WALL;
+        const [wide, tall] = this.litSize(board, b.x, b.y);
+        at3.makeTranslation(px(b.x), wall ? tall : height(b.x, b.y), pz(b.y));
+        rims.setMatrixAt(rims.count++, at3);
+        dots.setMatrixAt(dots.count++, at3);
+        if (!wall) continue;
+        at3.makeScale(wide, tall, wide).setPosition(px(b.x), 0, pz(b.y));
+        for (const m of [walls, tops]) m.setMatrixAt(m.count++, at3);
+      }
+      for (const m of [walls, tops, rims, dots]) m.instanceMatrix.needsUpdate = true;
     });
     const fires: { x: number; z: number }[] = [];
     board.burning.forEach((on, i) => { if (on) fires.push({ x: px(i % W), z: pz(Math.floor(i / W)) }); });

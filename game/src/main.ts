@@ -276,6 +276,7 @@ function fallback(): void { if (document.visibilityState === 'visible' && clock.
 install({
   get scene() { return scene; },
   get state() { return match; },
+  marks: () => view.marks(),
   press(code) { input.keyDown(code); input.keyUp(code); },
   hold(code, on) { if (on) input.keyDown(code); else input.keyUp(code); },
   step(n = 1, show = true) { for (let i = 0; i < n; i++) step(); if (show) draw(1); },

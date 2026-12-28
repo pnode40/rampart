@@ -24,6 +24,8 @@ export interface GameHook {
   hold(code: string, on: boolean): void;
   /** Runs n steps of the game, then draws unless draw is false. */
   step(n?: number, draw?: boolean): void;
+  /** The crosshairs and landing marks as they are drawn. */
+  marks?(): unknown;
   /** The core loop's log: the loop() steps (act, result, reward). A check empties it after each step. */
   readonly events?: unknown[];
 }

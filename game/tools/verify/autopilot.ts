@@ -4,34 +4,12 @@
 import config from '../../data/config.json';
 import { useBoard } from '../../src/game/board';
 import { computerIntent, newComputer } from '../../src/game/computer';
-import { STEP, type Intent, type Match } from '../../src/game/match';
+import { STEP, type Match } from '../../src/game/match';
 import type {} from '../../src/hook'; // window.game
+import { A, Y, buttonsFor, pad } from './pad';
 import { FOES, fingerprint, type Foe } from './run';
 
 interface Start { seed: number; foe: Foe }
-const A = 0, Y = 3, TURN_LEFT = 4, TURN_RIGHT = 5, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15;
-
-function pad(held: number[], stick = [0, 0]): Gamepad {
-  return { index: 0, id: 'Autopilot', mapping: 'standard', connected: true, axes: [...stick, 0, 0],
-    buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: held.includes(i), touched: false, value: +held.includes(i) })) } as unknown as Gamepad;
-}
-
-/** Undoes the game's stick deadzone, so the game ends up with exactly this aim. */
-function stickFor(x: number, y: number): [number, number] {
-  const length = Math.hypot(x, y), dead = config.stickDeadzone;
-  if (length === 0) return [0, 0];
-  const push = dead + Math.min(1, length) * (1 - dead);
-  return [x / length * push, y / length * push];
-}
-
-function buttonsFor({ dx, dy, ax, ay, turn, fire }: Intent): Gamepad {
-  const held: number[] = [];
-  if (dx) held.push(dx > 0 ? RIGHT : LEFT);
-  if (dy) held.push(dy > 0 ? DOWN : UP);
-  if (turn) held.push(turn > 0 ? TURN_RIGHT : TURN_LEFT);
-  if (fire) held.push(A);
-  return pad(held, stickFor(ax, ay));
-}
 
 let reads = 0; // the game reads the controllers once a step
 /** Seconds of play since the page opened, in the game's own time: a slow computer plays slower than the clock. */
