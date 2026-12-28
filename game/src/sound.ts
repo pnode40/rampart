@@ -3,6 +3,7 @@ import type { Ball } from './game/match';
 import type { Whistle } from './whistle';
 import { audioContext } from './hook';
 import { Voices, renderBank, type BankName } from './soundbank';
+import { bigBus } from './soundbank';
 
 const WHISTLE = 0.13; // how loud one is, next to the cannon's 0.8
 
@@ -22,12 +23,7 @@ export class Sound {
       const ac = audioContext(), out = ac.createGain();
       out.connect(ac.destination);
       // The big sounds go through a limiter, so a volley gets fuller, not harsher. The ticks skip it.
-      const big = ac.createGain(), limiter = ac.createDynamicsCompressor();
-      limiter.threshold.value = -8;
-      limiter.ratio.value = 12;
-      limiter.attack.value = 0.002;
-      limiter.release.value = 0.15;
-      big.connect(limiter).connect(out);
+      const big = bigBus(ac, out);
       this.audio = { ac, out, big };
       this.setMuted(this.muted);
     }
