@@ -51,17 +51,13 @@ void main() {
   float dry = 1.0 - smoothstep(0.02, 0.2, w);
   vec2 lean = vec2(0.4, 0.45); // the light comes from the top left
   c *= 1.0 + clamp((shelf(p + lean) - shelf(p - lean)) * 1.2 + (shelf(p) - 0.5) * 0.22, -0.16, 0.16) * dry;
-  // The castles' hills: light on the near slopes to the light, shade on the far ones, and a path up to the gate.
+  // The castles' hills: light on the near slopes to the light, shade on the far ones.
   for (int i = 0; i < HILLS; i++) {
     vec4 h = hills[i], r = rings[i];
-    float up = mound(p, h, r), tilt = clamp(mound(p + lean, h, r) - mound(p - lean, h, r), -0.3, 0.3), side = p.x - h.x, down = p.y - h.y;
+    float up = mound(p, h, r), tilt = clamp(mound(p + lean, h, r) - mound(p - lean, h, r), -0.3, 0.3);
     float shade = smoothstep(0.0, 0.7, mound(p - vec2(1.3, 1.0), h, r)) * (1.0 - smoothstep(0.0, 0.5, up)); // on the grass beside it
     vec3 lawn = vec3(98, 140, 66) / 255.0 * (1.0 + blade * 0.13 + patch_ * 0.07); // the same grass without the rolling hills
     c = mix(c * (1.0 - 0.3 * shade), lawn * mix(0.86, 1.24, smoothstep(0.35, 0.95, up)) * (1.0 + tilt * (tilt > 0.0 ? 0.7 : 1.2)), smoothstep(0.0, 0.3, up) * dry);
-    float bend = sin(down * 0.75 + float(i)) * 0.35 * smoothstep(h.z, h.z + 3.0, down), foot = h.z + h.w + 1.6 + r.y + r.w;
-    float path = (1.0 - smoothstep(0.5, 0.85, abs(side - bend) + (noise(p * 1.8) - 0.5) * 0.3)) * step(0.0, down) * (1.0 - smoothstep(foot - 1.6, foot, down));
-    vec3 dirt = vec3(168, 146, 106) / 255.0 * (1.0 + blade * 0.2 + patch_ * 0.25 + 0.12 * up + tilt * 0.8);
-    c = mix(c, dirt, path * dry * 0.9);
   }
   // A faint line around each square, to line up the wall pieces.
   vec2 edge = fract(p);
