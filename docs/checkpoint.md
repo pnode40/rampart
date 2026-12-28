@@ -5,12 +5,16 @@ Read this first when resuming work on this repo.
 **How to edit this file:** keep one decision or question per line. When two threads change it, keep the lines from both. On 2026-12-23, merges that kept only one side dropped several decisions; they were restored the same day from the git history.
 
 - **Project:** rampart-versus-remake
-- **Updated:** 2026-12-24 UTC
+- **Updated:** 2026-12-28 UTC
 - **Intent:** design a fresh, modern take on Rampart (three.js, in the browser) that keeps the 2D original's simplicity. The design is approved and the first version is built: a full match from start to winner.
 
 ## Next action
 
-The owner plays one match alone (join screen: Y or triangle on the controller, or C) and says whether the computer is too easy, too hard or about right. Then the pull request 18 questions in the next paragraph.
+The owner plays one match with another person on the 72 x 48 board and answers the pull request 18 questions below: do the four starting shapes feel equally good, and are the trees the right size?
+
+**Owner's answers after playing alone (2026-12-28):** the computer "feels about right" and the new sounds stay. Keep the `computer...` numbers and the sounds as they are.
+
+**Fixed 2026-12-28, found by the owner:** a lone player could get stuck on "Choose your walls". The game listened only to the device that picked single player, so C followed by a controller did nothing, and the arrow keys and Enter never worked. Now a lone player can use any controller and both halves of the keyboard. The mouse does not work on that screen. Branch `claude/quirky-heisenberg-q1mtte`; on main once its pull request is merged.
 
 **Playing alone (2026-12-24, owner's request, "so I can test it when I don't have someone to play with"):**
 - This changes the approved design, which left out a computer opponent. Two players stay the main mode.
@@ -77,10 +81,9 @@ All the numbers are in `game/data/config.json`. After a change, run `npm run rel
 ## Sound test (2026-12-24)
 
 - **Owner's decision (2026-12-24):** castle-defense (MIT, https://github.com/rupertgermann/castle-defense, commit 24801b3) may be adapted for castle art and sounds, with credit. Castle art belongs to part 3 of the board and art upgrade.
-- **Built, waiting for the owner to listen:** new cannon, wall hit, wall piece, cannon placed, horn, drums and victory sounds. The other sounds are unchanged. No music: it could cover the rebuild countdown.
+- **Built, and kept by the owner (2026-12-28):** new cannon, wall hit, wall piece, cannon placed, horn, drums and victory sounds. The other sounds are unchanged. No music: it could cover the rebuild countdown.
 - Claude's calls, not confirmed: the last-five-seconds tick is louder and the big sounds dip under it, and only a few of the same sound play at once.
 - Checked by measuring: nothing distorts, even with 40 shots and hits in 4 seconds. Not checked: how it sounds to a person, or on the owner's speakers.
-- **Next action:** the owner listens, then keeps, changes or drops the sounds. Pull requests 18 and 20 are merged and included here.
 
 ## Decisions by the owner
 
