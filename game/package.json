@@ -14,6 +14,8 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",
     "test:e2e": "npm run build:single && playwright test",
+    "verify:matches": "node tools/verify/matches.mjs",
+    "verify:page": "node tools/verify/page.mjs",
     "smoke": "npm run build:single && playwright test --grep @boot"
   },
   "dependencies": {

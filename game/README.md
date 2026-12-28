@@ -27,6 +27,7 @@ The first version of the real game: two players, or one against the computer, pl
 | `src/main.ts` | Joining, pausing and the game loop |
 | `src/hook.ts` | Lets the tests drive the game |
 | `data/config.json` | Every number to tune, such as the timer. Higher `computer...` numbers make the computer easier to beat. `cornersCountAsClosed` decides whether walls touching only at a corner count as closed |
+| `tools/verify/` | Plays whole matches unattended, for checking changes. The game never loads it. How to use it: `.claude/skills/verify/SKILL.md` |
 | `tests/` | `unit/` tests the rules and input; `integration/` plays the built page in a browser |
 
 Nothing in `src/game/` may use the browser, so the rules can be tested on their own.

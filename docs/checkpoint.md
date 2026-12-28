@@ -78,6 +78,21 @@ All the numbers are in `game/data/config.json`. After a change, run `npm run rel
 - Steps 3 and 4, rebuild and full match: built together because the owner asked for the full match. Tested here, including 24 whole matches of random play. The owner tried it and called the balance about right.
 - Plans: `docs/superpowers/plans/`.
 
+## Next sprint, not started (2026-12-28)
+
+The owner's feedback after playing, and answers to Claude's questions. The owner wants it broken into small pieces first. The game has not been changed for any of this yet.
+
+1. Computer opponent: it closes walls so tightly that it has no working cannon. Claude's proposed fix is to wall in the castle plus cannons or room for two. The owner's answer was "we can try the no room warning", so a "No room for a cannon" warning is agreed; whether the computer fix is too is Claude's reading, so confirm it.
+2. Crosshair: pure skill, no pull towards walls. Easier to see colour. Balls fly for 4 seconds. Found: aiming at the grass behind a wall looks almost the same as aiming at the wall, and the ring trails the real aim.
+3. Delete the dirt paths; keep the grass hills.
+4. Whistle that follows the ball's height, on the first few balls of a volley only.
+5. Deeper cannon boom that works on laptop speakers; three versions to choose from.
+6. Castle shapes become playing styles.
+7. Choose the starting castle, in random places. Owner's idea: rock paper scissors (X rock, A paper, B scissors), and the winner picks or defers.
+8. Cannon type comes from the castle (near, middle, far).
+
+**Verify skill (2026-12-28):** `.claude/skills/verify` with tools in `game/tools/verify/`. "Before" numbers: `docs/verify/2026-12-28-before.md`. From round 3 on, the computer had no working cannon in 84% of battles against the accurate shooter and 23% against itself.
+
 ## Visual pass (2026-12-28)
 
 - The owner asked for it. Looks only, no rule changed: open ground no longer falls into diagonal stripes (it is flatter, and the castle hills stand out more), cannonballs are shaded round iron with a pale edge, and their smoke trail is bigger and denser.
