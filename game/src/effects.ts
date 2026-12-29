@@ -5,7 +5,7 @@ import { STONE } from './teams';
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; life: number; full: number; spin: number }
 
 const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
-const dummy = new THREE.Object3D();
+const dummy = new THREE.Object3D(), flashAt = new THREE.Matrix4();
 const rand = (a: number, b: number): number => a + Math.random() * (b - a); // looks only, never the rules
 
 /** A fixed set of cubes that fly, fall and fade. The oldest is reused when all are busy. */
@@ -61,6 +61,9 @@ const EARTH = ['#6d5b45', '#83705a', '#57683f'].map(c => new THREE.Color(c));
 const SMOKE = ['#e9ecf2', '#c9ced8', '#aab0bc'].map(c => new THREE.Color(c));
 const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
 
+const FLASHES = 24; // at once
+const FLASH_SECONDS = 0.06, FLASH_PICTURES = 2; // both must pass, so a slow PC shows it too and a fast one long enough
+
 const FLAMES = 6; // to a square
 const MOST_FIRES = 60; // drawn at once; the rules have no limit
 
@@ -69,19 +72,23 @@ export class Effects {
   private rubble = new Cubes(500, new THREE.MeshStandardMaterial({ roughness: 1 }), 16, true);
   private dust = new Cubes(900, new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, opacity: 0.75, depthWrite: false }), 0, false);
   private flames = new THREE.InstancedMesh(new THREE.ConeGeometry(0.5, 1, 5), new THREE.MeshBasicMaterial(), FLAMES * MOST_FIRES);
+  /** White blocks where walls just broke. */
+  private white = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true }), FLASHES);
+  private flashing: { x: number; z: number; wide: number; tall: number; time: number; pictures: number }[] = [];
   private clock = 0;
   private shake = 0;
 
   constructor(private calm: boolean) {
-    this.flames.frustumCulled = false;
-    this.flames.count = 0;
+    this.flames.frustumCulled = this.white.frustumCulled = false;
+    this.flames.count = this.white.count = 0;
+    this.white.renderOrder = 4; // over the dust, under the crosshairs
     const colors = ['#ff7a1a', '#ff9a2e', '#ffd23f'].map(c => new THREE.Color(c));
     for (let i = 0; i < FLAMES * MOST_FIRES; i++) this.flames.setColorAt(i, colors[i % 3]);
-    this.group.add(this.rubble.mesh, this.dust.mesh, this.flames);
+    this.group.add(this.rubble.mesh, this.dust.mesh, this.flames, this.white);
   }
 
   /** Loose rubble and dust go; fires are part of the board and stay. */
-  clear(): void { this.rubble.clear(); this.dust.clear(); this.shake = 0; }
+  clear(): void { this.rubble.clear(); this.dust.clear(); this.flashing = []; this.shake = 0; }
 
   private puff(x: number, y: number, z: number, count: number, colors: THREE.Color[], speed: number, size: number): void {
     for (let i = 0; i < (this.calm ? Math.ceil(count / 3) : count); i++) {
@@ -106,15 +113,20 @@ export class Effects {
   }
 
   muzzle(x: number, y: number, z: number): void { this.puff(x, y, z, 9, SMOKE, 1.6, 0.5); }
-  wall(x: number, z: number, way: number): void {
+  /** A wall breaks. The size is that of the wall that stood there, a little bigger, so the flash covers it. */
+  wall(x: number, z: number, way: number, wide: number, tall: number): void {
     this.chunks(x, z, way, 14, RUBBLE[way > 0 ? 1 : 0], 0.32);
     this.puff(x, 0.5, z, 12, SMOKE, 2.4, 0.6);
-    if (!this.calm) this.shake = 0.22;
+    if (!this.calm && this.flashing.length < FLASHES) this.flashing.push({ x, z, wide, tall, time: 0, pictures: 0 });
   }
   ground(x: number, z: number, way: number): void {
     this.chunks(x, z, way, 4, EARTH, 0.17);
     this.puff(x, 0.2, z, 7, EARTH, 1.6, 0.4);
   }
+  /** Moves the whole picture, so it is kept for what matters: both players are aiming. `far` is in squares. */
+  jolt(far: number): void { if (!this.calm) this.shake = Math.max(this.shake, far); }
+  /** Where a white flash shows now. */
+  get flashes(): { x: number; z: number }[] { return this.flashing.filter(f => f.pictures > 0); }
   bounce(x: number, z: number): void { this.puff(x, 1.2, z, 6, SMOKE, 1.6, 0.35); }
 
   /** Moves everything and draws a fire on each of these spots. Returns how far to shake the camera. */
@@ -122,6 +134,14 @@ export class Effects {
     this.rubble.move(dt);
     this.dust.move(dt);
     this.clock += this.calm ? 0 : dt;
+    this.flashing = this.flashing.filter(f => f.pictures < FLASH_PICTURES || f.time < FLASH_SECONDS);
+    this.white.count = this.flashing.length;
+    this.flashing.forEach((f, i) => {
+      this.white.setMatrixAt(i, flashAt.makeScale(f.wide, f.tall, f.wide).setPosition(f.x, 0, f.z));
+      f.pictures++;
+      f.time += dt;
+    });
+    this.white.instanceMatrix.needsUpdate = true;
     const shown = fires.slice(0, MOST_FIRES);
     this.flames.count = shown.length * FLAMES;
     shown.forEach((f, n) => {

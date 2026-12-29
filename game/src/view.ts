@@ -191,6 +191,7 @@ function makeIron(): THREE.MeshMatcapMaterial {
 }
 const TRAIL_SECONDS = 0.05; // between puffs of smoke
 const spotShape = new THREE.CircleGeometry(0.55, 20).rotateX(-Math.PI / 2);
+const FIRE_JOLT = 0.12, CASTLE_JOLT = 0.2; // how far the picture jumps, in squares, when a fire starts or a castle's walls are opened
 
 export class View {
   private renderer: THREE.WebGLRenderer;
@@ -314,8 +315,11 @@ export class View {
         cannon.userData.kick = this.calm ? 0 : 0.45;
         const ahead = new THREE.Vector3(0, 1.1, 1.3).applyQuaternion(cannon.quaternion).add(cannon.position);
         this.effects.muzzle(ahead.x, ahead.y, ahead.z);
-      } else if (e.kind === 'wallHit') this.effects.wall(px(e.x), pz(e.y), e.side === 0 ? 1 : -1);
-      else if (e.kind === 'groundHit' || e.kind === 'ignite') this.effects.ground(px(e.x), pz(e.y), e.side === 0 ? 1 : -1);
+      } else if (e.kind === 'wallHit') this.effects.wall(px(e.x), pz(e.y), e.side === 0 ? 1 : -1, ...this.litSize(match.board, e.x, e.y));
+      else if (e.kind === 'groundHit' || e.kind === 'ignite') {
+        this.effects.ground(px(e.x), pz(e.y), e.side === 0 ? 1 : -1);
+        if (e.kind === 'ignite') this.effects.jolt(FIRE_JOLT);
+      }
       else if (e.kind === 'bounce') this.effects.bounce(px(e.x), pz(e.y));
     }
   }
@@ -356,7 +360,9 @@ export class View {
 
     this.drawWalls(board);
     if (this.flags.length === 0) this.drawCastles(board);
-    this.walledCastles = board.castles.map(c => isWalledIn(out, c.x, c.y));
+    const walled = board.castles.map(c => isWalledIn(out, c.x, c.y));
+    if (!fresh && walled.some((safe, i) => !safe && this.walledCastles[i])) this.effects.jolt(CASTLE_JOLT);
+    this.walledCastles = walled;
 
     for (let i = this.cannons.children.length; i < board.cannons.length; i++) {
       const c = board.cannons[i], cannon = makeCannon(c.side);
@@ -423,12 +429,14 @@ export class View {
   }
 
   /** For the checks: what is on screen now, read back from the drawn marks. */
-  marks(): { aims: { shown: boolean; ring: [number, number]; lit: [number, number] | null; miss: [number, number] | null }[]; landings: { side: number; x: number; y: number }[] } {
+  marks(): { aims: { shown: boolean; ring: [number, number]; lit: [number, number] | null; miss: [number, number] | null }[]; landings: { side: number; x: number; y: number }[]; flashes: [number, number][]; camera: [number, number] } {
     const cell = (o: THREE.Object3D): [number, number] => [o.position.x + W / 2 - 0.5, o.position.z + H / 2 - 0.5];
     const m = new THREE.Matrix4(), v = new THREE.Vector3();
     return {
       aims: this.aims.map(({ ring, lit, miss }) => ({ shown: ring.visible, ring: [ring.position.x + W / 2, ring.position.z + H / 2], lit: lit.visible ? cell(lit) : null, miss: miss.visible ? cell(miss) : null })),
       landings: this.landings.flatMap(({ dots }, side) => Array.from({ length: dots.count }, (_, i) => { dots.getMatrixAt(i, m); v.setFromMatrixPosition(m); return { side, x: v.x + W / 2 - 0.5, y: v.z + H / 2 - 0.5 }; })),
+      flashes: this.effects.flashes.map(f => [f.x + W / 2 - 0.5, f.z + H / 2 - 0.5]),
+      camera: [this.camera.position.x - this.home.x, this.camera.position.z - this.home.z],
     };
   }
 

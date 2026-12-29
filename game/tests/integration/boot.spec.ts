@@ -474,3 +474,81 @@ test('a whistle follows its ball up and down, then stops, and a pause silences i
   expect(heard.pitches[top]).toBeGreaterThan(heard.pitches.at(-1)! * 1.3);
   expect(heard).toMatchObject({ over: true, silenced: true });
 });
+
+// ---- What a hit looks and sounds like -----------------------------------------------------
+interface Seen { flashes: [number, number][]; camera: [number, number]; shadows: { size: number; light: number }[] }
+
+/** Lands Blue's balls on Red's side one after another, and says what each one showed in the next pictures. */
+const landed = (page: Page, squares: [number, number][]) => page.evaluate(list => {
+  const g = window.game!, m = g.state as Match, seen = () => g.marks!() as Seen;
+  return list.map(([x, y]) => {
+    for (let i = 0; i < 6; i++) g.step(1); // the last shake and flash are over
+    m.timeLeft = 15;
+    const still = Math.hypot(...seen().camera);
+    m.balls.push({ side: 0, fromX: 10, fromY: 20, x, y, time: 3, flight: 3.001 });
+    g.step(1);
+    const first = seen(), pictures = [first.flashes.length];
+    for (let i = 0; i < 4; i++) { g.step(1); pictures.push(seen().flashes.length); }
+    return { still, moved: Math.hypot(...first.camera), flash: first.flashes, pictures };
+  });
+}, squares);
+/** Two walls in Red's starting ring, side by side and not at a corner. */
+const twoWalls = (page: Page) => page.evaluate(() => {
+  const { board } = window.game!.state as Match, home = board.castles.find(c => c.side === 1 && c.home)!;
+  let x = home.x;
+  while (board.cells[home.y * 72 + x] !== 2) x--;
+  return [[x, home.y], [x, home.y + 1]] as [number, number][];
+});
+async function toBattle(page: Page): Promise<void> {
+  await joinTwoKeys(page);
+  await key(page, 'Space'); await key(page, 'Enter');
+  await until(page, 'battle');
+}
+
+test('a broken wall flashes white for two pictures, and only the hit that opens a castle shakes the screen', async ({ page }) => {
+  await open(page, 'manual=1&seed=3');
+  await toBattle(page);
+  const [a, b] = await twoWalls(page);
+  const [opens, next, grass] = await landed(page, [a, b, [60, 5]]);
+  expect(opens.flash).toEqual([a]);
+  expect(next.flash).toEqual([b]);
+  expect(opens.pictures).toEqual([1, 1, 0, 0, 0]);
+  expect(grass.pictures).toEqual([0, 0, 0, 0, 0]);
+  for (const { still } of [opens, next, grass]) expect(still).toBeLessThan(1e-12);
+  expect(opens.moved).toBeGreaterThan(1e-9);
+  expect(next.moved).toBeLessThan(1e-12);
+  expect(grass.moved).toBeLessThan(1e-12);
+});
+
+test('the flash can be seen as white where the wall stood', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 700 });
+  await open(page, 'manual=1&seed=3');
+  await toBattle(page);
+  const white = await page.evaluate(() => {
+    const g = window.game!, m = g.state as Match, canvas = document.querySelector('canvas')!, copy = document.createElement('canvas'), pen = copy.getContext('2d', { willReadFrequently: true })!;
+    copy.width = canvas.width; copy.height = canvas.height;
+    const count = () => { pen.drawImage(canvas, 0, 0); const d = pen.getImageData(0, 0, copy.width, copy.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 250 && d[i + 1] > 250 && d[i + 2] > 250) n++; return n; };
+    const walls = [...m.board.cells].flatMap((c, i) => (c === 2 && i % 72 > 36 && i % 3 === 0 ? [i] : [])), out: number[] = [];
+    m.players[0].aimX = 60; m.players[0].aimY = 4;
+    for (const i of walls) {
+      for (let n = 0; n < 4; n++) g.step(1);
+      m.timeLeft = 15;
+      const none = count();
+      m.balls.push({ side: 0, fromX: 10, fromY: 20, x: i % 72, y: Math.floor(i / 72), time: 3, flight: 3.001 });
+      g.step(1);
+      out.push(count() - none);
+    }
+    return out;
+  });
+  expect(white.length).toBeGreaterThan(5);
+  for (const n of white) expect(n).toBeGreaterThan(120); // a square is about 16 pixels wide here
+});
+
+test('with reduced motion there is no flash and no shake', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, 'manual=1&seed=3');
+  await toBattle(page);
+  const [opens] = await landed(page, await twoWalls(page));
+  expect(opens.pictures).toEqual([0, 0, 0, 0, 0]);
+  expect(opens.moved).toBe(0);
+});
