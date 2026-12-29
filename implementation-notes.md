@@ -44,3 +44,20 @@ Each point is its own commit on `claude/compassionate-feynman-5hatu5`. Ask Claud
 
 - A is in the game until you choose. To change it, `CANNON` in `game/src/soundbank.ts` is one letter.
 - Up to six cannon sounds can overlap (four before), because the tails are longer.
+
+# Implementation notes: hits and river, 2026-12-29
+
+Choices made without asking, on branch `claude/ecstatic-sagan-um0sli`. Each point is its own commit.
+
+| Point | Commit title |
+|---|---|
+| 1 | Broken walls flash white, and only a fire or an opened castle shakes the screen |
+| 2 | Ground hits rise in pitch towards the fire, which starts with a deep thump |
+| 3 | Ball shadows tighten and darken as the ball comes down |
+| 4 | The river flows |
+
+- **Flash:** at least two pictures and at least 0.06 seconds, so it shows on a slow PC too. It is the size of the wall that stood there. With reduced motion there is none.
+- **Shake:** 0.12 squares for a fire (about 3 pixels on a 1920 screen) and 0.2 for a castle whose walls are opened (about 5). It was 0.22 for every wall.
+- **Pitch:** the hits climb one octave from the first to the fire. A hit on ground already burning gains nothing and sounds lowest.
+- **Loudness:** the first version of the thump peaked at 1.29 at the speakers, which would crackle (over 1). Now a fire alone peaks at about 0.5, and walls, fires and cannons together at about 0.87 (0.88 before this work).
+- **River:** the first version was too bright and drew the eye from the balls, so its ripples were toned down. It is drawn by the graphics card, with no added library. Speed on the owner's PC is not checked.

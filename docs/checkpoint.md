@@ -5,12 +5,14 @@ Read this first when resuming work on this repo.
 **How to edit this file:** keep one decision or question per line. When two threads change it, keep the lines from both. On 2026-12-23, merges that kept only one side dropped several decisions; they were restored the same day from the git history.
 
 - **Project:** rampart-versus-remake
-- **Updated:** 2026-12-28 UTC
+- **Updated:** 2026-12-29 UTC
 - **Intent:** design a fresh, modern take on Rampart (three.js, in the browser) that keeps the 2D original's simplicity. The design is approved and the first version is built: a full match from start to winner.
 
 ## Next action
 
-The owner plays the sprint build alone, listens to `play/cannon-sounds.html`, and picks A, B or C. Then merge if they are happy.
+The owner plays `play/rampart.html` from branch `claude/ecstatic-sagan-um0sli` and says whether the four hit and river changes below feel right. Nothing merges to main before that.
+
+Also waiting: the owner listens to `play/cannon-sounds.html` and picks A, B or C.
 
 After that, still open: the owner plays one match with another person on the 72 x 48 board and answers the pull request 18 questions below: do the four starting shapes feel equally good, and are the trees the right size?
 
@@ -79,6 +81,19 @@ All the numbers are in `game/data/config.json`. After a change, run `npm run rel
 - Step 2, battle: tested here, and part of the match the owner tried.
 - Steps 3 and 4, rebuild and full match: built together because the owner asked for the full match. Tested here, including 24 whole matches of random play. The owner tried it and called the balance about right.
 - Plans: `docs/superpowers/plans/`.
+
+## Hits and river (2026-12-29)
+
+The owner asked other people on X for ideas, pasted the answers, and chose four to build. Looks and sound only: the 24-match check came out the same, square for square. Choices: `implementation-notes.md`. Each point is one commit and undoes alone.
+
+- A broken wall flashes white. Ordinary hits no longer shake the screen; only a fire starting or a castle's walls being opened does.
+- Hits on the same patch of ground rise in pitch, and the fifth, which starts the fire, thumps deep.
+- Ball shadows are wide and faint up high, and small and dark just before landing.
+- The river flows. It stands still when paused or when Windows is set to reduce motion.
+- **Open question:** does taking the shake off ordinary wall hits make them feel lighter or clearer?
+- Turned down: freezing the game on each hit, fire that spreads or can be shot out, a slower river, bridges.
+- Tested and turned down: 3 cannons for the home castle instead of 2. In 60 computer matches the weaker side won 5 instead of 4, and knockouts before the last round rose from 28 to 37. From round 3 on it had about 4 cannons stuck outside its walls and 1.3 working, so getting cannons back inside is the real problem. Computers only, not people.
+- Ideas for later, not started: a few more rebuild seconds for the side that is behind; glow and colour grading.
 
 ## Sprint: computer, crosshair, paths, whistle, cannon (2026-12-28)
 
