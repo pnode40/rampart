@@ -258,6 +258,9 @@ export async function renderBank(): Promise<Map<BankName, AudioBuffer[]>> {
   return bank;
 }
 
+/** The pitch of a hit on open ground, in Hz. It climbs towards the fire, so players can hear how close one is. Hit 0 is ground already on fire. */
+export const hitPitch = (hit: number, hitsToFire: number): number => 220 * 2 ** ((Math.min(hit, hitsToFire) - 1) / Math.max(1, hitsToFire - 1));
+
 /** Keeps a volley from piling up: a cap on each sound, a short gap between two, and quieter when many come together. */
 export class Voices {
   private ends = new Map<BankName, number[]>();

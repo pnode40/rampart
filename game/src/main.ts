@@ -1,7 +1,7 @@
 // The page: which screen is showing, the loop, and the wiring between input, rules, view and sound.
 import * as THREE from 'three';
 import config from '../data/config.json';
-import { isWalledIn, outside, useBoard } from './game/board';
+import { at, isWalledIn, outside, useBoard } from './game/board';
 import { computerIntent, newComputer, type Computer } from './game/computer';
 import { STEP, hasRoom, newMatch, update, type Intent, type Match } from './game/match';
 import { pieceCells } from './game/pieces';
@@ -118,7 +118,11 @@ function step(): void {
   const before = Math.ceil(match.timeLeft);
   update(match, intents, rules, STEP);
   if (timed() && before !== Math.ceil(match.timeLeft) && match.timeLeft > 0 && match.timeLeft <= 5) sound.tick();
-  for (const e of match.events) sound[e.kind]();
+  for (const e of match.events) {
+    if (e.kind !== 'groundHit') { sound[e.kind](); continue; }
+    const spot = at(e.x, e.y), { hits, burning } = match.board;
+    sound.groundHit(burning[spot] ? 0 : hits[spot], rules.hitsToFire);
+  }
   whistles.step(match.balls, STEP);
   view.react(match);
   hold = config.messageHoldSeconds;

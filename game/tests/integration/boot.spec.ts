@@ -552,3 +552,33 @@ test('with reduced motion there is no flash and no shake', async ({ page }) => {
   expect(opens.pictures).toEqual([0, 0, 0, 0, 0]);
   expect(opens.moved).toBe(0);
 });
+
+test('hits on one patch of ground rise in pitch, and the fifth thumps deep and shakes', async ({ page }) => {
+  await page.addInitScript(() => {
+    const starts: number[] = [], set = AudioParam.prototype.setValueAtTime, create = AudioContext.prototype.createOscillator, pitch = new WeakSet<AudioParam>();
+    AudioContext.prototype.createOscillator = function () { const o = create.call(this); pitch.add(o.frequency); return o; };
+    AudioParam.prototype.setValueAtTime = function (v, t) { if (pitch.has(this)) starts.push(v); return set.call(this, v, t); };
+    Object.assign(window, { starts });
+  });
+  await open(page, 'manual=1&seed=3');
+  await page.keyboard.press('KeyN');
+  await toBattle(page);
+  const heard = await page.evaluate(() => {
+    const g = window.game!, m = g.state as Match, { starts } = window as unknown as { starts: number[] }, out: { pitches: number[]; moved: number }[] = [];
+    for (let n = 0; n < 6; n++) {
+      for (let i = 0; i < 6; i++) g.step(1);
+      m.timeLeft = 15; // no last-seconds ticks
+      starts.length = 0;
+      m.balls.push({ side: 0, fromX: 10, fromY: 20, x: 60, y: 5, time: 3, flight: 3.001 });
+      g.step(1);
+      out.push({ pitches: [...starts], moved: Math.hypot(...(g.marks!() as Seen).camera) });
+    }
+    return out;
+  });
+  const [one, two, three, four, fire, burning] = heard, first = (h: { pitches: number[] }) => h.pitches[0];
+  expect(first(two)).toBeGreaterThan(first(one)); expect(first(three)).toBeGreaterThan(first(two)); expect(first(four)).toBeGreaterThan(first(three));
+  expect(Math.min(...fire.pitches)).toBeLessThan(130);
+  expect(first(burning)).toBeLessThan(first(one));
+  expect(fire.moved).toBeGreaterThan(1e-9);
+  for (const h of [one, two, three, four, burning]) expect(h.moved).toBeLessThan(1e-12);
+});
