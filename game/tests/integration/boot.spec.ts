@@ -206,6 +206,7 @@ test('the wall that lights up is the wall that gets hit, standing still or glidi
 
 for (const who of [0, 1] as const) test(`a wall ${['Blue', 'Red'][who]} aims at can be seen to be lit, whatever kind of wall it is, and so can a landing mark`, async ({ page }) => {
   test.setTimeout(60000); // it draws a picture for each wall
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // the river stands still, or its foam would be counted as light
   await page.setViewportSize({ width: 1200, height: 700 });
   await open(page, 'manual=1&seed=3');
   await joinTwoKeys(page);
@@ -592,4 +593,33 @@ test('the shadow under a ball tightens and darkens as it comes down', async ({ p
     return Array.from({ length: 7 }, () => { g.step(16); return (g.marks!() as Seen).shadows[0]; });
   });
   shadows.slice(1).forEach((s, i) => { expect(s.size).toBeLessThan(shadows[i].size); expect(s.light).toBeLessThan(shadows[i].light); });
+});
+
+test('the river moves, the land does not, and a pause or reduced motion stops the river', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 700 });
+  const changed = () => page.evaluate(() => {
+    const g = window.game!, canvas = document.querySelector('canvas')!, copy = document.createElement('canvas'), pen = copy.getContext('2d', { willReadFrequently: true })!;
+    copy.width = canvas.width; copy.height = canvas.height;
+    const take = () => { g.step(1); pen.drawImage(canvas, 0, 0); return pen.getImageData(0, 0, copy.width, copy.height).data; };
+    take();
+    const a = take(), b = take(), wide = copy.width;
+    let river = 0, land = 0;
+    for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 6) {
+      const x = (i / 4) % wide / wide;
+      if (x > 0.3 && x < 0.7) river++; else land++;
+    }
+    return { river, land };
+  });
+  await open(page, 'manual=1&seed=3');
+  await joinTwoKeys(page);
+  const playing = await changed();
+  expect(playing.river).toBeGreaterThan(2000);
+  expect(playing.land).toBe(0);
+  await key(page, 'Escape');
+  expect(await changed()).toEqual({ river: 0, land: 0 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  await joinTwoKeys(page);
+  expect(await changed()).toEqual({ river: 0, land: 0 });
 });

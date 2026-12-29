@@ -1,5 +1,5 @@
-// The ground: hilly grass, a round grassy hill under each castle, the river and its banks, painted once for each match by the graphics card
-// onto one picture. Looks only: the hills are shading, and the rules use the squares underneath.
+// The ground: hilly grass, a round grassy hill under each castle, the river's banks, painted once for each match by the graphics card
+// onto one picture. The water moves, so it is drawn on top of that for every picture. Looks only: the hills are shading, and the rules use the squares underneath.
 import * as THREE from 'three';
 import { H, W, newBoard, riverAt, type Shapes, type Side } from './game/board';
 import { wallsOf } from './game/shapes';
@@ -11,6 +11,16 @@ const HILLS = 6; // one for each castle
 // How far the flat top of a castle's hill reaches from its middle, and how wide its slope is, in squares.
 const HOME_HILL = [4.9, 2.7] as const, OTHER_HILL = [2.0, 2.5] as const;
 
+const NOISE = /* glsl */ `
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+`;
+const LINEAR = /* glsl */ `vec3 linear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+`;
+
 const PAINT = /* glsl */ `
 precision highp float;
 uniform sampler2D wet; // how much water is around each square, 0 to 1
@@ -18,12 +28,7 @@ uniform vec2 board; uniform vec2 rim;
 uniform vec4 hills[HILLS]; // middle of the castle, reach of the flat top, width of the slope
 uniform vec4 rings[HILLS]; // how far the walls around it are off its middle, and how much further they reach than usual
 varying vec2 vUv;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
-float cell(ivec2 c) { return texelFetch(wet, clamp(c, ivec2(0), textureSize(wet, 0) - 1), 0).r; }
+${NOISE}float cell(ivec2 c) { return texelFetch(wet, clamp(c, ivec2(0), textureSize(wet, 0) - 1), 0).r; }
 float water(vec2 p) { // smooth between the middles of the squares
   vec2 q = p + rim - 0.5, f = fract(q); ivec2 i = ivec2(floor(q));
   return mix(mix(cell(i), cell(i + ivec2(1, 0)), f.x), mix(cell(i + ivec2(0, 1)), cell(i + ivec2(1, 1)), f.x), f.y);
@@ -40,8 +45,7 @@ float mound(vec2 p, vec4 h, vec4 r) {
   float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 2.2 + (noise(p * 0.45 + 13.0) - 0.5) * 0.9;
   return 1.0 - smoothstep(0.0, h.w, d);
 }
-vec3 linear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
-void main() {
+${LINEAR}void main() {
   vec2 p = vec2(vUv.x, 1.0 - vUv.y) * (board + 2.0 * rim) - rim; // in squares, from the top left of the board
   bool inside = p.x >= 0.0 && p.y >= 0.0 && p.x < board.x && p.y < board.y;
   float w = water(p) + (noise(p * 2.2) - 0.5) * 0.07;
@@ -65,12 +69,54 @@ void main() {
   if (!inside) c *= vec3(0.66, 0.7, 0.72);
   vec3 bank = vec3(150, 112, 66) / 255.0 * (1.0 + blade * 0.25 + patch_ * 0.3) * (inside ? 1.0 : 0.75);
   c = mix(c, bank, smoothstep(0.3, 0.38, w));
-  vec3 river = mix(vec3(74, 146, 178), vec3(40, 104, 140), smoothstep(0.5, 1.0, w)) / 255.0;
-  river += smoothstep(0.62, 0.8, noise(vec2(p.x * 0.9 + p.y * 0.25, p.y * 2.6))) * 0.05;
-  river = mix(river, vec3(190, 222, 230) / 255.0, (1.0 - smoothstep(0.5, 0.6, w)) * 0.55); // foam
-  c = mix(c, river, smoothstep(0.46, 0.49, w));
-  gl_FragColor = vec4(linear(clamp(c, 0.0, 1.0)), 1.0);
+  gl_FragColor = vec4(linear(clamp(c, 0.0, 1.0)), w); // how wet it is goes along, for the river that is drawn on top
 }`;
+
+/**
+ * The river, drawn anew for every picture because it moves. It flows down the screen and follows the bends.
+ * It stays dark and calm in the middle, so balls, shadows and marks over it are easy to see.
+ */
+const RIVER_HEAD = /* glsl */ `
+uniform float flow; // seconds the river has run
+uniform sampler2D middle; // the middle of the river in each row
+uniform vec2 board; uniform vec2 rim;
+${NOISE}${LINEAR}
+float middleAt(float y) {
+  float q = y + rim.y - 0.5, f = fract(q); int i = int(floor(q)), last = textureSize(middle, 0).y - 1;
+  return mix(texelFetch(middle, ivec2(0, clamp(i, 0, last)), 0).r, texelFetch(middle, ivec2(0, clamp(i + 1, 0, last)), 0).r, f);
+}
+vec3 riverColor(vec2 p, float w) {
+  vec2 q = vec2(p.x - middleAt(p.y), p.y); // straightened out
+  float bend = (noise(q * 0.5 + vec2(0.0, -flow * 0.35)) - 0.5) * 0.8;
+  float deep = smoothstep(0.5, 1.0, w);
+  vec3 c = mix(vec3(74, 146, 178), vec3(33, 92, 130), deep) / 255.0;
+  c *= 1.0 + (noise(q * vec2(0.55, 0.4) + vec2(9.0, -flow * 0.3)) - 0.5) * 0.22; // slow light and dark patches
+  // Two layers of ripples at different speeds. Where they meet, the light catches.
+  float near = noise(vec2(q.x * 0.9 + bend, q.y * 2.4 - flow * 1.5)), far = noise(vec2(q.x * 1.3 - bend + 40.0, q.y * 3.1 - flow * 0.9));
+  c += smoothstep(0.6, 0.85, near) * 0.045;
+  c += smoothstep(0.66, 0.9, near * far * 1.55) * 0.13;
+  float lap = 0.55 + (noise(p * 1.3 + vec2(0.0, -flow * 0.5)) - 0.5) * 0.09 + sin(flow * 1.1 + p.y * 0.8) * 0.012; // the foam washes in and out
+  return mix(c, vec3(190, 222, 230) / 255.0, (1.0 - smoothstep(lap - 0.05, lap + 0.05, w)) * 0.6);
+}
+`;
+const RIVER = /* glsl */ `
+{
+  float w = sampledDiffuseColor.a;
+  if (w > 0.45) {
+    vec2 p = vec2(vMapUv.x, 1.0 - vMapUv.y) * (board + 2.0 * rim) - rim;
+    diffuseColor.rgb = mix(diffuseColor.rgb, linear(clamp(riverColor(p, w), 0.0, 1.0)), smoothstep(0.46, 0.49, w));
+  }
+}
+`;
+
+/** Where the middle of the river is in each row, with its steps smoothed. */
+function middles(): THREE.DataTexture {
+  const tall = H + 2 * ENDS, data = new Float32Array(tall), middle = (y: number): number => { const [a, b] = riverAt(Math.min(H - 1, Math.max(0, y))); return (a + b + 1) / 2; };
+  for (let i = 0; i < tall; i++) data[i] = [-2, -1, 0, 1, 2].reduce((sum, d) => sum + middle(i - ENDS + d), 0) / 5;
+  const texture = new THREE.DataTexture(data, 1, tall, THREE.RedFormat, THREE.FloatType);
+  texture.needsUpdate = true;
+  return texture;
+}
 
 /** The river's squares, blurred so that its banks curve instead of going in steps. */
 function wetness(): THREE.DataTexture {
@@ -104,7 +150,7 @@ function ringOf(shapes: Shapes, side: Side): THREE.Vector4 {
   return new THREE.Vector4(x * way, y * way, wide, tall);
 }
 
-export interface Land { mesh: THREE.Mesh; dispose(): void }
+export interface Land { mesh: THREE.Mesh; /** Lets the river run on for this many seconds. */ flow(seconds: number): void; dispose(): void }
 
 /** Paints the land for the board now in use. */
 export function makeLand(renderer: THREE.WebGLRenderer, shapes: Shapes): Land {
@@ -128,8 +174,14 @@ export function makeLand(renderer: THREE.WebGLRenderer, shapes: Shapes): Land {
   renderer.setRenderTarget(null);
   sheet.geometry.dispose(); brush.dispose(); wet.dispose();
 
-  const material = new THREE.MeshStandardMaterial({ map: target.texture, roughness: 1 });
+  const material = new THREE.MeshStandardMaterial({ map: target.texture, roughness: 1 }), flow = { value: 0 }, middle = middles();
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, { flow, middle: { value: middle }, board: { value: new THREE.Vector2(W, H) }, rim: { value: new THREE.Vector2(SIDES, ENDS) } });
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${RIVER_HEAD}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>\n${RIVER}`);
+  };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(wide, tall).rotateX(-Math.PI / 2), material);
   mesh.receiveShadow = true;
-  return { mesh, dispose() { mesh.geometry.dispose(); material.dispose(); target.dispose(); } };
+  return { mesh, flow(seconds) { flow.value += seconds; }, dispose() { mesh.geometry.dispose(); material.dispose(); target.dispose(); middle.dispose(); } };
 }

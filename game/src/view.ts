@@ -552,6 +552,7 @@ export class View {
     });
     const fires: { x: number; z: number }[] = [];
     board.burning.forEach((on, i) => { if (on) fires.push({ x: px(i % W), z: pz(Math.floor(i / W)) }); });
+    if (!this.calm) this.land?.flow(dt);
     const shake = this.effects.move(dt, fires);
     this.camera.position.set(this.home.x + shake.x, this.home.y, this.home.z + shake.z);
     this.renderer.render(this.scene, this.camera);
