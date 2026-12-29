@@ -7,7 +7,7 @@ export const NAMES = ['Blue', 'Red'] as const;
  * The last number is cannons to place, or cannons ready to fire. While rebuilding, `next` is the shape
  * of the next piece and is drawn in its place. Danger: about to lose, with no castle walled in.
  */
-export interface SideInfo { castles: number; placed: number; last: number; lastName: string; next: readonly (readonly [number, number])[] | null; danger: boolean }
+export interface SideInfo { castles: number; placed: number; last: number; lastName: string; next: readonly (readonly [number, number])[] | null; danger: boolean; /** Rebuilding, with a castle safe but nowhere inside the walls for a new cannon. */ noRoom: boolean }
 export interface Message { title: string; lines: string[]; sides?: [string, string]; /** A small map of each side's walls. */ shapes?: [readonly string[], readonly string[]]; note?: string; pads?: string[] }
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
@@ -37,6 +37,7 @@ export class Hud {
       text(box.querySelector('.cannons')!, String(s.placed));
       text(box.querySelector('.left')!, s.next ? '' : String(s.last));
       box.classList.toggle('danger', s.danger);
+      box.querySelector('.warn')!.toggleAttribute('hidden', !s.noRoom);
       const shape = box.querySelector('.shape')!, path = (s.next ?? []).map(([x, y]) => `M${x + 1.05} ${y + 1.05}h.9v.9h-.9z`).join('');
       if (shape.getAttribute('d') !== path) shape.setAttribute('d', path);
       shape.parentElement!.toggleAttribute('hidden', !s.next);

@@ -168,6 +168,107 @@ test('plays on the 72 by 48 board, where a missing corner keeps the walls closed
   await expect(page.getByRole('heading', { name: 'Red wins!' })).toBeVisible();
 });
 
+test('the wall that lights up is the wall that gets hit, standing still or gliding', async ({ page }) => {
+  await open(page, 'manual=1&seed=3');
+  await joinTwoKeys(page);
+  await key(page, 'Space'); await key(page, 'Enter');
+  await until(page, 'battle');
+  const shots = await page.evaluate(() => {
+    interface Marks { aims: { ring: [number, number]; lit: [number, number] | null; miss: [number, number] | null }[]; landings: { side: number; x: number; y: number }[] }
+    const g = window.game!, m = g.state as Match, marks = () => g.marks!() as Marks, me = m.players[0];
+    const walls = [...m.board.cells].flatMap((c, i) => (c === 2 && i % 72 > 36 ? [i] : []));
+    const keys = ['KeyA', 'KeyD', 'KeyW', 'KeyS'], out: { wrong: string; wall: boolean; gliding: boolean }[] = [];
+    for (let n = 0; n < 48; n++) {
+      const gliding = n % 2 === 1, from = walls[(n * 7) % walls.length], held = keys[(n >> 1) % 4];
+      me.aimX = from % 72 + 0.5; me.aimY = Math.floor(from / 72) + 0.5;
+      m.timeLeft = 15; m.board.cannons.forEach(c => { c.reload = 0; });
+      g.hold(held, true); g.step(gliding ? 11 + n % 5 : 1); // long enough to glide, or a tap
+      if (!gliding) { g.hold(held, false); g.step(10); }
+      const { lit, miss, ring } = marks().aims[0], shown = (lit ?? miss)!.map(Math.round), at = shown[1] * 72 + shown[0];
+      const before = m.board.cells.slice();
+      g.press('Space'); g.step(1);
+      g.hold(held, false);
+      const ball = m.balls.at(-1)!, spot = marks().landings.find(l => l.side === 0)!;
+      while (m.balls.length) g.step(1, false);
+      const broke = [...before].flatMap((c, i) => (c !== m.board.cells[i] ? [i] : [])), want = lit ? [at] : [];
+      const wrong = [
+        ball.x !== shown[0] || ball.y !== shown[1] ? 'ball' : '', Math.round(spot.x) !== shown[0] || Math.round(spot.y) !== shown[1] ? 'landing mark' : '',
+        broke.join() !== want.join() ? `broke ${broke} not ${want}` : '', Math.floor(ring[0]) !== shown[0] || Math.floor(ring[1]) !== shown[1] ? 'ring' : '',
+        !!lit === !!miss || !!lit !== (before[at] === 2) ? 'both or wrong mark' : ''].filter(Boolean).join(', ');
+      m.board.cells.set(before);
+      out.push({ wrong, wall: !!lit, gliding });
+    }
+    return out;
+  });
+  expect(shots.filter(s => s.wrong)).toEqual([]);
+  for (const gliding of [true, false]) expect(shots.filter(s => s.wall && s.gliding === gliding).length).toBeGreaterThan(4);
+});
+
+for (const who of [0, 1] as const) test(`a wall ${['Blue', 'Red'][who]} aims at can be seen to be lit, whatever kind of wall it is, and so can a landing mark`, async ({ page }) => {
+  test.setTimeout(60000); // it draws a picture for each wall
+  await page.setViewportSize({ width: 1200, height: 700 });
+  await open(page, 'manual=1&seed=3');
+  await joinTwoKeys(page);
+  await key(page, 'Space'); await key(page, 'Enter');
+  await until(page, 'battle');
+  const seen = await page.evaluate(who => {
+    const g = window.game!, m = g.state as Match, canvas = document.querySelector('canvas')!, copy = document.createElement('canvas'), pen = copy.getContext('2d', { willReadFrequently: true })!;
+    copy.width = canvas.width; copy.height = canvas.height;
+    // A lone square, two ends, a corner, a T, a cross and a solid block, on both sides, beside the walls already there.
+    const x0 = who ? 6 : 60;
+    for (const [x, y] of [[0, 38], [3, 38], [4, 38], [0, 41], [1, 41], [0, 42], [4, 41], [5, 41], [6, 41], [5, 42], [4, 45], [5, 45], [6, 45], [5, 44], [5, 46], [0, 45], [1, 45], [0, 46], [1, 46]]) m.board.cells[y * 72 + x0 + x] = 2;
+    /** Pixels in the light's colour. The crosshair's own flat colour does not count. */
+    const count = (side: number): number => {
+      pen.drawImage(canvas, 0, 0);
+      const d = pen.getImageData(0, 0, copy.width, copy.height).data;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const [r, gr, b] = [d[i], d[i + 1], d[i + 2]];
+        const flat = side === 0 ? Math.abs(r - 25) + Math.abs(gr - 243) + Math.abs(b - 255) : Math.abs(r - 255) + Math.abs(gr - 61) + Math.abs(b - 240);
+        if (flat > 6 && (side === 0 ? r < 170 && gr > 160 && b > 160 && gr - r > 50 : r > 160 && b > 160 && gr < 190 && r - gr > 45)) n++;
+      }
+      return n;
+    };
+    const out: { side: number; i: number; aim: number; landing: number }[] = [], away = [[45, 2], [20, 2]];
+    let none = -1;
+    [...m.board.cells].forEach((c, i) => {
+      const side = i % 72 > 36 ? 0 : 1;
+      if (c !== 2 || side !== who || (Math.floor(i / 72) < 36 && i % 2)) return; // every other one of the starting walls
+      const me = m.players[side], put = (x: number, y: number) => { me.aimX = x + 0.5; me.aimY = y + 0.5; };
+      m.timeLeft = 15; m.balls = [];
+      if (none < 0) { put(away[side][0], away[side][1]); g.step(1); none = count(side); }
+      put(i % 72, Math.floor(i / 72)); g.step(1); const aim = count(side) - none;
+      put(away[side][0], away[side][1]);
+      m.balls = [{ side: side as 0 | 1, fromX: 36, fromY: 2, x: i % 72, y: Math.floor(i / 72), time: 0, flight: 99 }];
+      g.step(1); const landing = count(side) - none;
+      out.push({ side, i, aim, landing });
+    });
+    return out;
+  }, who);
+  expect(seen.length).toBeGreaterThan(25);
+  const low = (what: 'aim' | 'landing') => seen.toSorted((a, b) => a[what] - b[what]).slice(0, 6).map(s => `${s.side}@${s.i % 72},${Math.floor(s.i / 72)}:${s[what]}`).join(' ');
+  console.log('least lit:', low('aim'), '| landing:', low('landing'));
+  for (const s of seen) { expect(s.aim, `aim at ${s.i}`).toBeGreaterThan(40); expect(s.landing, `landing at ${s.i}`).toBeGreaterThan(20); }
+});
+
+test('the ring is on the aim in every picture, and a quick key press moves it one square', async ({ page }) => {
+  await open(page, 'manual=1');
+  await joinTwoKeys(page);
+  await key(page, 'Space'); await key(page, 'Enter');
+  await until(page, 'battle');
+  const moved = await page.evaluate(() => {
+    const g = window.game!, m = g.state as Match, ring = () => (g.marks!() as { aims: { ring: [number, number] }[] }).aims[0].ring, start = ring(), off: number[] = [];
+    g.hold('KeyD', true); g.step(4); g.hold('KeyD', false); g.step(20);
+    const tap = ring()[0] - start[0];
+    g.hold('KeyD', true);
+    for (let i = 0; i < 40; i++) { g.step(1); off.push(Math.abs(ring()[0] - m.players[0].aimX)); }
+    return { tap, off: Math.max(...off), far: ring()[0] - start[0] };
+  });
+  expect(moved.tap).toBeCloseTo(1, 5);
+  expect(moved.off).toBeLessThan(1e-4);
+  expect(moved.far).toBeGreaterThan(5);
+});
+
 test('each side chooses its walls and towers, and they are the ones played', async ({ page }) => {
   await open(page, 'manual=1');
   await key(page, 'Space'); await key(page, 'Enter');
@@ -206,6 +307,27 @@ test('a side that does not rebuild loses, and a press starts a new match', async
   const again = await state(page);
   expect([again.phase, again.round, again.board.cannons.length, again.result]).toEqual(['cannons', 1, 0, null]);
   await expect(page.locator('#side1 .castles')).toHaveText('1');
+});
+
+test('says so while rebuilding when a side has a castle but no room for a cannon', async ({ page }) => {
+  await open(page, 'manual=1');
+  await joinTwoKeys(page);
+  const blue = page.locator('#side0 .warn'), red = page.locator('#side1 .warn');
+  await expect(blue).toBeHidden();
+  await until(page, 'rebuild');
+  await expect(blue).toBeHidden(); // the starting walls have room
+  // Every free square inside the starting walls becomes wall.
+  await page.evaluate(() => {
+    const { board } = window.game!.state as Match, home = board.castles.find(c => c.side === 0 && c.home)!;
+    for (let y = -2; y <= 3; y++) for (let x = -2; x <= 3; x++) { const i = (home.y + y) * 72 + home.x + x; if (board.cells[i] === 0) board.cells[i] = 2; }
+    window.game!.step();
+  });
+  await expect(page.locator('#side0 .castles')).toHaveText('1');
+  await expect(blue).toHaveText('No room for a cannon');
+  await expect(blue).toBeVisible();
+  await expect(red).toBeHidden();
+  await until(page, 'check');
+  await expect(blue).toBeHidden();
 });
 
 test('one player with one controller plays the computer, and the next match too', async ({ page }) => {
@@ -316,4 +438,39 @@ test('the new sounds are made, play in a match and carry their notice', async ({
   const horn = played.find(p => Math.abs(p.seconds - 2) < 0.01), drums = played.find(p => Math.abs(p.seconds - 1.8) < 0.01);
   expect(horn?.peak).toBeCloseTo(0.6, 1);
   expect(drums?.peak).toBeCloseTo(0.65, 1);
+});
+
+test('a whistle follows its ball up and down, then stops, and a pause silences it', async ({ page }) => {
+  await page.addInitScript(() => {
+    const made: OscillatorNode[] = [], ended: OscillatorNode[] = [], create = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function () { const o = create.call(this); made.push(o); o.addEventListener('ended', () => ended.push(o)); return o; };
+    Object.assign(window, { made, ended });
+  });
+  await open(page, 'manual=1&seed=3');
+  await page.keyboard.press('KeyN');
+  await joinTwoKeys(page);
+  await key(page, 'Space'); await key(page, 'Enter');
+  await until(page, 'battle');
+  const heard = await page.evaluate(async () => {
+    const g = window.game!, m = g.state as Match, { made, ended } = window as unknown as { made: OscillatorNode[]; ended: OscillatorNode[] };
+    const rest = (ms: number) => new Promise(done => setTimeout(done, ms));
+    await rest(300);
+    const before = made.length;
+    g.press('Space'); g.step(1);
+    const mine = made.slice(before), pitches: number[] = [], fired = m.balls.length;
+    while (m.balls.length) { g.step(12); await rest(60); if (m.balls.length) pitches.push(mine.find(o => o.type === 'triangle' && o.frequency.value > 300)!.frequency.value); }
+    g.step(1); await rest(400);
+    const over = mine.every(o => ended.includes(o));
+    m.board.cannons.forEach(c => { c.reload = 0; });
+    const again = made.length;
+    g.press('Space'); g.step(30); await rest(100); g.press('Escape'); g.step(1); await rest(400);
+    const paused = made.slice(again);
+    return { fired, pitches, over, silenced: paused.length > 0 && paused.every(o => ended.includes(o)) };
+  });
+  expect(heard.fired).toBe(1);
+  const top = heard.pitches.indexOf(Math.max(...heard.pitches));
+  expect(Math.abs(top - (heard.pitches.length - 1) / 2)).toBeLessThanOrEqual(2);
+  expect(heard.pitches[top]).toBeGreaterThan(heard.pitches[0] * 1.3);
+  expect(heard.pitches[top]).toBeGreaterThan(heard.pitches.at(-1)! * 1.3);
+  expect(heard).toMatchObject({ over: true, silenced: true });
 });

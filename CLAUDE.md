@@ -24,6 +24,8 @@ cd game && npm ci --ignore-scripts && npm run test:unit
 PAGE_SHOT_BROWSER=/opt/pw-browsers/chromium npm run test:e2e -- --trace off
 ```
 
+Check every change with the `verify` skill (`.claude/skills/verify`): it plays whole matches unattended, jumps to any round and compares with the saved "before" numbers in `docs/verify/`.
+
 After a change the owner should play, run `npm run release` in `game/` and commit `play/rampart.html`.
 
 `docs/reference/` has three.js and browser notes and a blank game brief template.

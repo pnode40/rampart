@@ -11,9 +11,12 @@
     "build": "tsc --noEmit && vite build",
     "build:single": "tsc --noEmit && vite build --mode single",
     "release": "npm run build:single && node -e \"const f=require('node:fs');f.mkdirSync('../play',{recursive:true});f.copyFileSync('dist-single/index.html','../play/rampart.html')\"",
+    "release:sounds": "tsc --noEmit && vite build --mode sounds && node -e \"require('node:fs').copyFileSync('dist-sounds/cannon-sounds.html','../play/cannon-sounds.html')\"",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",
     "test:e2e": "npm run build:single && playwright test",
+    "verify:matches": "node tools/verify/matches.mjs",
+    "verify:page": "node tools/verify/page.mjs",
     "smoke": "npm run build:single && playwright test --grep @boot"
   },
   "dependencies": {

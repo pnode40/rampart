@@ -51,6 +51,9 @@ THE SOFTWARE.
   .stat:has(svg:not([hidden])) { align-items: center; }
   .stat svg { width: 44px; height: 44px;  fill: #d5daf2; }
   .danger .castles { color: #fff27a; animation: pulse 1s infinite; }
+  .warn { position: fixed; top: 92px; padding: 7px 14px; background: var(--ink); color: #fff27a; border-radius: 6px; font-size: 20px; font-weight: 700; }
+  #side0 .warn { left: clamp(12px, 2vw, 32px); }
+  #side1 .warn { right: clamp(12px, 2vw, 32px); }
   #clock { text-align: center; background: #0f1320; padding-top: 4px; }
   #time { font-size: 36px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
   #phase, #round { font-size: 14px; line-height: 1.15; }
@@ -80,6 +83,7 @@ THE SOFTWARE.
   .s0 .keep { fill: var(--blue); }
   .s1 .keep { fill: var(--red); }
 
+  @media (max-width: 1100px) { .warn { top: 138px; } }
   @media (max-width: 900px) { .stat { font-size: 13px; } .stat b { font-size: 20px; } .side h2 { font-size: 20px; } #bar { grid-template-columns: 1fr 96px 1fr; } }
   @media (max-width: 760px) { .side { gap: 12px; padding: 0 10px; } .stat { flex-direction: column-reverse; align-items: center; gap: 0; } .stat b { line-height: 1.1; } .stat svg { width: 28px; height: 28px; margin: -2px 0; } }
   @media (prefers-reduced-motion: reduce) { #clock.urgent #time, .danger .castles { animation: none; } }
@@ -89,10 +93,10 @@ THE SOFTWARE.
 <canvas id="game"></canvas>
 <div id="bar">
   <div class="side" id="side0"><h2>Blue</h2>
-    <div class="stat">Safe castles <b class="castles"></b></div><div class="stat">Cannons <b class="cannons"></b></div><div class="stat"><span class="name"></span> <b class="left"></b><svg viewBox="0 0 4 4" hidden><path class="shape"/></svg></div></div>
+    <div class="stat">Safe castles <b class="castles"></b></div><div class="stat">Cannons <b class="cannons"></b></div><div class="stat"><span class="name"></span> <b class="left"></b><svg viewBox="0 0 4 4" hidden><path class="shape"/></svg></div><div class="warn" hidden>No room for a cannon</div></div>
   <div id="clock"><div id="time"></div><div id="phase"></div><div id="round"></div></div>
   <div class="side" id="side1"><h2>Red</h2>
-    <div class="stat">Safe castles <b class="castles"></b></div><div class="stat">Cannons <b class="cannons"></b></div><div class="stat"><span class="name"></span> <b class="left"></b><svg viewBox="0 0 4 4" hidden><path class="shape"/></svg></div></div>
+    <div class="stat">Safe castles <b class="castles"></b></div><div class="stat">Cannons <b class="cannons"></b></div><div class="stat"><span class="name"></span> <b class="left"></b><svg viewBox="0 0 4 4" hidden><path class="shape"/></svg></div><div class="warn" hidden>No room for a cannon</div></div>
 </div>
 <div id="banner" role="status" hidden></div>
 <div id="message"></div>

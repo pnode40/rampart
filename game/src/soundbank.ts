@@ -3,7 +3,7 @@
 // Adapted from castle-defense (work/game/audio-synth.js and audio.js), commit 24801b3.
 // https://github.com/rupertgermann/castle-defense
 // Copyright (c) 2026 Rupert Germann, MIT license: see LICENSE-castle-defense.txt.
-// Changed here: TypeScript, only seven sounds, shorter tails so a battle does not turn to mud, and a shorter horn.
+// Changed here: TypeScript, only seven sounds, shorter tails so a battle does not turn to mud, a shorter horn, and new cannons.
 
 const RATE = 48000;
 type Ctx = BaseAudioContext;
@@ -118,15 +118,85 @@ function stone(c: Ctx, o: AudioNode): void {
 
 export type BankName = 'cannon' | 'wall' | 'stone' | 'mount' | 'horn' | 'drums' | 'won';
 /** `loud` is the peak, 0 to 1. `most` is how many may play at once, `gap` the least seconds between two. */
-interface Recipe { seconds: number; loud: number; variants: number; most: number; gap: number; make(c: Ctx, o: AudioNode): void }
-export const RECIPES: Record<BankName, Recipe> = {
-  cannon: { seconds: 1.4, loud: 0.8, variants: 3, most: 4, gap: 0.05, make(c, o) {
+export interface Recipe { seconds: number; loud: number; variants: number; most: number; gap: number; make(c: Ctx, o: AudioNode): void }
+
+/** Overdrive. It adds higher tones to a deep one, and those are what a small laptop speaker can play. */
+function drive(c: Ctx, amount: number): WaveShaperNode {
+  const w = c.createWaveShaper(), curve = new Float32Array(1025);
+  for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh((i / 512 - 1) * amount);
+  w.curve = curve;
+  w.oversample = '2x';
+  return w;
+}
+/** A deep tone sliding down, overdriven into a growl. `top` is where its higher tones are cut off. */
+function growl(c: Ctx, o: AudioNode, from: number, to: number, slide: number, amount: number, top: number, g: number, decay: number): void {
+  const a = gain(c), sum = gain(c, 1);
+  hit(a.gain, 0, g, 0.004, decay);
+  for (const [type, ratio, loud] of [['sine', 1, 0.7], ['triangle', 1.51, 0.4]] as const) {
+    const s = osc(c, type, from * ratio, 0, decay * 1.8);
+    s.frequency.exponentialRampToValueAtTime(to * ratio, slide);
+    chain(s, gain(c, loud), sum);
+  }
+  chain(sum, drive(c, amount), filter(c, 'lowpass', top), a, o);
+}
+/** Thunder rolling away: noise that swells and sinks at random while it dies out. */
+function rolling(c: Ctx, o: AudioNode, f: number, g: number, seconds: number): void {
+  const a = gain(c), lp = filter(c, 'lowpass', f * 3);
+  a.gain.setValueAtTime(0, 0);
+  for (let t = 0.05; t < seconds; t += rand(0.07, 0.16)) a.gain.linearRampToValueAtTime(g * rand(0.45, 1) * (1 - t / seconds) ** 1.3, t);
+  a.gain.linearRampToValueAtTime(0, seconds);
+  lp.frequency.setValueAtTime(f * 3, 0);
+  lp.frequency.exponentialRampToValueAtTime(f, seconds);
+  chain(noise(c, 0, seconds + 0.02, 'pink'), filter(c, 'highpass', 90), lp, a, o);
+}
+
+export type CannonName = 'A' | 'B' | 'C' | 'before';
+/** The cannon in the game: one of the sounds below. */
+export const CANNON: CannonName = 'A';
+/** Three cannons to choose from, and the one from before. play/cannon-sounds.html plays them all. */
+export const CANNONS: Record<CannonName, Recipe> = {
+  // Rolling thunder: a crack, a deep growl, and a long uneven rumble.
+  A: { seconds: 2, loud: 0.85, variants: 3, most: 6, gap: 0.05, make(c, o) {
+    burst(c, o, 0, 'highpass', 1400, 0.7, 0.7, 0.07);
+    blast(c, o, 3200, 260, 0.35, 0.9, 0.7);
+    thump(c, o, 0, rand(74, 84), 34, 0.9, 0.7, 0.3);
+    growl(c, o, rand(125, 140), 52, 0.5, 5, 700, 0.55, 1.3);
+    rolling(c, o, 260, 1.5, 1.95);
+  } },
+  // Siege gun: the hardest punch, tight and heavy, with a steady tail.
+  B: { seconds: 1.95, loud: 0.85, variants: 3, most: 6, gap: 0.05, make(c, o) {
+    burst(c, o, 0, 'highpass', 900, 0.7, 0.9, 0.05);
+    blast(c, o, 2400, 320, 0.2, 1, 0.45);
+    thump(c, o, 0, 190, 70, 0.8, 0.25, 0.06);
+    growl(c, o, rand(98, 108), 44, 0.35, 9, 520, 0.85, 1.5);
+    burst(c, o, 0.03, 'lowpass', 480, 0.7, 1.1, 2.7, 0.05, 'pink');
+  } },
+  // Across the valley: one boom that comes back off the hills three times, each duller.
+  C: { seconds: 2.1, loud: 0.85, variants: 3, most: 6, gap: 0.05, make(c, o) {
+    const shot = gain(c, 1);
+    shot.connect(o);
+    burst(c, shot, 0, 'highpass', 1200, 0.7, 0.8, 0.07);
+    blast(c, shot, 3600, 240, 0.4, 0.95, 0.6);
+    thump(c, shot, 0, rand(66, 74), 32, 0.9, 0.6, 0.3);
+    growl(c, shot, rand(115, 128), 50, 0.4, 6, 620, 0.6, 0.8);
+    for (const [late, back, dull] of [[0.31, 0.5, 1100], [0.68, 0.34, 750], [1.12, 0.22, 520]] as const) {
+      const wait = c.createDelay(2);
+      wait.delayTime.value = late * rand(0.94, 1.06);
+      chain(shot, wait, filter(c, 'lowpass', dull), gain(c, back), o);
+    }
+    rolling(c, o, 200, 0.6, 2);
+  } },
+  before: { seconds: 1.4, loud: 0.8, variants: 3, most: 4, gap: 0.05, make(c, o) {
     burst(c, o, 0, 'highpass', 1200, 0.7, 1, 0.09);
     blast(c, o, 4200, 170, 0.5, 0.95, 0.7);
     thump(c, o, 0, rand(62, 72), 30, 1.1, 0.6, 0.35);
     thump(c, o, 0, 150, 60, 0.55, 0.16);
     burst(c, o, 0.02, 'lowpass', 240, 0.7, 0.5, 1.2, 0.06, 'brown');
   } },
+};
+
+export const RECIPES: Record<BankName, Recipe> = {
+  cannon: CANNONS[CANNON],
   wall: { seconds: 1.6, loud: 0.85, variants: 3, most: 4, gap: 0.05, make(c, o) {
     burst(c, o, 0, 'highpass', 900, 0.7, 1, 0.12);
     blast(c, o, 3600, 130, 0.6, 1, 0.8);
@@ -170,8 +240,8 @@ export const RECIPES: Record<BankName, Recipe> = {
 };
 
 /** Makes one sound and sets its loudest point to the recipe's level. */
-async function render(name: BankName): Promise<AudioBuffer> {
-  const recipe = RECIPES[name], c = new OfflineAudioContext(1, Math.ceil(recipe.seconds * RATE), RATE), out = gain(c, 1);
+export async function render(recipe: Recipe): Promise<AudioBuffer> {
+  const c = new OfflineAudioContext(1, Math.ceil(recipe.seconds * RATE), RATE), out = gain(c, 1);
   out.connect(c.destination);
   recipe.make(c, out);
   const buffer = await c.startRendering(), d = buffer.getChannelData(0), fade = RATE * 0.05;
@@ -183,7 +253,7 @@ async function render(name: BankName): Promise<AudioBuffer> {
 export async function renderBank(): Promise<Map<BankName, AudioBuffer[]>> {
   const bank = new Map<BankName, AudioBuffer[]>();
   for (const name of Object.keys(RECIPES) as BankName[]) {
-    bank.set(name, await Promise.all(Array.from({ length: RECIPES[name].variants }, () => render(name))));
+    bank.set(name, await Promise.all(Array.from({ length: RECIPES[name].variants }, () => render(RECIPES[name]))));
   }
   return bank;
 }
@@ -201,4 +271,15 @@ export class Voices {
     this.starts.set(name, [...starts, now]);
     return 1 / Math.sqrt(starts.length + 1);
   }
+}
+
+/** Where the big sounds go in: a limiter, so a volley gets fuller, not harsher. */
+export function bigBus(ac: AudioContext, out: AudioNode): GainNode {
+  const big = ac.createGain(), limiter = ac.createDynamicsCompressor();
+  limiter.threshold.value = -8;
+  limiter.ratio.value = 12;
+  limiter.attack.value = 0.002;
+  limiter.release.value = 0.15;
+  big.connect(limiter).connect(out);
+  return big;
 }

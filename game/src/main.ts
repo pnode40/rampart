@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import config from '../data/config.json';
 import { isWalledIn, outside, useBoard } from './game/board';
 import { computerIntent, newComputer, type Computer } from './game/computer';
-import { STEP, newMatch, update, type Intent, type Match } from './game/match';
+import { STEP, hasRoom, newMatch, update, type Intent, type Match } from './game/match';
 import { pieceCells } from './game/pieces';
 import { SHAPES, shapeOf, type ShapeName } from './game/shapes';
 import { clock, install, manual, params } from './hook';
@@ -11,13 +11,14 @@ import { Hud, NAMES, type Message, type SideInfo } from './hud';
 import { Input, type Pad } from './input';
 import { loadModels } from './models';
 import { Sound } from './sound';
+import { Whistles } from './whistle';
 import type { Top } from './teams';
 import { View } from './view';
 
 const TOP_BAR = 76; // the same height as #bar in index.html
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const input = new Input(config);
-const sound = new Sound(config.volume);
+const sound = new Sound(config.volume), whistles = new Whistles(config.reloadSeconds);
 const hud = new Hud();
 const rules = config;
 useBoard(params.get('board') === 'small' ? 'small' : 'big');
@@ -81,6 +82,7 @@ addEventListener('gamepadconnected', () => sound.wake());
 addEventListener('blur', () => {
   input.letGo();
   if (scene === 'play' && match.phase !== 'over') scene = 'pause'; // nobody can play, so the timer must not run
+  sound.whistle([]); // a hidden page draws nothing more, so nothing else would end them
 });
 
 let padsBlocked = false;
@@ -117,6 +119,7 @@ function step(): void {
   update(match, intents, rules, STEP);
   if (timed() && before !== Math.ceil(match.timeLeft) && match.timeLeft > 0 && match.timeLeft <= 5) sound.tick();
   for (const e of match.events) sound[e.kind]();
+  whistles.step(match.balls, STEP);
   view.react(match);
   hold = config.messageHoldSeconds;
 }
@@ -136,6 +139,7 @@ function sideInfo(): [SideInfo, SideInfo] {
       castles,
       next: rebuilding() && next !== undefined ? middle(pieceCells(next, 0)) : null,
       danger: castles === 0 && rebuilding(),
+      noRoom: castles > 0 && rebuilding() && !hasRoom(match, side, rules),
       placed: cannons.filter(c => c.side === side).length,
       last: placing ? match.players[side].left : cannons.filter(c => c.side === side && c.active && c.reload === 0).length,
       lastName: placing ? 'To place' : rebuilding() ? 'Next' : 'Ready',
@@ -255,6 +259,7 @@ function draw(dt: number): void {
   hud.banner(playing ? words : '', loud);
   hud.message(message());
   view.draw(match, scene === 'play' || scene === 'pause', scene === 'pause' ? 0 : dt, scene === 'play' ? acc : 0);
+  sound.whistle(playing ? whistles.now(match.balls, acc) : []);
 }
 
 // ---- Loop: equal steps, however fast the screen is ----------------------------------------
@@ -275,6 +280,7 @@ function fallback(): void { if (document.visibilityState === 'visible' && clock.
 install({
   get scene() { return scene; },
   get state() { return match; },
+  marks: () => view.marks(),
   press(code) { input.keyDown(code); input.keyUp(code); },
   hold(code, on) { if (on) input.keyDown(code); else input.keyUp(code); },
   step(n = 1, show = true) { for (let i = 0; i < n; i++) step(); if (show) draw(1); },

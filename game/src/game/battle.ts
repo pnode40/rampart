@@ -4,7 +4,7 @@ import { frontOf } from './shapes';
 import { startRebuild } from './rebuild';
 import { countDown, type Ball, type Intent, type Match, type Player, type Rules } from './match';
 
-const EDGE = 1e-6; // keeps the aim inside the last square
+const EDGE = 1e-6; // keeps the aim just inside the first and last square, so rounding never tips it over a line
 /** The other side's wall nearest the river, so the first shot does something. */
 const aimStart = (side: 0 | 1, shapes: Shapes): { aimX: number; aimY: number } => {
   const x = HOME.x + frontOf(shapes[side === 0 ? 1 : 0]) + 0.5;
@@ -29,11 +29,11 @@ export function updateBattle(match: Match, intents: readonly [Intent, Intent], r
   for (const c of match.board.cannons) c.reload = c.reload - dt < 1e-6 ? 0 : c.reload - dt;
   for (const p of match.players) {
     const { ax, ay, fire } = intents[p.side];
+    if (fire && open) shoot(match, p, rules); // before it moves, so the ball goes where the crosshair was shown
     const far = rules.aimSquaresPerSecond * dt;
-    p.aimY = Math.min(H - EDGE, Math.max(0, p.aimY + ay * far));
+    p.aimY = Math.min(H - EDGE, Math.max(EDGE, p.aimY + ay * far));
     const [min, last] = landOf(p.side === 0 ? 1 : 0, Math.floor(p.aimY)); // where the river bends, it pushes the aim along
-    p.aimX = Math.min(last + 1 - EDGE, Math.max(min, p.aimX + ax * far));
-    if (fire && open) shoot(match, p, rules);
+    p.aimX = Math.min(last + 1 - EDGE, Math.max(min + EDGE, p.aimX + ax * far));
   }
   const flying: Ball[] = [];
   for (const ball of match.balls) {

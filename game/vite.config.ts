@@ -15,12 +15,13 @@ export default defineConfig(({ mode }) => ({
   // The Castle Kit models live in ../assets and are packed into the page.
   assetsInclude: ['**/*.glb'],
   server: { fs: { allow: ['..'] } },
-  plugins: mode === 'single' ? [viteSingleFile()] : [],
+  plugins: mode === 'single' || mode === 'sounds' ? [viteSingleFile()] : [],
   // The game's page only: other pages in the project (one-shots in prototypes/)
   // are not scanned for packages.
   optimizeDeps: { entries: ['index.html'] },
   build: {
-    outDir: mode === 'single' ? 'dist-single' : 'dist',
+    outDir: mode === 'single' ? 'dist-single' : mode === 'sounds' ? 'dist-sounds' : 'dist',
+    ...(mode === 'sounds' ? { rollupOptions: { input: 'cannon-sounds.html' } } : {}),
     emptyOutDir: true,
   },
   test: {

@@ -40,6 +40,17 @@ describe('getting ready', () => {
 });
 
 describe('aiming', () => {
+  it('moves one square for each square of push, back from every edge', () => {
+    for (const [ax, ay] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+      const m = battle();
+      for (let i = 0; i < 300; i++) step(m, { ...idle, ax: -ax, ay: -ay });
+      const from = [Math.floor(m.players[0].aimX), Math.floor(m.players[0].aimY)];
+      for (let n = 1; n <= 8; n++) {
+        for (let i = 0; i < 3; i++) step(m, { ...idle, ax, ay });
+        expect([Math.floor(m.players[0].aimX), Math.floor(m.players[0].aimY)]).toEqual([from[0] + ax * n, from[1] + ay * n]);
+      }
+    }
+  });
   it('moves smoothly at the set speed', () => {
     const m = battle(), x = m.players[0].aimX;
     for (let i = 0; i < 30; i++) step(m, { ...idle, ax: 0.5 });
