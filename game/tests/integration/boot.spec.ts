@@ -582,3 +582,14 @@ test('hits on one patch of ground rise in pitch, and the fifth thumps deep and s
   expect(fire.moved).toBeGreaterThan(1e-9);
   for (const h of [one, two, three, four, burning]) expect(h.moved).toBeLessThan(1e-12);
 });
+
+test('the shadow under a ball tightens and darkens as it comes down', async ({ page }) => {
+  await open(page, 'manual=1&seed=3');
+  await toBattle(page);
+  const shadows = await page.evaluate(() => {
+    const g = window.game!, m = g.state as Match;
+    m.balls.push({ side: 0, fromX: 10, fromY: 20, x: 60, y: 5, time: 2, flight: 4 });
+    return Array.from({ length: 7 }, () => { g.step(16); return (g.marks!() as Seen).shadows[0]; });
+  });
+  shadows.slice(1).forEach((s, i) => { expect(s.size).toBeLessThan(shadows[i].size); expect(s.light).toBeLessThan(shadows[i].light); });
+});

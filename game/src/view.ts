@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Cell, H, W, at, isWalledIn, outside, riverAt, sideOf, type Board, type Shapes, type Side } from './game/board';
 import { canPlace, type Ball, type Match, type Rules } from './game/match';
 import { canBuild, heldCells } from './game/rebuild';
-import { ballHeight, ballSize } from './arc';
+import { ballHeight, ballShadow, ballSize } from './arc';
 import { Effects } from './effects';
 import { Forest, GROWN } from './forest';
 import { makeLand, type Land } from './land';
@@ -190,7 +190,7 @@ function makeIron(): THREE.MeshMatcapMaterial {
   return new THREE.MeshMatcapMaterial({ matcap });
 }
 const TRAIL_SECONDS = 0.05; // between puffs of smoke
-const spotShape = new THREE.CircleGeometry(0.55, 20).rotateX(-Math.PI / 2);
+const spotShape = new THREE.CircleGeometry(0.55, 28).rotateX(-Math.PI / 2), grey = new THREE.Color();
 const FIRE_JOLT = 0.12, CASTLE_JOLT = 0.2; // how far the picture jumps, in squares, when a fire starts or a castle's walls are opened
 
 export class View {
@@ -216,8 +216,8 @@ export class View {
   private landings = ([0, 1] as const).map(makeLanding);
   private pieces = ([0, 1] as const).map(makePiece);
   private balls = new THREE.InstancedMesh(ballShape, makeIron(), BALLS);
-  /** A dark spot straight below each ball. The sun's own shadow falls far to the side of a high ball. */
-  private spots = new THREE.InstancedMesh(spotShape, new THREE.MeshBasicMaterial({ color: '#0c1018', transparent: true, opacity: 0.6, depthTest: false }), BALLS);
+  /** A dark spot straight below each ball. The sun's own shadow falls far to the side of a high ball. It darkens what is under it by its own colour. */
+  private spots = new THREE.InstancedMesh(spotShape, new THREE.MeshBasicMaterial({ blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthTest: false }), BALLS);
   private puffed = new WeakMap<Ball, number>();
   private forest: Forest | null = null;
   private effects: Effects;
@@ -429,7 +429,7 @@ export class View {
   }
 
   /** For the checks: what is on screen now, read back from the drawn marks. */
-  marks(): { aims: { shown: boolean; ring: [number, number]; lit: [number, number] | null; miss: [number, number] | null }[]; landings: { side: number; x: number; y: number }[]; flashes: [number, number][]; camera: [number, number] } {
+  marks(): { aims: { shown: boolean; ring: [number, number]; lit: [number, number] | null; miss: [number, number] | null }[]; landings: { side: number; x: number; y: number }[]; flashes: [number, number][]; camera: [number, number]; shadows: { size: number; light: number }[] } {
     const cell = (o: THREE.Object3D): [number, number] => [o.position.x + W / 2 - 0.5, o.position.z + H / 2 - 0.5];
     const m = new THREE.Matrix4(), v = new THREE.Vector3();
     return {
@@ -437,6 +437,7 @@ export class View {
       landings: this.landings.flatMap(({ dots }, side) => Array.from({ length: dots.count }, (_, i) => { dots.getMatrixAt(i, m); v.setFromMatrixPosition(m); return { side, x: v.x + W / 2 - 0.5, y: v.z + H / 2 - 0.5 }; })),
       flashes: this.effects.flashes.map(f => [f.x + W / 2 - 0.5, f.z + H / 2 - 0.5]),
       camera: [this.camera.position.x - this.home.x, this.camera.position.z - this.home.z],
+      shadows: Array.from({ length: this.spots.count }, (_, i) => { this.spots.getMatrixAt(i, m); this.spots.getColorAt(i, grey); return { size: m.elements[0], light: grey.r }; }),
     };
   }
 
@@ -482,13 +483,16 @@ export class View {
       };
       const [x, y, z] = where(b.time + ahead), size = ballSize(y);
       this.balls.setMatrixAt(i, at3.makeScale(size, size, size).setPosition(x, y, z));
-      this.spots.setMatrixAt(i, at3.makeTranslation(x, 0.06, z));
+      const { size: wide, light } = ballShadow(y);
+      this.spots.setMatrixAt(i, at3.makeScale(wide, 1, wide).setPosition(x, 0.06, z));
+      this.spots.setColorAt(i, grey.setRGB(light, light, light, THREE.SRGBColorSpace));
       if (this.calm) return;
       let puffed = this.puffed.get(b) ?? 0;
       for (; puffed + TRAIL_SECONDS <= b.time; puffed += TRAIL_SECONDS) this.effects.trail(...where(puffed));
       this.puffed.set(b, puffed);
     });
     this.spots.instanceMatrix.needsUpdate = true;
+    if (this.spots.instanceColor) this.spots.instanceColor.needsUpdate = true;
     this.balls.instanceMatrix.needsUpdate = true;
     match.players.forEach((p, side) => {
       const { group, ghost, cross } = this.markers[side];
