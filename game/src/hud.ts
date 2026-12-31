@@ -8,7 +8,7 @@ export const NAMES = ['Blue', 'Red'] as const;
  * of the next piece and is drawn in its place. Danger: about to lose, with no castle walled in.
  */
 export interface SideInfo { castles: number; placed: number; last: number; lastName: string; next: readonly (readonly [number, number])[] | null; danger: boolean; /** Rebuilding, with a castle safe but nowhere inside the walls for a new cannon. */ noRoom: boolean }
-export interface Message { title: string; lines: string[]; sides?: [string, string]; /** A small map of each side's walls. */ shapes?: [readonly string[], readonly string[]]; note?: string; pads?: string[] }
+export interface Message { title: string; lines: string[]; sides?: [string, string]; /** A small map of each side's walls. */ shapes?: [readonly string[], readonly string[]]; note?: string; pads?: string[]; /** Which version this is. */ version?: string }
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 /** Changes the page only when the text is new. */
@@ -92,6 +92,7 @@ export class Hud {
       parts.push(list);
     }
     if (m.note) parts.push(make('p', m.note, 'note'));
+    if (m.version) parts.push(make('p', m.version, 'note version'));
     box.replaceChildren(...parts);
   }
 }

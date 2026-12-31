@@ -70,6 +70,10 @@ test('boots to the join screen with no errors and nothing fetched @boot', async 
   expect(await scene(page)).toBe('join');
   await expect(page.getByRole('heading', { name: 'Rampart Versus' })).toBeVisible();
   await expect(page.getByText('open the saved file instead')).toBeVisible();
+  const version = (await page.locator('.version').textContent())!, when = new Date(version.replace('Version from ', '').replace(' at ', ' '));
+  expect(version).toMatch(/^Version from [A-Z][a-z]+ \d+, 20\d\d/);
+  expect(when.getTime()).toBeGreaterThan(Date.UTC(2026, 11, 28));
+  expect(when.getTime()).toBeLessThan(Date.now() + 60000);
 });
 
 test('two controllers join, move and place cannons', async ({ page }) => {
