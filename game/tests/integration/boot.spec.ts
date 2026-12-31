@@ -206,6 +206,7 @@ test('the wall that lights up is the wall that gets hit, standing still or glidi
 
 for (const who of [0, 1] as const) test(`a wall ${['Blue', 'Red'][who]} aims at can be seen to be lit, whatever kind of wall it is, and so can a landing mark`, async ({ page }) => {
   test.setTimeout(60000); // it draws a picture for each wall
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // the river stands still, or its foam would be counted as light
   await page.setViewportSize({ width: 1200, height: 700 });
   await open(page, 'manual=1&seed=3');
   await joinTwoKeys(page);
@@ -473,4 +474,152 @@ test('a whistle follows its ball up and down, then stops, and a pause silences i
   expect(heard.pitches[top]).toBeGreaterThan(heard.pitches[0] * 1.3);
   expect(heard.pitches[top]).toBeGreaterThan(heard.pitches.at(-1)! * 1.3);
   expect(heard).toMatchObject({ over: true, silenced: true });
+});
+
+// ---- What a hit looks and sounds like -----------------------------------------------------
+interface Seen { flashes: [number, number][]; camera: [number, number]; shadows: { size: number; light: number }[] }
+
+/** Lands Blue's balls on Red's side one after another, and says what each one showed in the next pictures. */
+const landed = (page: Page, squares: [number, number][]) => page.evaluate(list => {
+  const g = window.game!, m = g.state as Match, seen = () => g.marks!() as Seen;
+  return list.map(([x, y]) => {
+    for (let i = 0; i < 6; i++) g.step(1); // the last shake and flash are over
+    m.timeLeft = 15;
+    const still = Math.hypot(...seen().camera);
+    m.balls.push({ side: 0, fromX: 10, fromY: 20, x, y, time: 3, flight: 3.001 });
+    g.step(1);
+    const first = seen(), pictures = [first.flashes.length];
+    for (let i = 0; i < 4; i++) { g.step(1); pictures.push(seen().flashes.length); }
+    return { still, moved: Math.hypot(...first.camera), flash: first.flashes, pictures };
+  });
+}, squares);
+/** Two walls in Red's starting ring, side by side and not at a corner. */
+const twoWalls = (page: Page) => page.evaluate(() => {
+  const { board } = window.game!.state as Match, home = board.castles.find(c => c.side === 1 && c.home)!;
+  let x = home.x;
+  while (board.cells[home.y * 72 + x] !== 2) x--;
+  return [[x, home.y], [x, home.y + 1]] as [number, number][];
+});
+async function toBattle(page: Page): Promise<void> {
+  await joinTwoKeys(page);
+  await key(page, 'Space'); await key(page, 'Enter');
+  await until(page, 'battle');
+}
+
+test('a broken wall flashes white for two pictures, and only the hit that opens a castle shakes the screen', async ({ page }) => {
+  await open(page, 'manual=1&seed=3');
+  await toBattle(page);
+  const [a, b] = await twoWalls(page);
+  const [opens, next, grass] = await landed(page, [a, b, [60, 5]]);
+  expect(opens.flash).toEqual([a]);
+  expect(next.flash).toEqual([b]);
+  expect(opens.pictures).toEqual([1, 1, 0, 0, 0]);
+  expect(grass.pictures).toEqual([0, 0, 0, 0, 0]);
+  for (const { still } of [opens, next, grass]) expect(still).toBeLessThan(1e-12);
+  expect(opens.moved).toBeGreaterThan(1e-9);
+  expect(next.moved).toBeLessThan(1e-12);
+  expect(grass.moved).toBeLessThan(1e-12);
+});
+
+test('the flash can be seen as white where the wall stood', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 700 });
+  await open(page, 'manual=1&seed=3');
+  await toBattle(page);
+  const white = await page.evaluate(() => {
+    const g = window.game!, m = g.state as Match, canvas = document.querySelector('canvas')!, copy = document.createElement('canvas'), pen = copy.getContext('2d', { willReadFrequently: true })!;
+    copy.width = canvas.width; copy.height = canvas.height;
+    const count = () => { pen.drawImage(canvas, 0, 0); const d = pen.getImageData(0, 0, copy.width, copy.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 250 && d[i + 1] > 250 && d[i + 2] > 250) n++; return n; };
+    const walls = [...m.board.cells].flatMap((c, i) => (c === 2 && i % 72 > 36 && i % 3 === 0 ? [i] : [])), out: number[] = [];
+    m.players[0].aimX = 60; m.players[0].aimY = 4;
+    for (const i of walls) {
+      for (let n = 0; n < 4; n++) g.step(1);
+      m.timeLeft = 15;
+      const none = count();
+      m.balls.push({ side: 0, fromX: 10, fromY: 20, x: i % 72, y: Math.floor(i / 72), time: 3, flight: 3.001 });
+      g.step(1);
+      out.push(count() - none);
+    }
+    return out;
+  });
+  expect(white.length).toBeGreaterThan(5);
+  for (const n of white) expect(n).toBeGreaterThan(120); // a square is about 16 pixels wide here
+});
+
+test('with reduced motion there is no flash and no shake', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, 'manual=1&seed=3');
+  await toBattle(page);
+  const [opens] = await landed(page, await twoWalls(page));
+  expect(opens.pictures).toEqual([0, 0, 0, 0, 0]);
+  expect(opens.moved).toBe(0);
+});
+
+test('hits on one patch of ground rise in pitch, and the fifth thumps deep and shakes', async ({ page }) => {
+  await page.addInitScript(() => {
+    const starts: number[] = [], set = AudioParam.prototype.setValueAtTime, create = AudioContext.prototype.createOscillator, pitch = new WeakSet<AudioParam>();
+    AudioContext.prototype.createOscillator = function () { const o = create.call(this); pitch.add(o.frequency); return o; };
+    AudioParam.prototype.setValueAtTime = function (v, t) { if (pitch.has(this)) starts.push(v); return set.call(this, v, t); };
+    Object.assign(window, { starts });
+  });
+  await open(page, 'manual=1&seed=3');
+  await page.keyboard.press('KeyN');
+  await toBattle(page);
+  const heard = await page.evaluate(() => {
+    const g = window.game!, m = g.state as Match, { starts } = window as unknown as { starts: number[] }, out: { pitches: number[]; moved: number }[] = [];
+    for (let n = 0; n < 6; n++) {
+      for (let i = 0; i < 6; i++) g.step(1);
+      m.timeLeft = 15; // no last-seconds ticks
+      starts.length = 0;
+      m.balls.push({ side: 0, fromX: 10, fromY: 20, x: 60, y: 5, time: 3, flight: 3.001 });
+      g.step(1);
+      out.push({ pitches: [...starts], moved: Math.hypot(...(g.marks!() as Seen).camera) });
+    }
+    return out;
+  });
+  const [one, two, three, four, fire, burning] = heard, first = (h: { pitches: number[] }) => h.pitches[0];
+  expect(first(two)).toBeGreaterThan(first(one)); expect(first(three)).toBeGreaterThan(first(two)); expect(first(four)).toBeGreaterThan(first(three));
+  expect(Math.min(...fire.pitches)).toBeLessThan(130);
+  expect(first(burning)).toBeLessThan(first(one));
+  expect(fire.moved).toBeGreaterThan(1e-9);
+  for (const h of [one, two, three, four, burning]) expect(h.moved).toBeLessThan(1e-12);
+});
+
+test('the shadow under a ball tightens and darkens as it comes down', async ({ page }) => {
+  await open(page, 'manual=1&seed=3');
+  await toBattle(page);
+  const shadows = await page.evaluate(() => {
+    const g = window.game!, m = g.state as Match;
+    m.balls.push({ side: 0, fromX: 10, fromY: 20, x: 60, y: 5, time: 2, flight: 4 });
+    return Array.from({ length: 7 }, () => { g.step(16); return (g.marks!() as Seen).shadows[0]; });
+  });
+  shadows.slice(1).forEach((s, i) => { expect(s.size).toBeLessThan(shadows[i].size); expect(s.light).toBeLessThan(shadows[i].light); });
+});
+
+test('the river moves, the land does not, and a pause or reduced motion stops the river', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 700 });
+  const changed = () => page.evaluate(() => {
+    const g = window.game!, canvas = document.querySelector('canvas')!, copy = document.createElement('canvas'), pen = copy.getContext('2d', { willReadFrequently: true })!;
+    copy.width = canvas.width; copy.height = canvas.height;
+    const take = () => { g.step(1); pen.drawImage(canvas, 0, 0); return pen.getImageData(0, 0, copy.width, copy.height).data; };
+    take();
+    const a = take(), b = take(), wide = copy.width;
+    let river = 0, land = 0;
+    for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 6) {
+      const x = (i / 4) % wide / wide;
+      if (x > 0.3 && x < 0.7) river++; else land++;
+    }
+    return { river, land };
+  });
+  await open(page, 'manual=1&seed=3');
+  await joinTwoKeys(page);
+  const playing = await changed();
+  expect(playing.river).toBeGreaterThan(2000);
+  expect(playing.land).toBe(0);
+  await key(page, 'Escape');
+  expect(await changed()).toEqual({ river: 0, land: 0 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => typeof window.game?.step)).toBe('function');
+  await joinTwoKeys(page);
+  expect(await changed()).toEqual({ river: 0, land: 0 });
 });

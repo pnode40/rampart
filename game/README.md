@@ -17,9 +17,9 @@ The first version of the real game: two players, or one against the computer, pl
 | `src/input.ts` | Controllers and keyboard |
 | `src/view.ts`, `src/models.ts` | Drawing (three.js), and the Castle Kit trees, rocks and flags |
 | `src/teams.ts` | Each side's castles, walls and cannons, built and painted in code |
-| `src/land.ts` | Painting the hilly grass and the river (looks only) |
+| `src/land.ts` | Painting the hilly grass, and the river that flows over it (looks only) |
 | `src/forest.ts` | Random small groups of trees (looks only) |
-| `src/arc.ts` | How high a cannonball is drawn |
+| `src/arc.ts` | How high a cannonball is drawn, and the shadow under it |
 | `src/effects.ts` | Rubble, smoke and flames |
 | `src/hud.ts`, `index.html` | The words on screen |
 | `src/sound.ts` | Sounds, made in code |

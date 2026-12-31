@@ -2,7 +2,7 @@
 import type { Ball } from './game/match';
 import type { Whistle } from './whistle';
 import { audioContext } from './hook';
-import { Voices, renderBank, type BankName } from './soundbank';
+import { Voices, hitPitch, renderBank, type BankName } from './soundbank';
 import { bigBus } from './soundbank';
 
 const WHISTLE = 0.13; // how loud one is, next to the cannon's 0.8
@@ -73,9 +73,10 @@ export class Sound {
     src.stop(t + seconds);
   }
 
-  private tone(from: number, to: number, seconds: number, type: OscillatorType, volume: number, delay = 0): void {
+  /** A note that slides from one pitch to another. The deep ones go to `big`, through the limiter. */
+  private tone(from: number, to: number, seconds: number, type: OscillatorType, volume: number, delay = 0, bus: 'out' | 'big' = 'out'): void {
     if (!this.audio) return;
-    const { ac, out } = this.audio, t = ac.currentTime + delay;
+    const { ac } = this.audio, out = this.audio[bus], t = ac.currentTime + delay;
     const osc = ac.createOscillator(), gain = ac.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(from, t);
@@ -139,9 +140,20 @@ export class Sound {
   battle(): void { this.big('drums', 0); }
   fired(): void { this.big('cannon'); }
   wallHit(): void { this.big('wall'); }
-  groundHit(): void { this.noise(500, 0.18, 0.5); }
+  /** A hit on open ground: a thud with a knock that is higher each time, up to the fire. `hit` is 0 on ground already on fire. */
+  groundHit(hit: number, hitsToFire: number): void {
+    const pitch = hitPitch(hit, hitsToFire);
+    this.tone(pitch, pitch * 0.72, 0.16, 'triangle', 0.24);
+    this.noise(500 * pitch / 220, 0.18, 0.45);
+  }
   bounce(): void { this.tone(620, 380, 0.09, 'triangle', 0.3); }
-  ignite(): void { this.noise(1600, 0.9, 0.6); this.tone(140, 420, 0.5, 'sawtooth', 0.12); }
+  /** The last hit: a deep thump, with a harder knock on top for small speakers, then the flames catch. */
+  ignite(): void {
+    this.tone(120, 36, 0.6, 'sine', 0.36, 0, 'big');
+    this.tone(210, 70, 0.22, 'triangle', 0.22, 0, 'big');
+    this.noise(1600, 0.9, 0.6);
+    this.tone(140, 420, 0.5, 'sawtooth', 0.12, 0.06);
+  }
   turned(): void { this.tone(520, 640, 0.05, 'triangle', 0.25); }
   built(): void { this.big('stone'); }
   safe(): void { [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.22, 'triangle', 0.45, i * 0.09)); }
