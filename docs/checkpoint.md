@@ -12,7 +12,7 @@ Read this first when resuming work on this repo.
 
 The owner plays from https://pnode40.github.io/rampart/ and tests both controllers there. GitHub Pages was turned on by the owner on 2026-12-31 (from main, root folder). Claude checked that day that the link serves the same file as main. It follows main by itself, up to about 10 minutes behind.
 
-The cannon, whistle and wall explosion are all chosen. To change one: `CANNON` and `WALL` in `game/src/soundbank.ts`, `WHISTLE` in `game/src/whistle-voice.ts`, one word each. On 2026-12-31 the owner said to merge these sounds into main.
+The cannon, whistle and wall explosion are all chosen. To change one: `CANNON` and `WALL` in `game/src/soundbank.ts`, `WHISTLE` in `game/src/whistle-voice.ts`, one word each. They are on main and on the web link (pull request 27, 2026-12-31). Asked how the three work together, the owner said "Sounds good", so leave them as they are. The owner has not said yet whether both controllers work on the link.
 
 **Why the owner kept getting an old game (2026-12-31, likely, not seen on their PC):** each session has its own branch, work was announced before it was on main, and attached copies pile up in Downloads. Fix: one web link that follows main, and a version date on the start and pause screens.
 
