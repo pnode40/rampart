@@ -10,7 +10,11 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-The owner listens to `play/cannon-sounds.html` and picks A, B or C. The four hit and river changes below are on main once their pull request is merged (the owner asked for the merge on 2026-12-31).
+The owner turns on GitHub Pages (repository Settings, Pages, Deploy from a branch, main, / (root), Save). Claude cannot: that setting is blocked in the cloud session. Then Claude checks that https://pnode40.github.io/rampart/ opens the game, and the owner tests their controllers on it.
+
+Also waiting: the owner listens to `play/cannon-sounds.html` and picks A, B or C. The hit and river changes were merged into main as pull request 25 on 2026-12-31.
+
+**Why the owner kept getting an old game (2026-12-31, likely, not seen on their PC):** each session has its own branch, work was announced before it was on main, and attached copies pile up in Downloads. Fix: one web link that follows main, and a version date on the start and pause screens.
 
 After that, still open: the owner plays one match with another person on the 72 x 48 board and answers the pull request 18 questions below: do the four starting shapes feel equally good, and are the trees the right size?
 
