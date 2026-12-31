@@ -15,6 +15,9 @@ import { Whistles } from './whistle';
 import type { Top } from './teams';
 import { View } from './view';
 
+declare const __CHANGED__: string; // filled in by the build
+/** So a player can tell an old copy from a new one. Shown in the PC's own time. */
+const VERSION = `Version from ${new Date(__CHANGED__).toLocaleString('en-US', { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
 const TOP_BAR = 76; // the same height as #bar in index.html
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const input = new Input(config);
@@ -194,7 +197,7 @@ function message(): Message | null {
     return {
       title: 'Rampart Versus', sides: [seat(0), seat(1)],
       lines: ['Playing alone? Press the top button, or C, to play against the computer.', 'The first controller to press plays Blue, on the left.', 'Bottom button: A on Xbox, X on PlayStation. Top button: Y or triangle. Start or Esc pauses. M turns sound off.'],
-      pads: input.seen().map(padLine),
+      pads: input.seen().map(padLine), version: VERSION,
       note: padsBlocked ? 'This page is not allowed to use controllers. Open the file from your PC instead.'
         : oddNote || (sound.waiting && input.slots.some(Boolean) ? 'Click the page once to turn the sound on.' : '')
         || (input.seen().length ? slowNote() : 'No controller found yet. Press any button on it to wake it. In a preview, controllers may not work: open the saved file instead.'),
@@ -214,7 +217,7 @@ function message(): Message | null {
       note: `Every shape has the same amount of wall and land. Towers are only for looks.${computer ? ' For two players, press F5 to start over.' : ''}`,
     };
   }
-  if (scene === 'pause') return { title: 'Paused', lines: ['Press Start or Esc to carry on.'],
+  if (scene === 'pause') return { title: 'Paused', version: VERSION, lines: ['Press Start or Esc to carry on.'],
     note: 'Keyboard, Blue: W A S D to move, Space to fire or place, Q and E to turn. Red: arrow keys, Enter, comma and period.' };
   if (match.phase === 'over') {
     const { winner, by, safe, land } = match.result!;

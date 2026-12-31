@@ -5,6 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Working with the owner
 
 - The owner is non-technical and works on a Windows PC in PowerShell (Windows PowerShell 5.1). The local clone is at `$env:USERPROFILE\GitHub\rampart` (cloned 2026-12-23) and is managed with GitHub Desktop. The `git` command did not work in PowerShell on 2026-12-23, so give GitHub Desktop steps instead of `git` commands. Keep the clone out of OneDrive.
+- The owner kept ending up with an old copy of the game (2026-12-31). The game on a branch is not the latest one for them until it is on main. When you hand over a build, say whether it is on main or only on a branch, and give the version date its start screen shows. Do not send the game file as an attachment as well: old downloads pile up.
+- Once the owner has turned on GitHub Pages, the latest game on main is at https://pnode40.github.io/rampart/. Point them there first. Check that it opens before you say it works.
 - Explain things in plain language and say what each command does before asking them to run it.
 - Give commands in PowerShell syntax, not bash. Example: `$env:USERPROFILE`, not `~`.
 - End each session by updating `docs/checkpoint.md`, then committing and pushing, so the next session starts from the latest state on any machine.
@@ -26,7 +28,7 @@ PAGE_SHOT_BROWSER=/opt/pw-browsers/chromium npm run test:e2e -- --trace off
 
 Check every change with the `verify` skill (`.claude/skills/verify`): it plays whole matches unattended, jumps to any round and compares with the saved "before" numbers in `docs/verify/`.
 
-After a change the owner should play, run `npm run release` in `game/` and commit `play/rampart.html`.
+After a change the owner should play, commit the game's source first, then run `npm run release` in `game/` and commit `play/rampart.html`. The start screen's version date is the time of the last commit to the game's files.
 
 `docs/reference/` has three.js and browser notes and a blank game brief template.
 
