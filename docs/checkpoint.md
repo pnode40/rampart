@@ -10,9 +10,7 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-The owner says whether to open a pull request and merge branch `claude/ecstatic-sagan-um0sli` into main. It holds the four hit and river changes below, which the owner is keeping.
-
-Also waiting: the owner listens to `play/cannon-sounds.html` and picks A, B or C.
+The owner listens to `play/cannon-sounds.html` and picks A, B or C. The four hit and river changes below are on main once their pull request is merged (the owner asked for the merge on 2026-12-31).
 
 After that, still open: the owner plays one match with another person on the 72 x 48 board and answers the pull request 18 questions below: do the four starting shapes feel equally good, and are the trees the right size?
 
