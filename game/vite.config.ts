@@ -14,7 +14,7 @@ function changed(): string {
 }
 
 /** Pages for choosing a sound, each built on its own into one file. */
-const PAGES: Record<string, string> = { sounds: 'cannon-sounds.html', whistles: 'whistle-sounds.html' };
+const PAGES: Record<string, string> = { sounds: 'cannon-sounds.html', whistles: 'whistle-sounds.html', walls: 'wall-sounds.html' };
 
 export default defineConfig(({ mode }) => ({
   // Relative paths, so the build works from any folder, itch.io included.

@@ -64,7 +64,13 @@ Choices made without asking, on branch `claude/ecstatic-sagan-um0sli`. Each poin
 
 # Implementation notes: whistles to choose from, 2026-12-31
 
-- `play/whistle-sounds.html` has three new whistles and the one in the game. The game keeps its own until you pick.
+- `play/whistle-sounds.html` has three new whistles and the one in the game. You chose A (2026-12-31), and it is in the game. To change it, `WHISTLE` in `game/src/whistle-voice.ts` is one word.
 - A, falling shell: one long falling note, almost silent on the way up. B, rushing air: wind with no note. C, tumbling iron: a low hum that flutters faster as it falls.
 - The page plays through the game's own sound code, with the same flight times and the same limit of four whistles at once. Red's is lower in all of them.
 - Measured to be about equally loud to the ear, and far from crackling, with cannons and walls on top.
+
+# Implementation notes: explosions to choose from, 2026-12-31
+
+- `play/wall-sounds.html` has three new explosions for a ball breaking a wall, and the one in the game. The game keeps its own until you pick.
+- A, powder blast: a sharp crack and a round explosion, then a light patter. B, stone burst: short and hard, with a longer trickle. C, deep boom: heavy and slow, then big pieces sliding.
+- Only wall hits change. A hit on open ground keeps its thud that climbs towards the fire, because players use it to hear how close a fire is.

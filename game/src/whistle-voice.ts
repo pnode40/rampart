@@ -4,9 +4,9 @@ import type { Side } from './game/board';
 import { TEAM_PITCH, whistleLoudness, whistlePitch } from './whistle';
 import { noiseBuffer } from './soundbank';
 
-export type WhistleName = 'A' | 'B' | 'C' | 'now';
-/** The whistle in the game: one of the sounds below. */
-export const WHISTLE: WhistleName = 'now';
+export type WhistleName = 'A' | 'B' | 'C' | 'before';
+/** The whistle in the game: one of the sounds below. play/whistle-sounds.html plays them all. */
+export const WHISTLE: WhistleName = 'A';
 
 /** One ball's place in the air: `part` goes from 0, leaving the cannon, to 1, landing. Distance is in squares. */
 export interface Flight { side: Side; part: number; distance: number }
@@ -25,7 +25,7 @@ export const TUNES: Record<WhistleName, (f: Flight) => Tune> = {
   B: f => ({ pitch: TEAM_PITCH[f.side] * (500 + 900 * high(f) + 700 * smooth(0.7, 1, f.part)), loud: whistleLoudness(f.part) * (0.55 + 0.45 * smooth(0.6, 0.95, f.part)), flutter: 0 }),
   // Tumbling iron: a low hollow hum that flutters, faster and faster on the way down.
   C: f => ({ pitch: TEAM_PITCH[f.side] * (300 + 260 * high(f)), loud: whistleLoudness(f.part) * (0.7 + 0.3 * smooth(0.5, 0.9, f.part)), flutter: 7 + 13 * smooth(0.4, 1, f.part) }),
-  now: f => ({ pitch: whistlePitch(f.side, f.part, f.distance), loud: whistleLoudness(f.part), flutter: 0 }),
+  before: f => ({ pitch: whistlePitch(f.side, f.part, f.distance), loud: whistleLoudness(f.part), flutter: 0 }),
 };
 
 /**
@@ -38,7 +38,7 @@ const PARTS: Record<WhistleName, Parts> = {
   B: { level: 0.27, tones: [], air: [[1, 1.4, 2.6], [2.3, 2.5, 1.1]] },
   C: { level: 0.25, tones: [['triangle', 1, 1], ['triangle', 1.49, 0.35], ['sine', 3.02, 0.2]], air: [[2, 2, 1]] },
   // Two voices a hair apart make it shimmer. The second is an octave up and faint.
-  now: { level: 0.13, tones: [['triangle', 1, 1], ['sine', 2.01, 0.2]], air: [] },
+  before: { level: 0.13, tones: [['triangle', 1, 1], ['sine', 2.01, 0.2]], air: [] },
 };
 
 export interface Voice { follow(flight: Flight): void; stop(): void }

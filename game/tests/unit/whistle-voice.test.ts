@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TUNES, type WhistleName } from '../../src/whistle-voice';
 
-const NAMES: WhistleName[] = ['A', 'B', 'C', 'now'];
+const NAMES: WhistleName[] = ['A', 'B', 'C', 'before'];
 const flight = (name: WhistleName, side: 0 | 1 = 0, distance = 40) => Array.from({ length: 101 }, (_, i) => TUNES[name]({ side, part: i / 100, distance }));
 
 describe.each(NAMES)('whistle %s', name => {

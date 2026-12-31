@@ -3,7 +3,7 @@ import type { Ball } from './game/match';
 import type { Whistle } from './whistle';
 import { WHISTLE, startVoice, type Voice, type WhistleName } from './whistle-voice';
 import { audioContext } from './hook';
-import { Voices, hitPitch, renderBank, type BankName } from './soundbank';
+import { RECIPES, Voices, hitPitch, renderBank, type BankName, type Recipe } from './soundbank';
 import { bigBus } from './soundbank';
 
 export class Sound {
@@ -12,6 +12,7 @@ export class Sound {
   /** The big sounds, once they are made. Until then they are left out. */
   private bank = new Map<BankName, AudioBuffer[]>();
   private voices = new Voices();
+  private ringing = new Set<AudioBufferSourceNode>();
   private hiss: AudioBuffer | null = null;
   private whistling = new Map<Ball, Voice>();
   /** Which whistle new balls get. The page for choosing one changes it. */
@@ -19,6 +20,14 @@ export class Sound {
   /** Done when the big sounds are made. */
   readonly made: Promise<void>;
   constructor(private volume: number) { this.made = renderBank().then(bank => { this.bank = bank; }); }
+
+  /** For the pages for choosing a sound: plays another one in this one's place, and ends what still rings. */
+  swap(name: BankName, recipe: Recipe, takes: AudioBuffer[]): void {
+    for (const src of this.ringing) src.stop();
+    RECIPES[name] = recipe;
+    this.bank.set(name, takes);
+    this.voices = new Voices();
+  }
 
   /** Browsers allow sound only after a key, click or button press. */
   wake(): void {
@@ -52,6 +61,8 @@ export class Sound {
     src.playbackRate.value = 1 + (Math.random() * 2 - 1) * vary;
     gain.gain.value = loud;
     src.connect(gain).connect(big);
+    this.ringing.add(src);
+    src.onended = () => this.ringing.delete(src);
     src.start();
   }
 

@@ -21,7 +21,7 @@ test('every button plays its own whistle, which stops when the ball lands or ano
   type Heard = { live: Set<AudioScheduledSourceNode>; bangs: number[] };
   /** Tones and air sounding now. */
   const parts = () => page.evaluate(() => { const all = [...(window as unknown as Heard).live]; return `${all.filter(n => n instanceof OscillatorNode).length} tones, ${all.filter(n => n instanceof AudioBufferSourceNode).length} air`; });
-  for (const [name, want] of [['Play A', '2 tones, 1 air'], ['Play B', '0 tones, 2 air'], ['Play C', '4 tones, 1 air'], ['Play current', '2 tones, 0 air']]) {
+  for (const [name, want] of [['Play A', '2 tones, 1 air'], ['Play B', '0 tones, 2 air'], ['Play C', '4 tones, 1 air'], ['Play old', '2 tones, 0 air']]) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect.poll(parts, name).toBe(want); // only this one: the one before has stopped
   }

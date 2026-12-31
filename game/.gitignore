@@ -3,6 +3,7 @@ dist/
 dist-single/
 dist-sounds/
 dist-whistles/
+dist-walls/
 *.zip
 .vitest/
 /test-results/

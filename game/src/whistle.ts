@@ -1,4 +1,4 @@
-// Which cannonballs whistle, and the pitch of the first whistle. whistle-voice.ts makes the sound. No browser code, so it can be tested.
+// Which cannonballs whistle, and the pitch of the old whistle. whistle-voice.ts makes the sound. No browser code, so it can be tested.
 import { ballHeight, HIGHEST } from './arc';
 import type { Side } from './game/board';
 import type { Ball } from './game/match';

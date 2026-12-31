@@ -445,7 +445,7 @@ test('the new sounds are made, play in a match and carry their notice', async ({
   expect(drums?.peak).toBeCloseTo(0.65, 1);
 });
 
-test('a whistle follows its ball up and down, then stops, and a pause silences it', async ({ page }) => {
+test('a whistle falls with its ball, then stops, and a pause silences it', async ({ page }) => {
   await page.addInitScript(() => {
     const made: OscillatorNode[] = [], ended: OscillatorNode[] = [], create = AudioContext.prototype.createOscillator;
     AudioContext.prototype.createOscillator = function () { const o = create.call(this); made.push(o); o.addEventListener('ended', () => ended.push(o)); return o; };
@@ -473,10 +473,9 @@ test('a whistle follows its ball up and down, then stops, and a pause silences i
     return { fired, pitches, over, silenced: paused.length > 0 && paused.every(o => ended.includes(o)) };
   });
   expect(heard.fired).toBe(1);
-  const top = heard.pitches.indexOf(Math.max(...heard.pitches));
-  expect(Math.abs(top - (heard.pitches.length - 1) / 2)).toBeLessThanOrEqual(2);
-  expect(heard.pitches[top]).toBeGreaterThan(heard.pitches[0] * 1.3);
-  expect(heard.pitches[top]).toBeGreaterThan(heard.pitches.at(-1)! * 1.3);
+  const half = heard.pitches.slice(Math.ceil(heard.pitches.length / 2)); // on the way down
+  half.slice(1).forEach((p, i) => expect(p).toBeLessThan(half[i]));
+  expect(heard.pitches[0]).toBeGreaterThan(heard.pitches.at(-1)! * 2);
   expect(heard).toMatchObject({ over: true, silenced: true });
 });
 
