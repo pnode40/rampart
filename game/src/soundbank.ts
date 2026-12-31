@@ -214,7 +214,7 @@ function crumble(c: Ctx, o: AudioNode, start: number, seconds: number, stones: n
 
 export type WallName = 'A' | 'B' | 'C' | 'before';
 /** A ball breaking a wall, in the game: one of the sounds below. */
-export const WALL: WallName = 'before';
+export const WALL: WallName = 'A';
 /** Three explosions to choose from, and the one from before. play/wall-sounds.html plays them all. */
 export const WALLS: Record<WallName, Recipe> = {
   // Powder blast: a sharp crack and a full, round explosion, then a light patter of stones.

@@ -12,7 +12,7 @@ Read this first when resuming work on this repo.
 
 The owner plays from https://pnode40.github.io/rampart/ and tests both controllers there. GitHub Pages was turned on by the owner on 2026-12-31 (from main, root folder). Claude checked that day that the link serves the same file as main. It follows main by itself, up to about 10 minutes behind.
 
-Also waiting: the owner listens to `play/wall-sounds.html` and picks the explosion for a ball breaking a wall: A, B, C, or keep the one in the game. To change it, `WALL` in `game/src/soundbank.ts` is one word. The hit and river changes were merged into main as pull request 25 on 2026-12-31. The whistle, its page and the explosion page are on the branch only until the owner says to merge.
+The cannon, whistle and wall explosion are all chosen. To change one: `CANNON` and `WALL` in `game/src/soundbank.ts`, `WHISTLE` in `game/src/whistle-voice.ts`, one word each. On 2026-12-31 the owner said to merge these sounds into main.
 
 **Why the owner kept getting an old game (2026-12-31, likely, not seen on their PC):** each session has its own branch, work was announced before it was on main, and attached copies pile up in Downloads. Fix: one web link that follows main, and a version date on the start and pause screens.
 
@@ -109,6 +109,7 @@ Built on branch `claude/compassionate-feynman-5hatu5`. **Owner's rule: do not me
 - Three cannons to choose from: `play/cannon-sounds.html`. The owner picked A.
 - **Owner's decision (2026-12-31):** cannon A, rolling thunder. It was already the one in the game.
 - **Owner's decision (2026-12-31):** whistle A, falling shell. It replaces the thin whistle in the game.
+- **Owner's decision (2026-12-31):** wall explosion A, powder blast. It replaces the old wall hit.
 - **Open question:** is the computer more fun now that it fires back but falls sooner?
 
 **Later, agreed as ideas and not started:**

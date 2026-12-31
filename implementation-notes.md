@@ -71,6 +71,6 @@ Choices made without asking, on branch `claude/ecstatic-sagan-um0sli`. Each poin
 
 # Implementation notes: explosions to choose from, 2026-12-31
 
-- `play/wall-sounds.html` has three new explosions for a ball breaking a wall, and the one in the game. The game keeps its own until you pick.
+- `play/wall-sounds.html` has three new explosions for a ball breaking a wall, and the one from before. You chose A (2026-12-31), and it is in the game. To change it, `WALL` in `game/src/soundbank.ts` is one word.
 - A, powder blast: a sharp crack and a round explosion, then a light patter. B, stone burst: short and hard, with a longer trickle. C, deep boom: heavy and slow, then big pieces sliding.
 - Only wall hits change. A hit on open ground keeps its thud that climbs towards the fire, because players use it to hear how close a fire is.
