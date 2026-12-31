@@ -11,7 +11,7 @@ type Kind = 'white' | 'pink' | 'brown';
 const rand = (a: number, b: number): number => a + Math.random() * (b - a); // sound only, never the rules
 
 const noises = new Map<Kind, AudioBuffer>();
-function noiseBuffer(kind: Kind): AudioBuffer {
+export function noiseBuffer(kind: Kind): AudioBuffer {
   const made = noises.get(kind);
   if (made) return made;
   const length = RATE * 3, buffer = new AudioBuffer({ length, sampleRate: RATE, numberOfChannels: 1 }), d = buffer.getChannelData(0);

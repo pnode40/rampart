@@ -1,11 +1,10 @@
 // Short sounds made in code, so there are no sound files.
 import type { Ball } from './game/match';
 import type { Whistle } from './whistle';
+import { WHISTLE, startVoice, type Voice, type WhistleName } from './whistle-voice';
 import { audioContext } from './hook';
 import { Voices, hitPitch, renderBank, type BankName } from './soundbank';
 import { bigBus } from './soundbank';
-
-const WHISTLE = 0.13; // how loud one is, next to the cannon's 0.8
 
 export class Sound {
   muted = false;
@@ -14,8 +13,12 @@ export class Sound {
   private bank = new Map<BankName, AudioBuffer[]>();
   private voices = new Voices();
   private hiss: AudioBuffer | null = null;
-  private whistling = new Map<Ball, { pitch: AudioParam[]; loud: GainNode; stop(): void }>();
-  constructor(private volume: number) { void renderBank().then(bank => { this.bank = bank; }); }
+  private whistling = new Map<Ball, Voice>();
+  /** Which whistle new balls get. The page for choosing one changes it. */
+  whistleName: WhistleName = WHISTLE;
+  /** Done when the big sounds are made. */
+  readonly made: Promise<void>;
+  constructor(private volume: number) { this.made = renderBank().then(bank => { this.bank = bank; }); }
 
   /** Browsers allow sound only after a key, click or button press. */
   wake(): void {
@@ -91,35 +94,15 @@ export class Sound {
   /** Keeps one whistle going for each ball in the list and ends the others. Called for every picture, so it follows the balls. */
   whistle(list: readonly Whistle[]): void {
     if (!this.audio) return;
-    const { ac, out } = this.audio, t = ac.currentTime;
-    for (const [ball, w] of this.whistling) {
+    for (const [ball, voice] of this.whistling) {
       if (list.some(l => l.ball === ball)) continue;
-      w.stop();
+      voice.stop();
       this.whistling.delete(ball);
     }
-    for (const { ball, pitch, loud } of list) {
-      let w = this.whistling.get(ball);
-      if (!w) {
-        // Two voices a hair apart make it shimmer. The second is an octave up and faint.
-        const sum = ac.createGain(), voices = [1, 2.01].map((ratio, i) => {
-          const osc = ac.createOscillator(), part = ac.createGain();
-          osc.type = i ? 'sine' : 'triangle';
-          osc.frequency.value = pitch * ratio;
-          part.gain.value = i ? 0.2 : 1;
-          osc.connect(part).connect(sum);
-          osc.start();
-          return osc;
-        });
-        sum.gain.value = 0;
-        sum.connect(out);
-        w = { pitch: voices.map(v => v.frequency), loud: sum, stop: () => {
-          sum.gain.setTargetAtTime(0, ac.currentTime, 0.02);
-          for (const v of voices) v.stop(ac.currentTime + 0.15);
-        } };
-        this.whistling.set(ball, w);
-      }
-      w.pitch.forEach((p, i) => p.setTargetAtTime(pitch * (i ? 2.01 : 1), t, 0.02));
-      w.loud.gain.setTargetAtTime(loud * WHISTLE, t, 0.02);
+    for (const w of list) {
+      let voice = this.whistling.get(w.ball);
+      if (!voice) this.whistling.set(w.ball, (voice = startVoice(this.audio.ac, this.audio.out, this.whistleName, w)));
+      voice.follow(w);
     }
   }
 

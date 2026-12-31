@@ -42,7 +42,7 @@ Each point is its own commit on `claude/compassionate-feynman-5hatu5`. Ask Claud
 
 ## 5. Cannon
 
-- A is in the game until you choose. To change it, `CANNON` in `game/src/soundbank.ts` is one letter.
+- You chose A (2026-12-31). To change it, `CANNON` in `game/src/soundbank.ts` is one letter.
 - Up to six cannon sounds can overlap (four before), because the tails are longer.
 
 # Implementation notes: hits and river, 2026-12-29
@@ -61,3 +61,10 @@ Choices made without asking, on branch `claude/ecstatic-sagan-um0sli`. Each poin
 - **Pitch:** the hits climb one octave from the first to the fire. A hit on ground already burning gains nothing and sounds lowest.
 - **Loudness:** the first version of the thump peaked at 1.29 at the speakers, which would crackle (over 1). Now a fire alone peaks at about 0.5, and walls, fires and cannons together at about 0.87 (0.88 before this work).
 - **River:** the first version was too bright and drew the eye from the balls, so its ripples were toned down. It is drawn by the graphics card, with no added library. Speed on the owner's PC is not checked.
+
+# Implementation notes: whistles to choose from, 2026-12-31
+
+- `play/whistle-sounds.html` has three new whistles and the one in the game. The game keeps its own until you pick.
+- A, falling shell: one long falling note, almost silent on the way up. B, rushing air: wind with no note. C, tumbling iron: a low hum that flutters faster as it falls.
+- The page plays through the game's own sound code, with the same flight times and the same limit of four whistles at once. Red's is lower in all of them.
+- Measured to be about equally loud to the ear, and far from crackling, with cannons and walls on top.

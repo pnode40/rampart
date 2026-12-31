@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-single/
 dist-sounds/
+dist-whistles/
 *.zip
 .vitest/
 /test-results/
