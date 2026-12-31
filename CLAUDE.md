@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - The owner is non-technical and works on a Windows PC in PowerShell (Windows PowerShell 5.1). The local clone is at `$env:USERPROFILE\GitHub\rampart` (cloned 2026-12-23) and is managed with GitHub Desktop. The `git` command did not work in PowerShell on 2026-12-23, so give GitHub Desktop steps instead of `git` commands. Keep the clone out of OneDrive.
 - The owner kept ending up with an old copy of the game (2026-12-31). The game on a branch is not the latest one for them until it is on main. When you hand over a build, say whether it is on main or only on a branch, and give the version date its start screen shows. Do not send the game file as an attachment as well: old downloads pile up.
-- Once the owner has turned on GitHub Pages, the latest game on main is at https://pnode40.github.io/rampart/. Point them there first. Check that it opens before you say it works.
+- The latest game on main is at https://pnode40.github.io/rampart/ (GitHub Pages, on since 2026-12-31). Point the owner there first. After a merge it can take about 10 minutes; check that it serves the new file before you say it is up.
 - Explain things in plain language and say what each command does before asking them to run it.
 - Give commands in PowerShell syntax, not bash. Example: `$env:USERPROFILE`, not `~`.
 - End each session by updating `docs/checkpoint.md`, then committing and pushing, so the next session starts from the latest state on any machine.

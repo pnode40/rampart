@@ -10,7 +10,7 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-The owner turns on GitHub Pages (repository Settings, Pages, Deploy from a branch, main, / (root), Save). Claude cannot: that setting is blocked in the cloud session. Then Claude checks that https://pnode40.github.io/rampart/ opens the game, and the owner tests their controllers on it.
+The owner plays from https://pnode40.github.io/rampart/ and tests both controllers there. GitHub Pages was turned on by the owner on 2026-12-31 (from main, root folder). Claude checked that day that the link serves the same file as main. It follows main by itself, up to about 10 minutes behind.
 
 Also waiting: the owner listens to `play/cannon-sounds.html` and picks A, B or C. The hit and river changes were merged into main as pull request 25 on 2026-12-31.
 
