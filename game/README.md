@@ -24,6 +24,10 @@ The first version of the real game: two players, or one against the computer, pl
 | `src/hud.ts`, `index.html` | The words on screen |
 | `src/sound.ts` | Sounds, made in code |
 | `src/whistle.ts` | Which cannonballs whistle, and how high |
+| `src/whistle-voice.ts` | What a whistle sounds like. `WHISTLE` picks which one the game uses |
+| `whistle-sounds.html`, `src/whistle-sounds.ts` | The page for choosing a whistle. `npm run release:whistles` builds `play/whistle-sounds.html` |
+| `wall-sounds.html`, `src/wall-sounds.ts` | The page for choosing a wall explosion. `npm run release:walls` builds `play/wall-sounds.html`. `WALL` in `src/soundbank.ts` picks the one in the game |
+| `src/volley.ts` | Six shots for those two pages, timed as in a match |
 | `src/soundbank.ts` | The big sounds (cannon, walls, horn, drums, victory), adapted from castle-defense. `CANNON` picks which cannon the game uses |
 | `cannon-sounds.html`, `src/cannon-sounds.ts` | The page for choosing a cannon. `npm run release:sounds` builds `play/cannon-sounds.html` |
 | `src/main.ts` | Joining, pausing and the game loop |

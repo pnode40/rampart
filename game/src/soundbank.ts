@@ -11,7 +11,7 @@ type Kind = 'white' | 'pink' | 'brown';
 const rand = (a: number, b: number): number => a + Math.random() * (b - a); // sound only, never the rules
 
 const noises = new Map<Kind, AudioBuffer>();
-function noiseBuffer(kind: Kind): AudioBuffer {
+export function noiseBuffer(kind: Kind): AudioBuffer {
   const made = noises.get(kind);
   if (made) return made;
   const length = RATE * 3, buffer = new AudioBuffer({ length, sampleRate: RATE, numberOfChannels: 1 }), d = buffer.getChannelData(0);
@@ -195,9 +195,54 @@ export const CANNONS: Record<CannonName, Recipe> = {
   } },
 };
 
-export const RECIPES: Record<BankName, Recipe> = {
-  cannon: CANNONS[CANNON],
-  wall: { seconds: 1.6, loud: 0.85, variants: 3, most: 4, gap: 0.05, make(c, o) {
+/**
+ * Broken stone coming down: single stones that knock and tick, thinning out, over a faint slide of grit.
+ * `low` and `high` are the pitches of the stones in Hz: lower ones sound bigger.
+ */
+function crumble(c: Ctx, o: AudioNode, start: number, seconds: number, stones: number, low: number, high: number, g: number): void {
+  for (let i = 0; i < stones; i++) {
+    const late = Math.random() ** 1.7, t = start + late * seconds, f = low * (high / low) ** Math.random(), loud = g * rand(0.35, 1) * (1 - 0.8 * late);
+    burst(c, o, t, 'bandpass', f, rand(2, 5), loud * 1.6, rand(0.03, 0.08));
+    if (i % 3 === 0) thump(c, o, t, f * 0.3, f * 0.2, loud * 0.5, 0.07, 0.03);
+  }
+  const grit = gain(c), end = start + seconds;
+  grit.gain.setValueAtTime(0, start);
+  for (let t = start + 0.04; t < end; t += rand(0.03, 0.09)) grit.gain.linearRampToValueAtTime(g * rand(0.1, 0.5) * (1 - (t - start) / seconds), t);
+  grit.gain.linearRampToValueAtTime(0, end);
+  chain(noise(c, start, seconds + 0.02, 'pink'), filter(c, 'bandpass', Math.sqrt(low * high), 0.6), grit, o);
+}
+
+export type WallName = 'A' | 'B' | 'C' | 'before';
+/** A ball breaking a wall, in the game: one of the sounds below. */
+export const WALL: WallName = 'A';
+/** Three explosions to choose from, and the one from before. play/wall-sounds.html plays them all. */
+export const WALLS: Record<WallName, Recipe> = {
+  // Powder blast: a sharp crack and a full, round explosion, then a light patter of stones.
+  A: { seconds: 1.6, loud: 0.85, variants: 3, most: 6, gap: 0.05, make(c, o) {
+    burst(c, o, 0, 'highpass', 1500, 0.7, 0.8, 0.05);
+    blast(c, o, 5200, 220, 0.3, 1, 0.55);
+    thump(c, o, 0, rand(92, 104), 36, 0.9, 0.5, 0.2);
+    growl(c, o, rand(108, 122), 44, 0.3, 6, 850, 0.55, 0.6);
+    crumble(c, o, 0.24, 1.1, 26, 800, 3200, 0.34);
+  } },
+  // Stone burst: short, dry and hard, more rock than powder, then a longer trickle.
+  B: { seconds: 1.6, loud: 1, variants: 3, most: 6, gap: 0.05, make(c, o) {
+    burst(c, o, 0, 'highpass', 2400, 0.7, 0.6, 0.04);
+    burst(c, o, 0, 'bandpass', 1100, 0.8, 1, 0.13);
+    burst(c, o, rand(0.05, 0.08), 'bandpass', rand(600, 800), 1, 0.9, 0.12);
+    blast(c, o, 3000, 340, 0.15, 0.8, 0.28);
+    thump(c, o, 0, 165, 66, 0.9, 0.22, 0.05);
+    crumble(c, o, 0.14, 1.3, 42, 900, 4200, 0.24);
+  } },
+  // Deep boom: a heavy, slow explosion you feel first, then big pieces sliding down.
+  C: { seconds: 1.6, loud: 0.85, variants: 3, most: 6, gap: 0.05, make(c, o) {
+    burst(c, o, 0, 'highpass', 900, 0.7, 0.35, 0.05);
+    blast(c, o, 1700, 150, 0.5, 0.9, 0.85);
+    thump(c, o, 0, rand(62, 70), 27, 1, 0.9, 0.3);
+    growl(c, o, rand(84, 94), 34, 0.5, 8, 520, 0.75, 0.95);
+    crumble(c, o, 0.42, 1.1, 18, 420, 1700, 0.24);
+  } },
+  before: { seconds: 1.6, loud: 0.85, variants: 3, most: 4, gap: 0.05, make(c, o) {
     burst(c, o, 0, 'highpass', 900, 0.7, 1, 0.12);
     blast(c, o, 3600, 130, 0.6, 1, 0.8);
     thump(c, o, 0, rand(55, 62), 26, 1.2, 0.8, 0.4);
@@ -208,6 +253,11 @@ export const RECIPES: Record<BankName, Recipe> = {
     const times = Array.from({ length: 22 }, () => 0.08 + Math.random() ** 1.6 * 1.1).sort((a, b) => a - b);
     for (const t of times) { bits.gain.setValueAtTime(rand(0.1, 0.45) * (1.3 - t), t); bits.gain.setTargetAtTime(0, t, 0.007); }
   } },
+};
+
+export const RECIPES: Record<BankName, Recipe> = {
+  cannon: CANNONS[CANNON],
+  wall: WALLS[WALL],
   stone: { seconds: 0.45, loud: 0.6, variants: 3, most: 3, gap: 0.04, make: stone },
   mount: { seconds: 1.2, loud: 0.6, variants: 2, most: 3, gap: 0.04, make(c, o) { // stone, then three hammer taps
     stone(c, o);

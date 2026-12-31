@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!--
+Some sounds are adapted from castle-defense, https://github.com/rupertgermann/castle-defense
+
+MIT License
+
+Copyright (c) 2026 Rupert Germann
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rampart whistle sounds</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; padding: clamp(20px, 5vw, 56px); background: #171c2d; color: #eef1fb; font: 18px/1.45 Bahnschrift, 'DIN Alternate', 'Trebuchet MS', sans-serif; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; font-size: 34px; line-height: 1.15; }
+  p { margin: 0 0 24px; color: #aeb7d4; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { display: grid; grid-template-columns: 1fr auto auto; gap: 8px 12px; align-items: center; padding: 18px 0; border-top: 1px solid #343d5c; }
+  h2 { margin: 0; font-size: 24px; }
+  li p { margin: 0; font-size: 16px; }
+  button { min-height: 48px; padding: 0 20px; border: 0; border-radius: 6px; background: #19f3ff; color: #0b0d16; font: inherit; font-weight: 700; cursor: pointer; }
+  button.many { background: #343d5c; color: #eef1fb; }
+  button:hover { filter: brightness(1.12); }
+  button:active { transform: translateY(1px); }
+  button:focus-visible { outline: 3px solid #fff27a; outline-offset: 2px; }
+  button:disabled { opacity: 0.5; cursor: wait; }
+  @media (max-width: 560px) { li { grid-template-columns: 1fr 1fr; } li div { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pick the whistle</h1>
+  <p id="status" role="status">Making the sounds…</p>
+  <ul>
+    <li><div><h2>A. Falling shell</h2><p>Almost silent on the way up, then one long falling note that grows until it lands. In the game now.</p></div><button data-play="A">Play A</button><button class="many" data-volley="A">Six shots</button></li>
+    <li><div><h2>B. Rushing air</h2><p>Wind with no note in it. It opens up as the ball climbs and rushes in at the end.</p></div><button data-play="B">Play B</button><button class="many" data-volley="B">Six shots</button></li>
+    <li><div><h2>C. Tumbling iron</h2><p>A low, hollow hum that flutters, faster and faster on the way down.</p></div><button data-play="C">Play C</button><button class="many" data-volley="C">Six shots</button></li>
+    <li><div><h2>The old one</h2><p>The thin, clean whistle you had before, to compare.</p></div><button data-play="before">Play old</button><button class="many" data-volley="before">Six shots</button></li>
+  </ul>
+</main>
+<script type="module" src="./src/whistle-sounds.ts"></script>
+</body>
+</html>

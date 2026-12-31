@@ -10,9 +10,9 @@ Read this first when resuming work on this repo.
 
 ## Next action
 
-The owner turns on GitHub Pages (repository Settings, Pages, Deploy from a branch, main, / (root), Save). Claude cannot: that setting is blocked in the cloud session. Then Claude checks that https://pnode40.github.io/rampart/ opens the game, and the owner tests their controllers on it.
+The owner plays from https://pnode40.github.io/rampart/ and tests both controllers there. GitHub Pages was turned on by the owner on 2026-12-31 (from main, root folder). Claude checked that day that the link serves the same file as main. It follows main by itself, up to about 10 minutes behind.
 
-Also waiting: the owner listens to `play/cannon-sounds.html` and picks A, B or C. The hit and river changes were merged into main as pull request 25 on 2026-12-31.
+The cannon, whistle and wall explosion are all chosen. To change one: `CANNON` and `WALL` in `game/src/soundbank.ts`, `WHISTLE` in `game/src/whistle-voice.ts`, one word each. On 2026-12-31 the owner said to merge these sounds into main.
 
 **Why the owner kept getting an old game (2026-12-31, likely, not seen on their PC):** each session has its own branch, work was announced before it was on main, and attached copies pile up in Downloads. Fix: one web link that follows main, and a version date on the start and pause screens.
 
@@ -106,8 +106,10 @@ Built on branch `claude/compassionate-feynman-5hatu5`. **Owner's rule: do not me
 - Cost: on 160 other matches the computer lost its last castle early in 59% (15% before).
 - Crosshair: the wall you will hit lights up, grass gets a cross, one square per tap, landing marks.
 - Dirt paths gone, hills kept. Cannonballs whistle.
-- Three cannons to choose from: `play/cannon-sounds.html`. A is in the game until the owner picks.
-- **Open question:** which cannon, A, B or C?
+- Three cannons to choose from: `play/cannon-sounds.html`. The owner picked A.
+- **Owner's decision (2026-12-31):** cannon A, rolling thunder. It was already the one in the game.
+- **Owner's decision (2026-12-31):** whistle A, falling shell. It replaces the thin whistle in the game.
+- **Owner's decision (2026-12-31):** wall explosion A, powder blast. It replaces the old wall hit.
 - **Open question:** is the computer more fun now that it fires back but falls sooner?
 
 **Later, agreed as ideas and not started:**

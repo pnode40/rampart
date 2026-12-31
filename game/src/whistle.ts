@@ -1,4 +1,4 @@
-// Which cannonballs whistle, and at what pitch. No browser code, so it can be tested.
+// Which cannonballs whistle, and the pitch of the old whistle. whistle-voice.ts makes the sound. No browser code, so it can be tested.
 import { ballHeight, HIGHEST } from './arc';
 import type { Side } from './game/board';
 import type { Ball } from './game/match';
@@ -6,7 +6,7 @@ import type { Ball } from './game/match';
 const FIRST = 3; // shots of a volley that whistle
 export const MOST = 4; // whistles at once, both sides together
 const LOW = 480, HIGH = 1500; // Hz, on the ground and at the top of the highest arc
-const TEAM_PITCH = [1, 0.84] as const; // Red's is about three notes lower
+export const TEAM_PITCH = [1, 0.84] as const; // Red's is about three notes lower
 
 /** `part` goes from 0, leaving the cannon, to 1, landing. It is highest at the top of the arc. */
 export function whistlePitch(side: Side, part: number, distance: number): number {
@@ -16,7 +16,8 @@ export function whistlePitch(side: Side, part: number, distance: number): number
 /** 0 to 1. It swells after the bang and stops short of the landing. */
 export const whistleLoudness = (part: number): number => Math.min(1, Math.max(0, part - 0.04) / 0.16, Math.max(0, 1 - part) / 0.06);
 
-export interface Whistle { ball: Ball; pitch: number; loud: number }
+/** `part` is how far along its flight a ball is, from 0 to 1. Distance is in squares. */
+export interface Whistle { ball: Ball; side: Side; part: number; distance: number }
 
 /** Picks the balls that whistle: a volley is everything a side fires in the time its cannons take to reload. */
 export class Whistles {
@@ -40,9 +41,8 @@ export class Whistles {
 
   /** What to play now. `ahead` is the time since the last step. */
   now(balls: readonly Ball[], ahead: number): Whistle[] {
-    return balls.filter(b => this.known.get(b)).map(ball => {
-      const part = Math.min(1, (ball.time + ahead) / ball.flight), distance = Math.hypot(ball.x + 0.5 - ball.fromX, ball.y + 0.5 - ball.fromY);
-      return { ball, pitch: whistlePitch(ball.side, part, distance), loud: whistleLoudness(part) };
-    });
+    return balls.filter(b => this.known.get(b)).map(ball => ({
+      ball, side: ball.side, part: Math.min(1, (ball.time + ahead) / ball.flight), distance: Math.hypot(ball.x + 0.5 - ball.fromX, ball.y + 0.5 - ball.fromY),
+    }));
   }
 }

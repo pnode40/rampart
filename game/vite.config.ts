@@ -13,6 +13,9 @@ function changed(): string {
   return new Date().toISOString();
 }
 
+/** Pages for choosing a sound, each built on its own into one file. */
+const PAGES: Record<string, string> = { sounds: 'cannon-sounds.html', whistles: 'whistle-sounds.html', walls: 'wall-sounds.html' };
+
 export default defineConfig(({ mode }) => ({
   // Relative paths, so the build works from any folder, itch.io included.
   base: './',
@@ -24,13 +27,13 @@ export default defineConfig(({ mode }) => ({
   // The Castle Kit models live in ../assets and are packed into the page.
   assetsInclude: ['**/*.glb'],
   server: { fs: { allow: ['..'] } },
-  plugins: mode === 'single' || mode === 'sounds' ? [viteSingleFile()] : [],
+  plugins: mode === 'single' || PAGES[mode] ? [viteSingleFile()] : [],
   // The game's page only: other pages in the project (one-shots in prototypes/)
   // are not scanned for packages.
   optimizeDeps: { entries: ['index.html'] },
   build: {
-    outDir: mode === 'single' ? 'dist-single' : mode === 'sounds' ? 'dist-sounds' : 'dist',
-    ...(mode === 'sounds' ? { rollupOptions: { input: 'cannon-sounds.html' } } : {}),
+    outDir: mode === 'single' ? 'dist-single' : PAGES[mode] ? `dist-${mode}` : 'dist',
+    ...(PAGES[mode] ? { rollupOptions: { input: PAGES[mode] } } : {}),
     emptyOutDir: true,
   },
   test: {

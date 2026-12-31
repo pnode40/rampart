@@ -12,6 +12,8 @@
     "build:single": "tsc --noEmit && vite build --mode single",
     "release": "npm run build:single && node -e \"const f=require('node:fs');f.mkdirSync('../play',{recursive:true});f.copyFileSync('dist-single/index.html','../play/rampart.html')\"",
     "release:sounds": "tsc --noEmit && vite build --mode sounds && node -e \"require('node:fs').copyFileSync('dist-sounds/cannon-sounds.html','../play/cannon-sounds.html')\"",
+    "release:walls": "tsc --noEmit && vite build --mode walls && node -e \"require('node:fs').copyFileSync('dist-walls/wall-sounds.html','../play/wall-sounds.html')\"",
+    "release:whistles": "tsc --noEmit && vite build --mode whistles && node -e \"require('node:fs').copyFileSync('dist-whistles/whistle-sounds.html','../play/whistle-sounds.html')\"",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",
     "test:e2e": "npm run build:single && playwright test",
