@@ -66,7 +66,7 @@ npm run build:single && PAGE_SHOT_BROWSER=/opt/pw-browsers/chromium npx playwrig
 wait
 ```
 
-Now: 206 rules tests and 27 browser tests pass. If a long rules test times out, run `npm run test:unit` alone before calling it broken.
+Now: 220 rules tests and 28 browser tests pass. If a long rules test times out, run `npm run test:unit` alone before calling it broken.
 
 ## Report
 
