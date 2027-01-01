@@ -5,8 +5,33 @@ Read this first when resuming work on this repo.
 **How to edit this file:** keep one decision or question per line. When two threads change it, keep the lines from both. On 2026-12-23, merges that kept only one side dropped several decisions; they were restored the same day from the git history.
 
 - **Project:** rampart-versus-remake
-- **Updated:** 2026-12-31 UTC
+- **Updated:** 2027-01-01 UTC
 - **Intent:** design a fresh, modern take on Rampart (three.js, in the browser) that keeps the 2D original's simplicity. The design is approved and the first version is built: a full match from start to winner.
+
+## New direction: first-person siege (2027-01-01, being designed, nothing built)
+
+The owner shared three recordings (the browser game https://echohive.ai/experiments/ancient-city-siege, an earthquake simulator, and a castle city being destroyed) and called this the future direction for Rampart.
+
+**What the owner said**
+- Battle is first-person, from the cannon. Cannonballs only for now, with more arc and time in the air than in the recording.
+- Walls crumble brick by brick. This is the part they love.
+- Rebuild by making castle walls from Tetris pieces, seeing only your own walls. The view is not decided.
+- A few reinforcement pieces each rebuild round, to protect weak spots.
+- Soldiers on walls and in windows as targets. Battles limited by time or by shots.
+- Score by fallen bricks; first to 15,000 was their example.
+- Graphics can be simpler if the game plays better. Cartoony or realistic is open.
+- Later: wind, hidden setups like Stratego, maybe other shot types.
+- **Owner's decision (2027-01-01):** both players share one screen.
+
+**Claude's proposals, not confirmed**
+- Battle: both play at once, screen split left and right.
+- Hidden setups do not work on one shared screen, so leave them out.
+- Rebuild head-on, stacking from the ground up. This would replace the closed-ring rule.
+- Cannons and soldiers stand on the walls, so a lost wall costs firepower. Otherwise rebuilding only gives the enemy more bricks to score.
+- Chunky, slightly cartoony look.
+- First step: a throwaway shooting test with one cannon, one castle, 30 seconds and a brick counter. The current game stays as it is.
+
+**Open question:** does the owner want that test built?
 
 ## Next action
 
