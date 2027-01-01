@@ -39,7 +39,29 @@ The owner shared three recordings (the browser game https://echohive.ai/experime
 - Chunky, slightly cartoony look.
 - First step: a throwaway shooting test with one cannon, one castle, 30 seconds and a brick counter. The current game stays as it is.
 
-**Open question:** does the owner want that test built?
+**Decided by the owner later on 2027-01-01** (these replace anything above that differs)
+- The brick numbers they gave were only to paint a picture. Aim for about 80% of the look for 20% of the effort. Testers: the owner's sons.
+- Good means: a ball with a real arc that wind can push, a sound that goes up, comes down and crashes, and bricks that crumble, all seen in first person.
+- Wind from any side, in your face or at your back. It shifts a little during play.
+- A thin line follows each ball and fades right after it lands. No landing marker.
+- Rapid fire: you may fire while a ball is in the air.
+- Castle duel: pieces can be placed anywhere they fit, so a hole can be patched.
+- Castle duel iron: fewer pieces than places to put them, so it is a gamble. Iron stays between rounds. Picking a spot that already has iron gives a buzz (vibration, or a sound if that is hard). Two hits destroy it, even in different rounds.
+- The old sounds do not have to be kept.
+
+**Brick race plan, draft, not approved yet.** A fresh reviewer checked it. Claude's numbers:
+- Castle 80 m away. Ball speed 32 m/s, about 3 s in the air, peak 12 to 20 m. Strong wind 1 m/s2 (4 m sideways). A slower ball cannot reach the castle against the wind.
+- 30 s battles, ready every 2.5 s (about 12 shots), best of 3, ties replayed, same wind for both.
+- Collapse: a hit clears 1.5 m; a tower falls when a row has under 75% of its bricks. Up to 200 realistic falling bricks a player.
+- Physics to compare in the speed test: Rapier and three-avbd (needs WebGPU, early version, needs a safety check).
+- Steps: speed test on the owner's PC, solo shooting test, real build with tests run by GitHub, two players, the sons play.
+- Risks: wind may not matter enough; with rapid fire the second shot is blind.
+
+**Castle duel, draft ideas by Claude:** 25 s rebuild seen head-on, a safe line the wall must reach, cannons on flat spots on the wall, 6 iron spots chosen secretly with buttons, 2 iron a round and at most 3 in place, cracked iron shown to both.
+
+**Look:** three stills are in `docs/images/castle-looks` (1 realistic, 2 in-between, 3 cartoon), made by `demos/castle-look`. Claude recommends 2.
+
+**Open question:** which look does the owner pick? Next after that: approve the Brick race plan and build the speed test.
 
 ## Next action
 
