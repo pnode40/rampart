@@ -22,12 +22,19 @@ The owner shared three recordings (the browser game https://echohive.ai/experime
 - Graphics can be simpler if the game plays better. Cartoony or realistic is open.
 - Later: wind, hidden setups like Stratego, maybe other shot types.
 - **Owner's decision (2027-01-01):** both players share one screen.
+- **Owner's decision (2027-01-01):** two game modes, both 1v1.
+  - Brick race: knock down as many bricks as possible within a time limit.
+  - Castle duel: break the other player's castle walls, and rebuild your own with Tetris pieces between battles.
 
 **Claude's proposals, not confirmed**
 - Battle: both play at once, screen split left and right.
 - Hidden setups do not work on one shared screen, so leave them out.
 - Rebuild head-on, stacking from the ground up. This would replace the closed-ring rule.
 - Cannons and soldiers stand on the walls, so a lost wall costs firepower. Otherwise rebuilding only gives the enemy more bricks to score.
+- Mode names "Brick race" and "Castle duel" are Claude's.
+- Brick race: each player shoots their own identical castle, no rebuilding, most bricks wins.
+- Castle duel is not scored by bricks. You lose if your wall still has a gap through to your castle when the rebuild timer ends.
+- Build Brick race first: Castle duel needs the same shooting and crumbling, plus rebuilding.
 - Chunky, slightly cartoony look.
 - First step: a throwaway shooting test with one cannon, one castle, 30 seconds and a brick counter. The current game stays as it is.
 
