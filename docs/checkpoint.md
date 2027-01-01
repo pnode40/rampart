@@ -21,6 +21,7 @@ The owner shared three recordings (the browser game https://echohive.ai/experime
 - Score by fallen bricks; first to 15,000 was their example.
 - Graphics can be simpler if the game plays better. Cartoony or realistic is open.
 - Later: wind, hidden setups like Stratego, maybe other shot types.
+- Later: more features to keep Brick race engaging, maybe different castle types. The owner said to think this through later.
 - **Owner's decision (2027-01-01):** both players share one screen.
 - **Owner's decision (2027-01-01):** two game modes, both 1v1.
   - Brick race: knock down as many bricks as possible within a time limit.
