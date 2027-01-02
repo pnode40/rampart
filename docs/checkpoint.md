@@ -68,7 +68,9 @@ The owner shared three recordings (the browser game https://echohive.ai/experime
 - Claude chooses how tests are enforced: GitHub runs them on every pull request and blocks a failing merge. Not set up yet.
 - The owner sends tools and posts from X. Sort each into use it, borrow the idea, or skip it, in plain language. So far only three could help: three-avbd (https://github.com/sbobyn/three-avbd, demo https://github.com/sbobyn/three-voxel-destruction), free textures from Poly Haven, and maybe Blender run by script. The owner does not want to use Blender themselves.
 
-**Next action:** the owner picks a look (1, 2, 3 or a mix). Then ask for a clear yes on the Brick race plan, and build the speed test.
+**Owner's pick so far (2027-01-02):** "1 realistic mixed with the coloring and graphics of 2". Claude reads that as the rough, weathered stone of 1 with the colours of 2 (warm sandy stone, teal roofs, greener grass, brighter light). That reading is not confirmed.
+
+**Next action:** the owner confirms the mix and gives a clear yes on the Brick race plan. Nothing is built before that yes. Then build the speed test.
 
 ## Next action for the current game (the new direction above comes first)
 
