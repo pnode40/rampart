@@ -70,6 +70,8 @@ The owner shared three recordings (the browser game https://echohive.ai/experime
 
 **Owner's pick so far (2027-01-02):** "1 realistic mixed with the coloring and graphics of 2". Claude reads that as the rough, weathered stone of 1 with the colours of 2 (warm sandy stone, teal roofs, greener grass, brighter light). That reading is not confirmed.
 
+**Owner asked (2027-01-02):** will castles eventually be bigger, with turrets, multiple levels and more detail, like the videos? Claude's proposal, not confirmed: yes, in stages, and the speed test also tries a much bigger castle to find how many bricks the owner's PC can handle.
+
 **Next action:** the owner confirms the mix and gives a clear yes on the Brick race plan. Nothing is built before that yes. Then build the speed test.
 
 ## Next action for the current game (the new direction above comes first)
