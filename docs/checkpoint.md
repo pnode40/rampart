@@ -70,14 +70,29 @@ The owner shared three recordings (the browser game https://echohive.ai/experime
 
 **Owner's decisions (2027-01-02):** the look is 1's rough stone with 2's colours (they first said "1 realistic mixed with the coloring and graphics of 2"). They approved the Brick race plan, including moving the castle closer or making it bigger, and a big castle in the speed test. Bigger castles with turrets, levels and more detail, like the videos, are wanted later.
 
-**Speed test built (2027-01-02), not run on the owner's PC yet:** `demos/speed-test`, given to the owner as a private claude.ai page, not on main.
+**Speed test built and run on the owner's PC (2027-01-02, results below):** `demos/speed-test`, given to the owner as a private claude.ai page, not on main.
 - Six automatic split-screen scenes: castles of 2,544, 12,130 and 20,438 bricks, with up to 200, 600 or 1,500 realistic falling bricks a player. It ends with a report to copy. No sound, nothing to control.
 - The castle is about 73 m away and the big one nearly fills each half. Balls fly 3.2 s. A tower falls when a row has under 70% of its bricks, or under 30% on one side; two or three hits do it.
-- Physics alone, in the cloud, one player: slowest 1% of steps 5 ms with 600 bricks falling, 11 ms with 1,500. Drawing speed is unknown: the cloud has no graphics card.
+- Physics alone, in the cloud, one player: slowest 1% of steps 5 ms with 600 bricks falling, 11 ms with 1,500.
 - Only Rapier is in the test. three-avbd (MIT, release candidate, needs WebGPU) is left out unless Rapier is too slow.
 - Corner shadows (ambient occlusion) drew dark lines on the walls, so they are out.
 
-**Next action:** the owner runs the speed test and pastes the report. Then choose the castle size and brick limit, and build the solo shooting test.
+**Results on the owner's PC:** RTX 4050 laptop graphics, 145 Hz, window 4096x1152 at 1.25 scale (5120x1440 pixels, so each half is 16:9).
+
+| Scene | Frames a second | Slowest 1% | Graphics ms | Physics ms, typical / slowest 1% |
+|---|---|---|---|---|
+| Small, 200 falling a player | 143.5 | 140.8 | 5.3 | 0.5 / 2.0 |
+| Big, 200 | 144.0 | 140.8 | 4.6 | 1.2 / 4.0 |
+| Big, 600 | 144.0 | 140.8 | 4.8 | 1.8 / 7.5 |
+| Big, 600, sharper shadows and glow | 73.8 | 71.4 | 12.3 | 3.6 / 7.5 |
+| Huge, 600 | 144.0 | 140.8 | 5.4 | 2.5 / 8.7 |
+| Huge, 1,500 | 111.7 | 47.8 | 4.8 | 5.5 / 15.8 |
+
+- Claude's reading: Rapier is fast enough, so three-avbd is not needed. Falling bricks are the limit, not castle size.
+- Claude's proposal, not confirmed: big castle, 600 falling bricks a player, glow and sharper shadows off at first.
+- The owner has not said yet how the falling towers looked.
+
+**Next action:** the owner says how the falls looked and gives a go-ahead. Then build the solo shooting test: one player, aiming and firing, wind, sound.
 
 ## Next action for the current game (the new direction above comes first)
 
