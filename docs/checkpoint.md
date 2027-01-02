@@ -92,7 +92,16 @@ The owner shared three recordings (the browser game https://echohive.ai/experime
 - Claude's proposal, not confirmed: big castle, 600 falling bricks a player, glow and sharper shadows off at first.
 - The owner has not said yet how the falling towers looked.
 
-**Next action:** the owner says how the falls looked and gives a go-ahead. Then build the solo shooting test: one player, aiming and firing, wind, sound.
+**Owner's feedback after the speed test (2027-01-02), replaces the over-the-cannon view and the 73 m distance:**
+- The castle was far too close. They want the far, raised view of their recording of Ancient City Siege, for distance and view only, not for how its balls fly.
+- The ball needs much more arc and much longer in the air, so the wind has more effect. Watching it soar is part of the fun.
+- They asked for a picture before the build.
+
+**Pictures of the far view:** `docs/images/far-view`, made by `demos/speed-test/far.js` and `far-shot.mjs`. Claude's numbers, not confirmed: camera 36 m up and about 245 m from the front wall, cannon about 165 m from it, 8 s flight, 78 m peak, wind 0.5 m/s2 pushes the ball 16 m (a corner tower is 11 m wide). The castle is 142 m wide, 63 m tall, 32,118 bricks, each 1.8 times bigger than in the speed test. This size has not been speed tested.
+
+**Claude's proposals, not confirmed:** hold-to-zoom spyglass, 60 s rounds, and sliders in the shooting test for distance, time in the air and wind.
+
+**Next action:** the owner approves the far view or asks for changes. Then build the solo shooting test with the sliders and sound.
 
 ## Next action for the current game (the new direction above comes first)
 

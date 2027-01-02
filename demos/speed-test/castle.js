@@ -3,7 +3,7 @@
 export const CELL = .45;
 const S = CELL;
 
-export function buildCastle(size) {
+export function buildCastle(size, scale = 1) {
   const bricks = [], parts = [];
   const part = (name, parent, tower) => { const p = { id: parts.length, name, parent, tower, rows: [], kids: [], cells: new Map(), fallen: 1e9, cx: 0, cz: 0 }; parts.push(p); if (parent) parent.kids.push(p); return p; };
   const key = (x, z, r) => `${x},${z},${r}`;
@@ -71,7 +71,7 @@ export function buildCastle(size) {
     wall('front wall', -X + hw, -1.2, between(-X + hw, X - hw), 11, { gate: 1.8 });
     aim(-X, 2.4, 0); aim(X, 2.4, 0); aim(0, 7.6, -5.8);
   } else {
-    const huge = size === 'huge', X = 18, n = 12, hw = n * S / 2, back = huge ? -38 : -25, h1 = 22;
+    const grand = size === 'grand', huge = size === 'huge' || grand, X = 18, n = 12, hw = n * S / 2, back = huge ? -38 : -25, h1 = 22;
     const two = (name, x, z, n1, hA, n2, hB, roof) => { const a = tower(name, x, z, n1, hA, { floor: true }); tower(name + ' upper level', x, z, n2, hB, { y0: a.top, parent: a, roof }); return a; };
     for (const sx of [-1, 1]) {
       two(sx < 0 ? 'left tower' : 'right tower', sx * X, -hw, n, h1, 8, 11, 4.2);
@@ -89,10 +89,22 @@ export function buildCastle(size) {
       for (const sx of [-1, 1]) { two('inner tower', sx * 11.5, -26, 12, 36, 8, 12, 4.4); tower('side tower', sx * 14.4, -20, 10, 26, { roof: 4 }); wall('inner wall', sx < 0 ? -15 : 5, -8.3, 22, 15); }
       const b = tower('great tower', 0, -30, 22, 50, { floor: true }); tower('great tower upper level', 0, -30, 14, 14, { y0: b.top, parent: b, roof: 6 });
     }
-    aim(-X, 2.4, 0); aim(X, 2.4, 0); aim(0, k1.top + 2.2, kz + 9 * S, 1.6); aim(-4.95, 3, .9);
+    if (grand) { // an outer wall with its own towers, in front of and around the huge castle
+      const O = 36, F = 13, D = -44, g = 3.6;
+      for (const sx of [-1, 1]) {
+        two('outer corner', sx * O, F - 3.15, 14, 20, 10, 9, 5); two('outer corner', sx * O, D, 14, 20, 10, 9, 5); tower('outer tower', sx * 20, F - 2.25, 10, 19, { roof: 4 }); tower('outer side tower', sx * (O - 3.2), -16, 10, 20, { roof: 4 });
+        tower('outer gate tower', sx * (g + 2.9), F - 2.25, 12, 23, { roof: 4.6 });
+        const fit = (x0, x1) => Math.floor((x1 - x0) / S + .01), a = fit(g + 5.6, 20 - 2.25), b = fit(22.25, O - 3.15); wall('outer wall', sx < 0 ? -g - 5.6 - a * S : g + 5.6, F - 1.5, a, 12); wall('outer wall', sx < 0 ? -22.25 - b * S : 22.25, F - 1.5, b, 12);
+        wall('outer side wall', sx * O - S, F - 6.3, fit(D + 3.15, F - 6.3), 12, { alongZ: true });
+      }
+      wall('outer gate', -3.6, F - 1.5, 16, 16, { gate: 2.1 });
+      aims.length = 0; aim(-20, 2.6, F, 1.1); aim(36, 2.6, F, 1.3); aim(-X, 11, 0);
+    } else {
+    aim(-X, 2.4, 0); aim(X, 2.4, 0); aim(0, k1.top + 2.2, kz + 9 * S, 1.6); aim(-4.95, 3, .9); }
   }
   for (const b of bricks) b.base = b.row === 0 || !b.sup.length; // on the ground, on a floor, or over the gate
   const above = bricks.map(() => []); bricks.forEach((b, i) => { for (const s of b.sup) above[s].push(i); });
+  if (scale !== 1) { for (const b of bricks) for (const k of 'xyzwhd') b[k] *= scale; for (const p of parts) { p.cx *= scale; p.cz *= scale; } for (const a of aims) for (const k of [0, 1, 2]) a[k] *= scale; }
   for (const p of parts) delete p.cells;
   return { bricks, parts, above, aims, standing: new Uint8Array(bricks.length).fill(1), by: parts.map(p => bricks.flatMap((b, i) => b.part === p.id ? [i] : [])) };
 }

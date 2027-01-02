@@ -10,8 +10,8 @@ const box = new THREE.BoxGeometry(1, 1, 1);
 const dot = new THREE.PlaneGeometry(2, 2);
 
 export class Siege {
-  constructor(scene, layer, size, cap) {
-    this.scene = scene; this.cap = cap; this.castle = buildCastle(size); this.down = 0; this.most = 0; this.stepMs = 0; this.t = 0; this.acc = 0; this.made = [];
+  constructor(scene, layer, size, cap, scale = 1) {
+    this.scene = scene; this.cap = cap; this.castle = buildCastle(size, scale); this.scale = scale; this.front = Math.max(...this.castle.bricks.map(b => b.z)); this.down = 0; this.most = 0; this.stepMs = 0; this.t = 0; this.acc = 0; this.made = [];
     const b = this.castle.bricks, n = b.length;
     const world = this.world = new RAPIER.World({ x: 0, y: -G, z: 0 }); world.timestep = STEP;
     world.createCollider(RAPIER.ColliderDesc.cuboid(200, 1, 200).setTranslation(0, -1, 0).setFriction(.9));
@@ -56,13 +56,13 @@ export class Siege {
   }
 
   strike(x, y, z, vel) {
-    const c = this.castle, h = hitCastle(c, x, y, z), w = new THREE.Vector3(), v = new THREE.Vector3(), spin = k => w.set(rr(-k, k), rr(-k, k), rr(-k, k));
+    const c = this.castle, h = hitCastle(c, x, y, z, 1.5 * this.scale), w = new THREE.Vector3(), v = new THREE.Vector3(), spin = k => w.set(rr(-k, k), rr(-k, k), rr(-k, k));
     for (const i of h.blasted) { const b = c.bricks[i]; v.set(b.x - x, b.y - y, b.z - z).normalize().multiplyScalar(rr(1.5, 5)).addScaledVector(vel, .12); v.z += rr(0, 5); v.y += rr(0, 3); this.release(i, v, spin(5)); }
     for (const i of h.dropped) this.release(i, v.set(0, -.2, rr(0, .8)), spin(1));
     for (const { part, list } of h.toppled) { // leans towards the hole as it goes, and breaks up from the bottom
       const lean = new THREE.Vector3(x - part.cx, 0, z - part.cz).normalize(), axis = up.clone().cross(lean).multiplyScalar(.28);
       this.queue.push({ list, at: 0, axis, hinge: new THREE.Vector3(x, y, z) }); }
-    this.puff(x, y, z + .4, 46, 1.3, 1.1); if (h.toppled.length) this.puff(x, y, z + .5, 90, 3.2, 1.9, 3.5);
+    this.puff(x, y, z + .4, 46, 1.3 * this.scale, 1.1 * this.scale); if (h.toppled.length) this.puff(x, y, z + .5, 90, 3.2 * this.scale, 1.9 * this.scale, 3.5);
   }
 
   tick() { // one sixtieth of a second
@@ -73,7 +73,7 @@ export class Siege {
       if (b.body) { const t = b.body.translation(); b.p.set(t.x, t.y, t.z); b.line.material.opacity = Math.max(0, b.line.material.opacity - .012); }
       else {
         b.v.y -= G * STEP; b.v.x += b.wind * STEP; b.p.addScaledVector(b.v, STEP); let hit = b.p.y < .3;
-        if (b.p.z < 3) for (let i = 0; i < c.bricks.length && !hit; i++) if (c.standing[i]) { const k = c.bricks[i]; hit = Math.abs(k.x - b.p.x) < k.w / 2 + .3 && Math.abs(k.y - b.p.y) < k.h / 2 + .3 && Math.abs(k.z - b.p.z) < k.d / 2 + .3; }
+        if (b.p.z < this.front + 3) for (let i = 0; i < c.bricks.length && !hit; i++) if (c.standing[i]) { const k = c.bricks[i]; hit = Math.abs(k.x - b.p.x) < k.w / 2 + .3 && Math.abs(k.y - b.p.y) < k.h / 2 + .3 && Math.abs(k.z - b.p.z) < k.d / 2 + .3; }
         if (hit) { if (b.p.y > .35) this.strike(b.p.x, b.p.y, b.p.z, b.v); else this.puff(b.p.x, .3, b.p.z, 20, .6, .8); b.v.multiplyScalar(.45); b.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(b.p.x, Math.max(.35, b.p.y), b.p.z).setLinvel(b.v.x, b.v.y, b.v.z).setCcdEnabled(true).setLinearDamping(.4)); this.world.createCollider(RAPIER.ColliderDesc.ball(.3).setDensity(7), b.body); }
         else if (b.every++ % 3 === 0 && b.n < TRAIL) { const a = b.line.geometry.attributes.position; a.setXYZ(b.n++, b.p.x, b.p.y, b.p.z); a.needsUpdate = true; b.line.geometry.setDrawRange(0, b.n); }
       }
