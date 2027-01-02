@@ -113,7 +113,9 @@ The owner shared three recordings (the browser game https://echohive.ai/experime
 - 5 s goes against their earlier wish for a long flight where wind matters. The ball peaks about 31 m up (78 m at 8 s), lower than the 63 m castle, and wind 5 pushes it 6 m (16 m at 8 s). Wind 13 would give 16 m at 5 s.
 - Speed at full screen size is not known yet.
 
-**Next action:** the owner tries again in full screen and compares 5 s with 8 s, and says how the sound and crumbling feel. Then plan two players on a split screen.
+**Owner's latest numbers (2027-01-02, replace the 5 s above):** distance 230 m, 7 s in the air, wind 5, after 46 shots. At 7 s the ball peaks about 60 m up and wind 5 pushes it about 12 m, a little more than a corner tower is wide. They sent 5 s twice before this. The window was still 726x890, so 230 m is not settled for a wide half screen.
+
+**Next action:** the owner says yes or no to the two-player split-screen test (Claude's proposal): these numbers to start with, full screen on Start, 60 s rounds, most bricks wins, same wind for both. Still to hear: how the sound, the crumbling and a real controller feel.
 
 ## Next action for the current game (the new direction above comes first)
 
