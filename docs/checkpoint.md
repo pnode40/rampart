@@ -5,10 +5,10 @@ Read this first when resuming work on this repo.
 **How to edit this file:** keep one decision or question per line. When two threads change it, keep the lines from both. On 2026-12-23, merges that kept only one side dropped several decisions; they were restored the same day from the git history.
 
 - **Project:** rampart-versus-remake
-- **Updated:** 2027-01-01 UTC
+- **Updated:** 2027-01-02 UTC
 - **Intent:** design a fresh, modern take on Rampart (three.js, in the browser) that keeps the 2D original's simplicity. The design is approved and the first version is built: a full match from start to winner.
 
-## New direction: first-person siege (2027-01-01, being designed, nothing built)
+## New direction: first-person siege (2027-01-01, being designed, no game code yet)
 
 The owner shared three recordings (the browser game https://echohive.ai/experiments/ancient-city-siege, an earthquake simulator, and a castle city being destroyed) and called this the future direction for Rampart.
 
@@ -61,9 +61,16 @@ The owner shared three recordings (the browser game https://echohive.ai/experime
 
 **Look:** three stills are in `docs/images/castle-looks` (1 realistic, 2 in-between, 3 cartoon), made by `demos/castle-look`. Claude recommends 2.
 
-**Open question:** which look does the owner pick? Next after that: approve the Brick race plan and build the speed test.
+**Known flaws in the stills:** the castle looks small at 80 m, and split screen halves the width, so move it closer or make it bigger (then redo the ball speed and wind numbers); the ball's line looks like a narrow loop from behind; the cannon metal and the mountains in 1 and 2 need work. The falling tower was posed by hand. Speed and movement are not tested.
 
-## Next action
+**How the owner wants to work (2027-01-01)**
+- Plan first, then pictures to approve, then build. Fresh reviewers check plans and finished steps.
+- Claude chooses how tests are enforced: GitHub runs them on every pull request and blocks a failing merge. Not set up yet.
+- The owner sends tools and posts from X. Sort each into use it, borrow the idea, or skip it, in plain language. So far only three could help: three-avbd (https://github.com/sbobyn/three-avbd, demo https://github.com/sbobyn/three-voxel-destruction), free textures from Poly Haven, and maybe Blender run by script. The owner does not want to use Blender themselves.
+
+**Next action:** the owner picks a look (1, 2, 3 or a mix). Then ask for a clear yes on the Brick race plan, and build the speed test.
+
+## Next action for the current game (the new direction above comes first)
 
 The owner plays from https://pnode40.github.io/rampart/ and tests both controllers there. GitHub Pages was turned on by the owner on 2026-12-31 (from main, root folder). Claude checked that day that the link serves the same file as main. It follows main by itself, up to about 10 minutes behind.
 
