@@ -115,7 +115,9 @@ The owner shared three recordings (the browser game https://echohive.ai/experime
 
 **Owner's latest numbers (2027-01-02, replace the 5 s above):** distance 230 m, 7 s in the air, wind 5, after 46 shots. At 7 s the ball peaks about 60 m up and wind 5 pushes it about 12 m, a little more than a corner tower is wide. They sent 5 s twice before this. The window was still 726x890, so 230 m is not settled for a wide half screen.
 
-**Next action:** the owner says yes or no to the two-player split-screen test (Claude's proposal): these numbers to start with, full screen on Start, 60 s rounds, most bricks wins, same wind for both. Still to hear: how the sound, the crumbling and a real controller feel.
+**Owner (2027-01-02):** "everything is good for now", 7 seconds seems good. Asked for dust 15% more transparent, and the reaction to balls landing and the flying bricks up 15%. Done in the shooting test: dust 15% thinner; clouds 15% wider; bricks thrown 15% faster, and about 15% more of them a hit (32 to 37 on average). It now starts at 230 m and 7 s.
+
+**Next action:** the owner says yes or no to the two-player split-screen test (Claude's proposal): these numbers to start with, full screen on Start, 60 s rounds, most bricks wins, same wind for both. Still to hear: how a real controller feels.
 
 ## Next action for the current game (the new direction above comes first)
 

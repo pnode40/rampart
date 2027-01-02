@@ -10,9 +10,9 @@ const box = new THREE.BoxGeometry(1, 1, 1);
 const dot = new THREE.PlaneGeometry(2, 2);
 
 export class Siege {
-  /** dusty: how much more dust than the speed test. ballR: ball size in metres. ground: height of the land at (x, z). on: called on a hit, a brick landing and a miss. */
-  constructor(scene, layer, size, cap, scale = 1, { dusty = 1, blast = 1.5, ballR = .3, lines = true, ground = null, on = {} } = {}) {
-    Object.assign(this, { dusty, blast, ballR, lines, ground, on, air: { x: 0, z: 0 }, room: Math.round(DUST * (dusty > 1 ? 4 : 1)) }); const DUSTS = this.room;
+  /** dusty: how much more dust than the speed test. haze: how solid the dust looks. punch: how hard and wide a landing throws bricks and dust. ballR: ball size in metres. ground: height of the land at (x, z). on: called on a hit, a brick landing and a miss. */
+  constructor(scene, layer, size, cap, scale = 1, { dusty = 1, haze = 1, punch = 1, blast = 1.5, ballR = .3, lines = true, ground = null, on = {} } = {}) {
+    Object.assign(this, { dusty, haze, punch, blast, ballR, lines, ground, on, air: { x: 0, z: 0 }, room: Math.round(DUST * (dusty > 1 ? 4 : 1)) }); const DUSTS = this.room;
     this.scene = scene; this.cap = cap; this.castle = buildCastle(size, scale); this.scale = scale; this.front = Math.max(...this.castle.bricks.map(b => b.z)); this.down = 0; this.most = 0; this.stepMs = 0; this.t = 0; this.acc = 0; this.made = [];
     const b = this.castle.bricks, n = b.length;
     const world = this.world = new RAPIER.World({ x: 0, y: -G, z: 0 }); world.timestep = STEP;
@@ -36,7 +36,7 @@ export class Siege {
     this.layer = layer; this.ballMat = new THREE.MeshStandardMaterial({ color: '#2b2a2b', roughness: .42, metalness: .8 }); this.ballGeo = new THREE.SphereGeometry(ballR, 28, 18);
   }
 
-  puff(x, y, z, n, spread, size, life = 2.2, thick = .5) { for (let i = 0; i < n && this.dust.length < this.room; i++) this.dust.push({ x: x + rr(-spread, spread), y: y + rr(-spread, spread) * .7, z: z + rr(-spread, spread), vx: rr(-1.5, 1.5), vy: rr(.2, 1.8), vz: rr(-.3, 2.5), s: size * rr(.6, 1.3), t: 0, life: life * rr(.6, 1.2), k: R() * 90, a: thick }); }
+  puff(x, y, z, n, spread, size, life = 2.2, thick = .5) { for (let i = 0; i < n && this.dust.length < this.room; i++) this.dust.push({ x: x + rr(-spread, spread), y: y + rr(-spread, spread) * .7, z: z + rr(-spread, spread), vx: rr(-1.5, 1.5), vy: rr(.2, 1.8), vz: rr(-.3, 2.5), s: size * rr(.6, 1.3), t: 0, life: life * rr(.6, 1.2), k: R() * 90, a: thick * this.haze }); }
 
   /** Fires so that the ball comes down on (x, y, z) after `time` seconds. */
   fire(from, [x, y, z], time, wind) {
@@ -59,12 +59,12 @@ export class Siege {
 
   strike(x, y, z, vel) {
     const c = this.castle, h = hitCastle(c, x, y, z, this.blast * this.scale), w = new THREE.Vector3(), v = new THREE.Vector3(), spin = k => w.set(rr(-k, k), rr(-k, k), rr(-k, k));
-    for (const i of h.blasted) { const b = c.bricks[i]; v.set(b.x - x, b.y - y, b.z - z).normalize().multiplyScalar(rr(1.5, 5)).addScaledVector(vel, .12); v.z += rr(0, 5); v.y += rr(0, 3); this.release(i, v, spin(5)); }
+    for (const i of h.blasted) { const b = c.bricks[i]; v.set(b.x - x, b.y - y, b.z - z).normalize().multiplyScalar(rr(1.5, 5)).addScaledVector(vel, .12); v.z += rr(0, 5); v.y += rr(0, 3); v.multiplyScalar(this.punch); this.release(i, v, spin(5)); }
     for (const i of h.dropped) this.release(i, v.set(0, -.2, rr(0, .8)), spin(1));
     for (const { part, list } of h.toppled) { // leans towards the hole as it goes, and breaks up from the bottom
       const lean = new THREE.Vector3(x - part.cx, 0, z - part.cz).normalize(), axis = up.clone().cross(lean).multiplyScalar(.28);
       this.queue.push({ list, at: 0, axis, hinge: new THREE.Vector3(x, y, z) }); }
-const k = this.scale, d = this.dusty;
+const k = this.scale * this.punch, d = this.dusty;
     if (d === 1) { this.puff(x, y, z + .4, 46, 1.3 * k, 1.1 * k); if (h.toppled.length) this.puff(x, y, z + .5, 90, 3.2 * k, 1.9 * k, 3.5); }
     else {
       this.puff(x, y + k, z + 2.2 * k, 90, 2.2 * k, 1.9 * k * d, 5, .42); this.puff(x, y + k, z + 2 * k, 24, 1.2 * k, .9 * k * d, 1.1, .8);
@@ -84,7 +84,7 @@ const k = this.scale, d = this.dusty;
       else {
         b.v.y -= G * STEP; b.v.x += (b.wind + this.air.x) * STEP; b.v.z += this.air.z * STEP; b.p.addScaledVector(b.v, STEP); const br = this.ballR, low = this.ground ? Math.max(0, this.ground(b.p.x, b.p.z)) : 0; let hit = b.p.y < low + br, brick = false;
         if (b.p.z < this.front + 3) for (let i = 0; i < c.bricks.length && !hit; i++) if (c.standing[i]) { const k = c.bricks[i]; if (Math.abs(k.y - b.p.y) < k.h / 2 + br) { hit = Math.abs(k.x - b.p.x) < k.w / 2 + br && Math.abs(k.z - b.p.z) < k.d / 2 + br; if (hit) brick = true; } }
-        if (hit) { if (brick) this.strike(b.p.x, b.p.y, b.p.z, b.v); else { this.puff(b.p.x, low + .3, b.p.z, 20 * this.dusty, .6 * this.scale, .8 * this.scale * this.dusty, 3); this.on.miss?.(b.p); if (low > .2 || this.ground?.(b.p.x, b.p.z) < -.3) { b.stuck = true; b.v.set(0, 0, 0); continue; } } b.v.multiplyScalar(.45); b.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(b.p.x, Math.max(br + .05, b.p.y), b.p.z).setLinvel(b.v.x, b.v.y, b.v.z).setCcdEnabled(true).setLinearDamping(.4)); this.world.createCollider(RAPIER.ColliderDesc.ball(br).setDensity(br > .5 ? 2 : 7), b.body); }
+        if (hit) { if (brick) this.strike(b.p.x, b.p.y, b.p.z, b.v); else { this.puff(b.p.x, low + .3, b.p.z, 20 * this.dusty, .6 * this.scale * this.punch, .8 * this.scale * this.dusty * this.punch, 3); this.on.miss?.(b.p); if (low > .2 || this.ground?.(b.p.x, b.p.z) < -.3) { b.stuck = true; b.v.set(0, 0, 0); continue; } } b.v.multiplyScalar(.45); b.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(b.p.x, Math.max(br + .05, b.p.y), b.p.z).setLinvel(b.v.x, b.v.y, b.v.z).setCcdEnabled(true).setLinearDamping(.4)); this.world.createCollider(RAPIER.ColliderDesc.ball(br).setDensity(br > .5 ? 2 : 7), b.body); }
         else if (b.every++ % 3 === 0 && b.n < TRAIL) { const a = b.line.geometry.attributes.position; a.setXYZ(b.n++, b.p.x, b.p.y, b.p.z); a.needsUpdate = true; b.line.geometry.setDrawRange(0, b.n); }
       }
     }

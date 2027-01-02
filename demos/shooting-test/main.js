@@ -10,7 +10,7 @@ import { Sound } from './sound.js';
 
 const $ = id => document.getElementById(id), G = 9.81, SCALE = 1.8, FRONT = 13 * SCALE, GUN_X = 33, RELOAD = 2.5, GLASS = 11, SEGS = 260;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), deg = 180 / Math.PI, V = new THREE.Vector3(), frame = () => new Promise(r => requestAnimationFrame(r));
-const set = { distance: 165, time: 8, wind: 5 }; try { const s = JSON.parse(localStorage.getItem('siege-sliders')); for (const k in set) if (Number.isFinite(s?.[k])) set[k] = clamp(s[k], +$(k).min, +$(k).max); } catch { /* start from the usual numbers */ }
+const set = { distance: 230, time: 7, wind: 5 }; try { const s = JSON.parse(localStorage.getItem('siege-sliders')); for (const k in set) if (Number.isFinite(s?.[k])) set[k] = clamp(s[k], +$(k).min, +$(k).max); } catch { /* start from the usual numbers */ }
 const sound = new Sound();
 let r, w, cam, siege, flag, clock = 0, ready = 0, playing = false, aiming = false, glass = 0, holdGlass = false, heading = 1.1, shots = 0, last = 0, fps = 60, recoil = 0, muted = false, base = { pitch: 0, fov: 41 };
 const aim = { yaw: 0, pitch: -.03 }, gun = new THREE.Vector3(), from = new THREE.Vector3(), target = new THREE.Vector3(), look = new THREE.Quaternion(), sight = new THREE.Quaternion(), trails = [], keys = new Set();
@@ -44,7 +44,7 @@ const on = {
   hit({ x, down, toppled }) { const el = $('gain'); el.textContent = `+${down.toLocaleString('en-US')}`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); sound.hit(panOf(x), glass > .5); if (toppled) sound.collapse(panOf(x), down); },
   miss(p) { sound.miss(panOf(p.x)); },
 };
-function newCastle() { siege?.dispose(); for (const t of trails) { t.voice.stop(); w.scene.remove(t.line); t.line.geometry.dispose(); t.line.material.dispose(); } trails.length = 0; siege = new Siege(w.scene, 1, 'grand', 1000, SCALE, { dusty: 1.6, blast: 2.05, ballR: 1.15, lines: false, ground: w.land, on }); siege.ready(); shots = 0; ready = clock; }
+function newCastle() { siege?.dispose(); for (const t of trails) { t.voice.stop(); w.scene.remove(t.line); t.line.geometry.dispose(); t.line.material.dispose(); } trails.length = 0; siege = new Siege(w.scene, 1, 'grand', 1000, SCALE, { dusty: 1.6, haze: .85, punch: 1.15, blast: 2.17, ballR: 1.15, lines: false, ground: w.land, on }); siege.ready(); shots = 0; ready = clock; }
 
 function update(dt) {
   clock += dt; const air = windNow(); siege.air.x = air.x; siege.air.z = air.z; siege.update(dt); recoil *= Math.exp(-dt * 4);
