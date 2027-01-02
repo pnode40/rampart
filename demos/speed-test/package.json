@@ -1,0 +1,8 @@
+{
+  "name": "siege-speed-test",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test", "build": "vite build" },
+  "dependencies": { "@dimforge/rapier3d-simd-compat": "0.21.0", "three": "0.187.0" },
+  "devDependencies": { "vite": "8.3.8", "vite-plugin-singlefile": "2.3.3" }
+}

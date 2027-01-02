@@ -68,11 +68,16 @@ The owner shared three recordings (the browser game https://echohive.ai/experime
 - Claude chooses how tests are enforced: GitHub runs them on every pull request and blocks a failing merge. Not set up yet.
 - The owner sends tools and posts from X. Sort each into use it, borrow the idea, or skip it, in plain language. So far only three could help: three-avbd (https://github.com/sbobyn/three-avbd, demo https://github.com/sbobyn/three-voxel-destruction), free textures from Poly Haven, and maybe Blender run by script. The owner does not want to use Blender themselves.
 
-**Owner's pick so far (2027-01-02):** "1 realistic mixed with the coloring and graphics of 2". Claude reads that as the rough, weathered stone of 1 with the colours of 2 (warm sandy stone, teal roofs, greener grass, brighter light). That reading is not confirmed.
+**Owner's decisions (2027-01-02):** the look is 1's rough stone with 2's colours (they first said "1 realistic mixed with the coloring and graphics of 2"). They approved the Brick race plan, including moving the castle closer or making it bigger, and a big castle in the speed test. Bigger castles with turrets, levels and more detail, like the videos, are wanted later.
 
-**Owner asked (2027-01-02):** will castles eventually be bigger, with turrets, multiple levels and more detail, like the videos? Claude's proposal, not confirmed: yes, in stages, and the speed test also tries a much bigger castle to find how many bricks the owner's PC can handle.
+**Speed test built (2027-01-02), not run on the owner's PC yet:** `demos/speed-test`, given to the owner as a private claude.ai page, not on main.
+- Six automatic split-screen scenes: castles of 2,544, 12,130 and 20,438 bricks, with up to 200, 600 or 1,500 realistic falling bricks a player. It ends with a report to copy. No sound, nothing to control.
+- The castle is about 73 m away and the big one nearly fills each half. Balls fly 3.2 s. A tower falls when a row has under 70% of its bricks, or under 30% on one side; two or three hits do it.
+- Physics alone, in the cloud, one player: slowest 1% of steps 5 ms with 600 bricks falling, 11 ms with 1,500. Drawing speed is unknown: the cloud has no graphics card.
+- Only Rapier is in the test. three-avbd (MIT, release candidate, needs WebGPU) is left out unless Rapier is too slow.
+- Corner shadows (ambient occlusion) drew dark lines on the walls, so they are out.
 
-**Next action:** the owner confirms the mix and gives a clear yes on the Brick race plan. Nothing is built before that yes. Then build the speed test.
+**Next action:** the owner runs the speed test and pastes the report. Then choose the castle size and brick limit, and build the solo shooting test.
 
 ## Next action for the current game (the new direction above comes first)
 
