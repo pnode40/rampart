@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Siege shooting test</title>
+<meta name="claude:search" content="A solo cannon shooting test for a castle siege game. You aim and fire cannonballs in high arcs at a large brick castle across a valley, allow for the wind, hold a spyglass to zoom in, and use sliders for distance, time in the air and wind. 3D, with sound, in a bright painted landscape. A prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html,body{height:100%}
+body{margin:0;overflow:hidden;color-scheme:light;background:#1b6f77;color:#fff;font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+#view,#view canvas{position:fixed;inset:0;display:block}.aiming #view{cursor:none}
+#start{position:fixed;inset:0;overflow:auto;background:#1b6f77;padding:8vh 20px 30px}#start div{max-width:720px;margin:0 auto}h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 16px}p{max-width:60ch;margin:0 0 16px;font-size:17px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 20px;margin:0 0 22px;font-size:17px}dt{font-weight:600}dd{margin:0}
+button{font:inherit;font-weight:600;border:0;border-radius:6px;background:#f2c14b;color:#2a1c06;cursor:pointer;min-height:44px;padding:0 14px}button:hover{background:#ffd467}button:disabled{opacity:.75;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}#go{font-size:19px;min-height:54px;padding:0 28px}
+#hud{position:fixed;inset:0;pointer-events:none}#hud aside,#air,#score{position:absolute;background:#14302fd9;border-radius:8px;padding:12px 14px}
+#hud aside{left:16px;top:16px;width:270px;pointer-events:auto;transition:opacity .2s}.aiming #hud aside{opacity:.72;pointer-events:none}
+label{display:flex;justify-content:space-between;font-weight:600;margin-top:4px}label output{font-weight:400;font-variant-numeric:tabular-nums}input[type=range]{width:100%;height:30px;margin:0 0 4px;accent-color:#f2c14b}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.row button{flex:1 1 110px;font-size:14px;padding:0 8px}#mine{width:100%;height:84px;margin-top:8px;font:13px/1.4 Consolas,monospace}.small{font-size:14px;margin:8px 0 0}
+#air{right:16px;top:16px;display:flex;align-items:center;gap:12px;max-width:290px}#air svg{width:58px;flex:none}#needle{transform-origin:30px 30px}#score{left:50%;top:16px;transform:translateX(-50%);text-align:center;padding:8px 22px}#down{font-size:34px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+#cross{position:absolute;left:0;top:0;width:0;height:0}#cross svg{position:absolute;left:-26px;top:-26px;width:52px;filter:drop-shadow(0 0 2px #000)}#cross.wait .dot{opacity:.35}
+#glass{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at center,transparent 0 43vh,#b98a3c 43.2vh 44.2vh,#0d0907 44.6vh)}
+#up{position:absolute;top:96px;transform:translateX(-50%);font-weight:600;text-shadow:0 1px 4px #000}#gain{position:absolute;left:50%;top:112px;transform:translateX(-50%);font-size:44px;font-weight:700;color:#ffd467;text-shadow:0 2px 6px #000b;opacity:0}#gain.show{animation:g 2.2s ease-out}@keyframes g{0%{opacity:0;margin-top:18px}12%{opacity:1;margin-top:0}70%{opacity:1}100%{opacity:0;margin-top:-10px}}@media(prefers-reduced-motion:reduce){#gain.show{animation-timing-function:steps(1)}}
+@media(max-width:760px){#hud aside{width:200px;padding:8px}#air{max-width:170px;font-size:13px}#air svg{width:38px}#score{top:auto;bottom:12px}}
+</style></head><body>
+<div id="view"></div>
+<div id="hud" hidden><div id="glass"></div>
+<div id="cross"><svg viewBox="0 0 52 52" fill="none" stroke="#fff" stroke-width="2"><circle cx="26" cy="26" r="20" stroke="#ffffff55"/><circle id="load" cx="26" cy="26" r="20" stroke="#ffd467" stroke-width="3" stroke-dasharray="126" transform="rotate(-90 26 26)"/><g class="dot"><circle cx="26" cy="26" r="2" fill="#fff"/><path d="M26 8v9M26 35v9M8 26h9M35 26h9"/></g></svg></div>
+<aside>
+<label for="distance">Distance<output id="distanceIs"></output></label><input type="range" id="distance" min="100" max="300" step="5">
+<label for="time">Time in the air<output id="timeIs"></output></label><input type="range" id="time" min="4" max="14" step="0.5">
+<label for="wind">Wind<output id="windIs"></output></label><input type="range" id="wind" min="0" max="15" step="1">
+<div class="row"><button id="rebuild">Rebuild (R)</button><button id="gust">New wind (N)</button><button id="quiet">Sound off</button><button id="copy">Copy my numbers</button></div><textarea id="mine" hidden readonly aria-label="My numbers"></textarea>
+<p class="small">Tab switches between sliders and aiming. <span id="fps"></span></p></aside>
+<div id="score"><div id="down">0</div>bricks down, <span id="shots">0 shots</span></div>
+<div id="air"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="#0d2322" stroke="#fff6"/><path id="needle" d="M30 6 41 26H34V53H26V26H19Z" fill="#f2c14b"/></svg><div><b>Wind</b><br><span id="push"></span></div></div>
+<div id="up" hidden>▲ ball</div><div id="gain"></div></div>
+<main id="start"><div><h1>Siege shooting test</h1>
+<p>Fire cannonballs across the valley at the castle. The ball would land on your crosshair if the air were still, so aim off to allow for the wind.</p>
+<dl><dt>Mouse</dt><dd>Aim</dd><dt>Left click</dt><dd>Fire. The ring round the crosshair shows the reload.</dd><dt>Hold right click</dt><dd>Spyglass</dd><dt>Tab</dt><dd>Free the mouse for the sliders, and again to aim</dd><dt>Keyboard only</dt><dd>Arrows aim, Space fires, hold Z for the spyglass</dd><dt>Xbox controller</dt><dd>Left stick aims, A or right trigger fires, left trigger is the spyglass, D-pad moves the sliders, Y rebuilds</dd><dt>F</dt><dd>Full screen</dd></dl>
+<button id="go">Start</button><p id="problem"></p></div></main>
+<script type="module" src="./main.js"></script></body></html>

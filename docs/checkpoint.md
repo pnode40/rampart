@@ -101,7 +101,14 @@ The owner shared three recordings (the browser game https://echohive.ai/experime
 
 **Claude's proposals, not confirmed:** hold-to-zoom spyglass, 60 s rounds, and sliders in the shooting test for distance, time in the air and wind.
 
-**Next action:** the owner approves the far view or asks for changes. Then build the solo shooting test with the sliders and sound.
+**Solo shooting test built (2027-01-02), not played by the owner yet:** `demos/shooting-test`, given to the owner as a private claude.ai page, not on main. The owner asked for it after seeing the far view, with the spyglass, bigger dust, sound and the three sliders.
+- Aiming: in still air the ball lands on the crosshair, so the player must allow for the wind. Checked: within about 1 m in still air; wind 5 pushes 16 m at 8 s.
+- Sliders: distance 100 to 300 m (starts at 165), time 4 to 14 s (8), wind 0 to 15 (5). The wind turns slowly and gusts. "Copy my numbers" gives the owner's settings.
+- Claude's calls, not confirmed: a hit clears 3.7 m, so one or two good hits fell a small tower; reload 2.5 s; 1,000 realistic falling bricks; a marker shows a ball above the picture; no timer or rounds.
+- Cannon A and wall explosion A are kept. The flight sound (rises, falls, swells), the collapse rumble and the wind are new. Nobody has listened to them yet.
+- Not checked: a real controller, speed on the owner's PC.
+
+**Next action:** the owner plays it and sends their three numbers, and says whether the wind, the sound and the crumbling feel right. Then plan two players on a split screen.
 
 ## Next action for the current game (the new direction above comes first)
 
